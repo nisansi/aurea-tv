@@ -47,10 +47,15 @@ HTML_CHANNEL_NAMES = {
 # URLs are verified against Movistar's public channel pages. They are queried
 # only for today's schedule and only accepted after validating the H1 identity.
 LANDING_CHANNEL_MAP = {
+    "mliga": (13, "m-plus-laliga-tv", "M+ LALIGA"),
     "mlig1": (14, "m-plus-fanzone", "M+ LALIGA 2"),
+    "mligs": (19, "laliga-tv-hypermotion", "LALIGA TV HYPERMOTION"),
     "mligs2": (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"),
+    "daznli": (24, "dazn-laliga", "DAZN LALIGA"),
     "daznl2": (25, "dazn-laliga-2", "DAZN LALIGA 2"),
+    "chapio": (29, "m-plus-liga-de-campeones", "M+ Liga de Campeones"),
     "chap1": (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"),
+    "m1sd": (42, "dazn-1", "DAZN 1"),
 }
 
 FILLER_TITLES = {
