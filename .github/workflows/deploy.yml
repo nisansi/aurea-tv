@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Aurea-TV-6.0-Elite.zip'
+      - 'Aurea-TV-6.0-Elite-AutoEPG-2h.zip'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -24,22 +24,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Extract original application
+      - uses: actions/checkout@v4
+      - name: Extract and locate web application
         run: |
-          test -f Aurea-TV-6.0-Elite.zip
+          test -f Aurea-TV-6.0-Elite-AutoEPG-2h.zip
           mkdir -p package
-          unzip -q Aurea-TV-6.0-Elite.zip -d package
-          test -f package/dist/index.html
-          test -f package/dist/guide.json
-          test -f package/dist/manifest.json
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
+          unzip -q Aurea-TV-6.0-Elite-AutoEPG-2h.zip -d package
+          echo "Archive contents:"
+          find package -maxdepth 4 -type f | sort | head -200
+          SITE_DIR="$(dirname "$(find package -type f -name index.html -print -quit)")"
+          test -n "$SITE_DIR"
+          echo "SITE_DIR=$SITE_DIR" >> "$GITHUB_ENV"
+          echo "Selected web root: $SITE_DIR"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: package/dist
-      - name: Deploy
+          path: ${{ env.SITE_DIR }}
+      - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
