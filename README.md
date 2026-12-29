@@ -6,35 +6,44 @@ Repositorio de publicación de la PWA Áurea TV.
 
 - Web: https://nisansi.github.io/aurea-tv/
 - Repositorio: https://github.com/nisansi/aurea-tv
-- Paquete: `Aurea-TV-6.0-Elite-AutoEPG-2h.zip`
+- Paquete principal: `Aurea-TV-6.0-Elite-AutoEPG-2h.zip`
 
-## Actualización automática de la guía
+## Actualización automática
 
-El workflow **Deploy Áurea TV to GitHub Pages** se ejecuta:
-- Al actualizar el ZIP o el propio workflow en `main`.
-- Automáticamente cada dos horas (GitHub Actions).
-- Manualmente desde la pestaña Actions.
+El workflow **Deploy Áurea TV to GitHub Pages** se ejecuta al actualizar el ZIP, el workflow o los scripts de automatización; también se programa cada dos horas y admite ejecución manual.
 
 En cada ejecución:
 1. Extrae la aplicación.
-2. Ejecuta las pruebas del motor XMLTV y compila los módulos Python.
-3. Consulta las fuentes XMLTV configuradas y valida los datos.
-4. Si la actualización no supera las comprobaciones, conserva la guía anterior.
-5. Publica el contenido de `dist/` en GitHub Pages.
+2. Compila los módulos Python y ejecuta las pruebas del motor XMLTV y de la fusión de fuentes.
+3. Consulta las tres fuentes primarias configuradas.
+4. Consulta dos fuentes XMLTV complementarias (Teleonline y JoomBall España).
+5. Fusiona solo emisiones no solapadas; los datos primarios existentes tienen prioridad.
+6. Valida la guía antes de publicarla.
+7. Publica únicamente el directorio web `dist/`.
 
-La PWA también vuelve a consultar `guide.json` cada dos horas mientras está abierta y visible. El proceso programado del servidor permite actualizar la guía aunque nadie tenga la app abierta.
+Si una fuente complementaria falla, se conserva el resultado de las fuentes primarias. No se crean programas ni horarios ficticios.
 
-## Cobertura y límites
+## Última comprobación
 
-La ejecución del 29-12-2026 terminó correctamente: identificó 49 índices de canal, generó guía para 29 canales, con 2.328 emisiones, 47 eventos deportivos detectados y 50 logotipos disponibles. Son métricas de esa ejecución, no una garantía de cobertura futura. La disponibilidad depende de los proveedores XMLTV. No se fabrican horarios para canales sin datos.
+Ejecución del 29-12-2026:
+- 50 canales en el catálogo.
+- 49 canales identificados por al menos una fuente primaria.
+- 29 canales con programación en el periodo consultado.
+- 2.021 emisiones válidas en la guía publicada.
+- 20 emisiones en curso al generar la guía.
+- 50 logotipos disponibles.
+- Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas respecto a la guía primaria.
+- JoomBall España: 13 canales asociados, 12 con datos; 0 emisiones nuevas respecto a la guía primaria.
+
+Las dos fuentes complementarias han servido como contraste, pero en esta ejecución no han aumentado la cobertura. Los canales deportivos de señal adicional pueden no tener programación cuando no hay eventos simultáneos; no deben considerarse fallos permanentes ni rellenarse con horarios inventados.
 
 ## Actualizar la aplicación
 
 1. Sustituir en la raíz el archivo `Aurea-TV-6.0-Elite-AutoEPG-2h.zip` por una versión nueva con el mismo nombre.
 2. Confirmar el cambio en `main`.
-3. Esperar a que el workflow finalice correctamente.
-4. Comprobar la guía y los recursos en la web publicada.
+3. Esperar a que el workflow termine correctamente.
+4. Comprobar la guía y los recursos de la web publicada.
 
 ## Privacidad y seguridad
 
-No publicar claves, credenciales, tokens ni configuraciones privadas. Revisar cualquier archivo añadido al paquete antes de subir una nueva versión. El despliegue publica únicamente el directorio web `dist/`, no las carpetas privadas o de desarrollo del ZIP.
+No publicar claves, credenciales, tokens ni configuraciones privadas. Revisar cualquier archivo añadido al paquete antes de subir una nueva versión. El despliegue publica únicamente `dist/`, no las carpetas privadas o de desarrollo del ZIP.
