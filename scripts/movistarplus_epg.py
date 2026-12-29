@@ -53,6 +53,7 @@ LANDING_CHANNEL_MAP = {
     "mligs2": (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"),
     "daznl2": (25, "dazn-laliga-2", "DAZN LALIGA 2"),
     "chap1": (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"),
+    "dazmot": (47, "dazn-motogp", "DAZN MotoGP"),
 }
 
 FILLER_TITLES = {
@@ -251,6 +252,7 @@ class ChannelLandingScheduleParser(HTMLParser):
         self.in_schedule = False
         self.schedule_parts = []
         self.found_schedule = False
+        self.schedule_date = None
 
     def handle_starttag(self, tag, attrs):
         if tag in {"h2", "h3"}:
@@ -269,8 +271,19 @@ class ChannelLandingScheduleParser(HTMLParser):
             if normalize(heading).startswith("hoy en "):
                 self.in_schedule = True
                 self.found_schedule = True
-            elif self.in_schedule:
-                self.in_schedule = False
+            else:
+                date_match = re.search(
+                    r"\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b",
+                    normalize(heading),
+                )
+                if date_match:
+                    months = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
+                              "julio": 7, "agosto": 8, "septiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12}
+                    self.schedule_date = (int(date_match.group(1)), months[date_match.group(2)])
+                    self.in_schedule = True
+                    self.found_schedule = True
+                elif self.in_schedule:
+                    self.in_schedule = False
             self.heading_tag = None
             self.heading_parts = []
 
@@ -289,6 +302,8 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
     parser.close()
     if not parser.found_schedule:
         raise ValueError("La ficha oficial no contiene la sección de programación de hoy")
+    if parser.schedule_date and parser.schedule_date != (day.day, day.month):
+        raise ValueError("La ficha oficial muestra una fecha distinta a la consultada")
 
     content = " ".join(" ".join(parser.schedule_parts).split())
     time_matches = list(re.finditer(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)", content))
@@ -304,6 +319,7 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
         # The live slot has no exact start time; do not invent one or merge its
         # title into the previous timed programme.
         title = title.split("Ahora en emisión", 1)[0].strip()
+        title = re.split(r"Ver programación completa|Consulta la programación de todos los canales", title, flags=re.I)[0].strip()
         title = re.sub(r"\s+", " ", title)
         if not title or normalize(title) == normalize(channel_name):
             continue
