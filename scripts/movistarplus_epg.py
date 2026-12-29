@@ -274,7 +274,7 @@ def collect_channel_landing_pages(window_start: int, window_end: int) -> tuple[d
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {pool.submit(fetch_one, item): item for item in LANDING_CHANNEL_MAP.items()}
         for future in as_completed(futures):
-            channel_id = futures[future].args[0] if hasattr(futures[future], "args") else futures[future]
+            channel_id = futures[future][0]
             try:
                 channel_id, index, events = future.result()
                 if events:
