@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Apply a minimal, guarded foreground-only refresh fix to the packaged PWA."""
+"""Ensure the packaged PWA refreshes EPG only while visible."""
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
 OLD = "function tick(){reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
-NEW = "function tick(){if(document.hidden)return;reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
+SAFE = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
 
 
 def patch_content(content: str) -> str:
-    if content.count(NEW) == 1:
+    if content.count(SAFE) == 1:
         return content
     count = content.count(OLD)
     if count != 1:
-        raise ValueError(f"Se esperaba una única función tick sin parche; encontradas: {count}")
-    return content.replace(OLD, NEW, 1)
+        raise ValueError(f"No se reconoce la función tick; patrón antiguo encontrado: {count}")
+    return content.replace(OLD, SAFE, 1)
 
 
 def main() -> int:
@@ -27,9 +27,9 @@ def main() -> int:
     updated = patch_content(original)
     if updated != original:
         target.write_text(updated, encoding="utf-8")
-        print("PWA: actualización EPG pausada en segundo plano; se reanuda al volver.")
+        print("PWA: actualización EPG pausada cuando la app no está visible.")
     else:
-        print("PWA: corrección de actualización en segundo plano ya aplicada.")
+        print("PWA: actualización EPG en segundo plano ya está correctamente pausada.")
     return 0
 
 
