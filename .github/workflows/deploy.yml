@@ -1,8 +1,6 @@
 name: Deploy Áurea TV to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,19 +19,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Verify web files
+      - uses: actions/checkout@v4
+      - name: Verify Áurea web package is present
         run: |
           test -f dist/index.html
           test -f dist/guide.json
           test -f dist/manifest.json
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-      - name: Deploy
+      - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
