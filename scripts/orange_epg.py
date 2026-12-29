@@ -92,8 +92,16 @@ def parse_programme(item: dict, window_start: int, window_end: int) -> dict | No
         return None
     if end <= window_start or start >= window_end:
         return None
-    result = {"start": start, "end": end, "title": title}
     description = str(item.get("description") or "").strip()
+    # Orange may expose a channel placeholder as a four-hour "programme".
+    # It is not a real schedule entry and must never be shown as one.
+    duration = end - start
+    if duration >= 3 * 60 * 60 * 1000 and (
+        description.casefold() == title.casefold()
+        or description.casefold() in {"información del canal", "channel information"}
+    ):
+        return None
+    result = {"start": start, "end": end, "title": title}
     if description:
         result["description"] = description[:850]
     genres = item.get("genres")
