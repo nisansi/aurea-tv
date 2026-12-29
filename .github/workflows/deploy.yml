@@ -55,7 +55,7 @@ jobs:
           python -m py_compile epg_engine.py refresh.py football.py
           python -m unittest discover -s tests -v
           cd "$GITHUB_WORKSPACE"
-          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg -v
+          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg scripts.test_movistarplus_epg -v
 
       - name: Refresh real XMLTV data
         working-directory: package
@@ -67,6 +67,10 @@ jobs:
       - name: Supplement guide from Orange TV sports EPG
         continue-on-error: true
         run: python scripts/orange_epg.py --package package
+
+      - name: Supplement guide from Movistar Plus sports XMLTV
+        continue-on-error: true
+        run: python scripts/movistarplus_epg.py --package package
 
       - name: Supplement guide from secondary XMLTV provider
         continue-on-error: true
