@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Supplement Áurea's guide with a second, independently maintained XMLTV feed.
-
-The feed is treated as a fallback: existing programmes win on overlapping
-intervals, and no synthetic programmes are created.
-"""
+"""Supplement Áurea's guide with independent XMLTV feeds without inventing data."""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +11,10 @@ import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
-FEEDS = [\n    ("Teleonline EPG", "https://teleonline.github.io/epg/epg.xml.gz"),\n    ("JoomBall España", "https://raw.githubusercontent.com/JoomBall/miEPG-src/main/countries/es/EPG.xml"),\n]
+FEEDS = [
+    ("Teleonline EPG", "https://teleonline.github.io/epg/epg.xml.gz"),
+    ("JoomBall España", "https://raw.githubusercontent.com/JoomBall/miEPG-src/main/countries/es/EPG.xml"),
+]
 USER_AGENT = "AureaTV-EPG/1.0 (+https://github.com/nisansi/aurea-tv)"
 
 
@@ -39,8 +38,11 @@ def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[d
     return merged, added
 
 
-def fetch_feed(url: str = FEED_URL, timeout: int = 120) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/gzip, application/xml, */*"})
+def fetch_feed(url: str, timeout: int = 120) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/gzip, application/xml, */*"},
+    )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         payload = response.read()
     if payload[:2] == b"\x1f\x8b":
@@ -113,44 +115,45 @@ def augment(package_dir: Path) -> dict:
                 "matched": len(set(matches.values())),
                 "added_programmes": added_programmes,
             })
+            print(f"{provider_name}: {len(set(matches.values()))} canales asociados; "
+                  f"{channels_with_data} con datos; {added_programmes} emisiones nuevas")
         except Exception as exc:
-            print(f"{provider_name} no disponible; se conserva el resto de fuentes: {type(exc).__name__}: {exc}")
-            provider_stats.append({"name": provider_name, "ok": False, "count": 0, "matched": 0, "added_programmes": 0})
+            print(f"{provider_name} no disponible; se conserva el resto de fuentes: "
+                  f"{type(exc).__name__}: {exc}")
+            provider_stats.append({
+                "name": provider_name, "ok": False, "count": 0,
+                "matched": 0, "added_programmes": 0,
+            })
 
-    guide["channels"].sort(key=lambda c: next((i for i, item in enumerate(catalog) if item["name"] == c.get("name")), 999))
+    guide["channels"].sort(
+        key=lambda c: next((i for i, item in enumerate(catalog) if item["name"] == c.get("name")), 999)
+    )
     matched_indices = set(guide.get("matched", []))
     matched_indices.update(matched_all)
     guide["matched"] = sorted(matched_indices)
 
     health = guide.setdefault("health", [])
-    health[:] = [item for item in health if item.get("name") not in {name for name, _ in FEEDS}]
+    provider_names = {name for name, _ in FEEDS}
+    health[:] = [item for item in health if item.get("name") not in provider_names]
     health.extend(provider_stats)
 
-    # Do not advance the global timestamp just because a secondary feed was
-    # reachable; refresh.py owns the guide's main update timestamp.
+    # refresh.py owns the global update timestamp.
     temporary = guide_path.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     temporary.replace(guide_path)
     return {
-        "matched_channels": len(set(matches.values())),
-        "channels_with_programmes": channels_with_data,
-        "new_channels": added_channels,
-        "added_programmes": added_programmes,
+        "providers": provider_stats,
+        "new_channels": total_added_channels,
+        "added_programmes": total_added_programmes,
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--package", type=Path, required=True)
-    parser.add_argument("--url", default=FEED_URL)
     args = parser.parse_args()
-    try:
-        stats = augment(args.package)
-        print("Teleonline EPG:", json.dumps(stats, ensure_ascii=False))
-    except Exception as exc:
-        # A secondary provider must never prevent publication of a valid
-        # primary guide or replace it with an empty/invalid snapshot.
-        print(f"Teleonline EPG no disponible; se conserva la guía primaria: {type(exc).__name__}: {exc}")
+    stats = augment(args.package)
+    print("Resumen de fuentes adicionales:", json.dumps(stats, ensure_ascii=False))
     return 0
 
 
