@@ -31,6 +31,25 @@ class OrangeEpgTests(unittest.TestCase):
         self.assertEqual(added, 1)
         self.assertEqual([x["title"] for x in merged], ["Original", "Next"])
 
+    def test_rejects_long_channel_placeholder(self):
+        item = {
+            "name": "M LALIGA 4",
+            "description": "M LALIGA 4",
+            "startDate": "2026-12-30T00:00:00Z",
+            "endDate": "2026-12-30T04:00:00Z",
+            "genres": [{"name": "Programa"}, {"name": "Otros"}],
+        }
+        self.assertIsNone(parse_programme(item, 0, 9999999999999))
+
+    def test_rejects_channel_information_placeholder(self):
+        item = {
+            "name": "M Liga de Campeones 6",
+            "description": "Información del canal",
+            "startDate": "2026-12-30T00:00:00Z",
+            "endDate": "2026-12-30T04:00:00Z",
+        }
+        self.assertIsNone(parse_programme(item, 0, 9999999999999))
+
 
 if __name__ == "__main__":
     unittest.main()
