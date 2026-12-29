@@ -3,7 +3,7 @@ from datetime import date
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -82,6 +82,24 @@ class MovistarPlusEpgTests(unittest.TestCase):
         merged, added = merge_programmes(old, incoming)
         self.assertEqual(added, 0)
         self.assertEqual(merged[0]["title"], "Original")
+
+    def test_official_channel_landing_pages_are_explicitly_mapped(self):
+        self.assertEqual(LANDING_CHANNEL_MAP["mlig1"], (14, "m-plus-fanzone", "M+ LALIGA 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["mligs2"], (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["daznl2"], (25, "dazn-laliga-2", "DAZN LALIGA 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["chap1"], (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"))
+
+    def test_parse_official_channel_landing_schedule(self):
+        html = """
+        <title>Ver LALIGA TV HYPERMOTION 2 en Movistar Plus</title>
+        <h1>LALIGA TV HYPERMOTION 2</h1>
+        <div id="ele-1"><ul><li class="title">Deportes LALIGA HYPERMOTION: Racing - Eibar</li><li class="time">21:00</li></ul></div>
+        <div id="ele-2"><ul><li class="title">LALIGA TV HYPERMOTION 2</li><li class="time">23:00</li></ul></div>
+        """
+        day = date(2026, 12, 30)
+        events = parse_movistar_page(html, day, "LALIGA TV HYPERMOTION 2", 0, 9999999999999)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["title"], "Deportes LALIGA HYPERMOTION: Racing - Eibar")
 
     def test_html_channel_slugs_are_explicitly_mapped(self):
         self.assertEqual(HTML_CHANNEL_MAP["mcopa"], 39)
