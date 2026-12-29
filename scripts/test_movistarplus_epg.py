@@ -34,7 +34,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
 
     def test_channel_diagnostics_distinguish_empty_from_unmapped(self):
-        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(15)]
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(16)]
         root = ET.fromstring(
             '<tv><programme channel="xml-a" start="20261229040000 +0000" '
             'stop="20261229060000 +0000"><title>Real match</title></programme></tv>'
