@@ -3,7 +3,7 @@ from datetime import date
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, parse_channel_landing_page, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -88,6 +88,25 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(LANDING_CHANNEL_MAP["mligs2"], (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["daznl2"], (25, "dazn-laliga-2", "DAZN LALIGA 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["chap1"], (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"))
+
+    def test_landing_page_parser_extracts_only_timed_programmes(self):
+        html = """
+        <title>Ver LALIGA TV HYPERMOTION 2 en Movistar Plus</title>
+        <h1>LALIGA TV HYPERMOTION 2</h1>
+        <h2>Hoy en LALIGA TV HYPERMOTION 2</h2>
+        <div><span>05:00</span><a>LALIGA TV HYPERMOTION 2</a></div>
+        <div><span>09:00</span><a>Deportes Tiempo de revisión (T26/27): Episodio 16</a></div>
+        <div><span>13:00</span><a>Deportes Torneo Internacional LaLiga FC Futures: Final</a></div>
+        <div><span>Ahora en emisión</span><a>Partido en directo sin hora exacta</a></div>
+        <h2>Si te gusta</h2><p>Más contenidos</p>
+        """
+        events = parse_channel_landing_page(
+            html, date(2026, 12, 30), "LALIGA TV HYPERMOTION 2", 0, 9999999999999
+        )
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0]["title"], "Deportes Tiempo de revisión (T26/27): Episodio 16")
+        self.assertEqual(events[1]["title"], "Deportes Torneo Internacional LaLiga FC Futures: Final")
+        self.assertLess(events[0]["start"], events[0]["end"])
 
     def test_parse_official_channel_landing_schedule(self):
         html = """
