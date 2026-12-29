@@ -3,7 +3,7 @@ from datetime import date
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, FILLER_TITLES, merge_programmes, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, FILLER_TITLES, catalog_name_map, merge_programmes, normalize, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -17,6 +17,21 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
     def test_parse_xmltv_timezone(self):
         self.assertEqual(parse_xmltv_time("20261229040000 +0000"), 1798516800000)
+
+    def test_catalog_alias_discovery_is_exact_and_unambiguous(self):
+        catalog = [
+            {"name": "M+ LaLiga 4", "aliases": ["Movistar LaLiga 4"]},
+            {"name": "M+ Liga de Campeones 6", "aliases": ["Movistar Liga de Campeones 6"]},
+            {"name": "DAZN LaLiga 3", "aliases": ["DAZN LaLiga 3"]},
+            {"name": "Canal X", "aliases": ["Nombre duplicado"]},
+            {"name": "Canal Y", "aliases": ["Nombre duplicado"]},
+        ]
+        lookup = catalog_name_map(catalog)
+        self.assertEqual(lookup[normalize("Movistar LaLiga 4 HD")], 0)
+        self.assertEqual(lookup[normalize("Movistar Liga de Campeones 6 SD")], 1)
+        self.assertEqual(lookup[normalize("DAZN LaLiga 3")], 2)
+        self.assertNotIn(normalize("Nombre duplicado"), lookup)
+
 
     def test_filters_channel_name_placeholder(self):
         node = ET.fromstring(
