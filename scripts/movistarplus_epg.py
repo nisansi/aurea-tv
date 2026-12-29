@@ -296,6 +296,10 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
     previous_hour = -1
     day_offset = 0
     for index, match in enumerate(time_matches):
+        hour, minute = (int(part) for part in match.group(0).split(":"))
+        if previous_hour >= 0 and hour < previous_hour and previous_hour >= 12:
+            day_offset += 1
+        previous_hour = hour
         title = content[match.end():time_matches[index + 1].start() if index + 1 < len(time_matches) else len(content)].strip(" \t\n:;|")
         # The live slot has no exact start time; do not invent one or merge its
         # title into the previous timed programme.
@@ -305,10 +309,6 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
             continue
         if normalize(title).startswith("ver programación completa"):
             continue
-        hour, minute = (int(part) for part in match.group(0).split(":"))
-        if previous_hour >= 0 and hour < previous_hour and previous_hour >= 12:
-            day_offset += 1
-        previous_hour = hour
         start_dt = datetime(day.year, day.month, day.day, hour, minute, tzinfo=MADRID) + timedelta(days=day_offset)
         start = int(start_dt.timestamp() * 1000)
         if index + 1 < len(time_matches):
