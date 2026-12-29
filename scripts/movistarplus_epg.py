@@ -72,7 +72,7 @@ def parse_xmltv_time(value: str | None) -> int | None:
 
 
 def normalize(value: str) -> str:
-    value = re.sub(r"\\s+(?:HD|SD)$", "", " ".join((value or "").split()), flags=re.I)
+    value = re.sub(r"\s+(?:HD|SD)$", "", " ".join((value or "").split()), flags=re.I)
     value = unicodedata.normalize("NFKD", value).casefold()
     return "".join(char for char in value if not unicodedata.combining(char))
 
