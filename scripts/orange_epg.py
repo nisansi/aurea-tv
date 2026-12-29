@@ -210,7 +210,6 @@ def augment(package_dir: Path) -> dict:
         "name": "Orange TV EPG",
         "ok": successful_segments > 0,
         "segments_ok": successful_segments,
-        "segments_ok": successful_segments,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
@@ -219,6 +218,7 @@ def augment(package_dir: Path) -> dict:
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     temp.replace(guide_path)
     return {
+        "segments_ok": successful_segments,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
