@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
@@ -70,7 +72,20 @@ def parse_xmltv_time(value: str | None) -> int | None:
 
 
 def normalize(value: str) -> str:
-    return " ".join((value or "").split()).casefold()
+    value = re.sub(r"\\s+(?:HD|SD)$", "", " ".join((value or "").split()), flags=re.I)
+    value = unicodedata.normalize("NFKD", value).casefold()
+    return "".join(char for char in value if not unicodedata.combining(char))
+
+
+def catalog_name_map(catalog: list[dict]) -> dict[str, int]:
+    """Build only unambiguous exact-name/alias matches from Áurea's catalogue."""
+    candidates: dict[str, set[int]] = {}
+    for index, channel in enumerate(catalog):
+        for name in [channel.get("name", ""), *channel.get("aliases", [])]:
+            key = normalize(name)
+            if key:
+                candidates.setdefault(key, set()).add(index)
+    return {key: next(iter(indices)) for key, indices in candidates.items() if len(indices) == 1}
 
 
 def parse_programme(node: ET.Element, channel_name: str, window_start: int, window_end: int) -> dict | None:
@@ -310,9 +325,19 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         node.get("id"): " ".join((node.findtext("display-name") or "").split())
         for node in root.findall("channel")
     }
+    # Keep verified provider IDs authoritative, then safely discover additional
+    # temporary sports feeds by exact, unique catalogue display-name/alias.
+    name_map = catalog_name_map(catalog)
+    resolved_channels = dict(CHANNEL_MAP)
+    for channel_id, display_name in source_channels.items():
+        if channel_id not in resolved_channels:
+            index = name_map.get(normalize(display_name))
+            if index is not None:
+                resolved_channels[channel_id] = index
+
     programmes: dict[int, list[dict]] = {}
     mapped_found = 0
-    for channel_id, index in CHANNEL_MAP.items():
+    for channel_id, index in resolved_channels.items():
         channel_name = source_channels.get(channel_id)
         if not channel_name:
             continue
