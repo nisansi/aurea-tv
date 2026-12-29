@@ -1,8 +1,9 @@
 import unittest
+from datetime import date
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, FILLER_TITLES, merge_programmes, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, FILLER_TITLES, merge_programmes, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -48,6 +49,32 @@ class MovistarPlusEpgTests(unittest.TestCase):
         merged, added = merge_programmes(old, incoming)
         self.assertEqual(added, 0)
         self.assertEqual(merged[0]["title"], "Original")
+
+    def test_html_channel_slugs_are_explicitly_mapped(self):
+        self.assertEqual(HTML_CHANNEL_MAP["mcopa"], 39)
+        self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
+
+    def test_parse_official_primera_federacion_page(self):
+        html = """
+        <div id="ele-1"><ul><li class="title">Primera Federación (T26/27): Hércules - Murcia</li><li class="time">13:05</li></ul></div>
+        <div id="ele-2"><ul><li class="title">Primera Federación (T26/27): Real Unión - Coria</li><li class="time">15:25</li></ul></div>
+        """
+        day = date(2026, 12, 30)
+        events = parse_movistar_page(html, day, "Primera Federación", 0, 9999999999999)
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0]["title"], "Primera Federación (T26/27): Hércules - Murcia")
+        self.assertLess(events[0]["start"], events[0]["end"])
+
+    def test_parse_dazn_motogp_page_discards_channel_filler(self):
+        html = """
+        <div id="ele-1"><ul><li class="title">DAZN MotoGP</li><li class="time">09:00</li></ul></div>
+        <div id="ele-2"><ul><li class="title">MotoGP - GP de Portugal: Carrera MotoGP</li><li class="time">13:00</li></ul></div>
+        <div id="ele-3"><ul><li class="title">DAZN MotoGP</li><li class="time">14:30</li></ul></div>
+        """
+        day = date(2026, 12, 30)
+        events = parse_movistar_page(html, day, "DAZN MotoGP", 0, 9999999999999)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["title"], "MotoGP - GP de Portugal: Carrera MotoGP")
 
 
 if __name__ == "__main__":
