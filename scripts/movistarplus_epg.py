@@ -242,6 +242,88 @@ def parse_movistar_page(payload: str, day: date, channel_name: str,
     return programmes
 
 
+class ChannelLandingScheduleParser(HTMLParser):
+    """Read the 'Hoy en <channel>' section from Movistar channel landing pages."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.heading_tag = None
+        self.heading_parts = []
+        self.in_schedule = False
+        self.schedule_parts = []
+        self.found_schedule = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"h2", "h3"}:
+            self.heading_tag = tag
+            self.heading_parts = []
+
+    def handle_data(self, data):
+        if self.heading_tag:
+            self.heading_parts.append(data)
+        elif self.in_schedule:
+            self.schedule_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if self.heading_tag == tag:
+            heading = " ".join("".join(self.heading_parts).split())
+            if normalize(heading).startswith("hoy en "):
+                self.in_schedule = True
+                self.found_schedule = True
+            elif self.in_schedule:
+                self.in_schedule = False
+            self.heading_tag = None
+            self.heading_parts = []
+
+
+def parse_channel_landing_page(payload: str, day: date, channel_name: str,
+                               window_start: int, window_end: int) -> list[dict]:
+    identity_parser = MovistarPageParser()
+    identity_parser.feed(payload)
+    identity_parser.close()
+    identity = normalize(identity_parser.page_heading + " " + identity_parser.page_title)
+    if normalize(channel_name) not in identity:
+        raise ValueError("La ficha descargada no corresponde al canal " + channel_name)
+
+    parser = ChannelLandingScheduleParser()
+    parser.feed(payload)
+    parser.close()
+    if not parser.found_schedule:
+        raise ValueError("La ficha oficial no contiene la sección de programación de hoy")
+
+    content = " ".join(" ".join(parser.schedule_parts).split())
+    time_matches = list(re.finditer(r"(?<!\\d)(?:[01]?\\d|2[0-3]):[0-5]\\d(?!\\d)", content))
+    programmes = []
+    previous_hour = -1
+    day_offset = 0
+    for index, match in enumerate(time_matches):
+        title = content[match.end():time_matches[index + 1].start() if index + 1 < len(time_matches) else len(content)].strip(" \\t\\n:;|")
+        # The live slot has no exact start time; do not invent one or merge its
+        # title into the previous timed programme.
+        title = title.split("Ahora en emisión", 1)[0].strip()
+        title = re.sub(r"\\s+", " ", title)
+        if not title or normalize(title) == normalize(channel_name):
+            continue
+        if normalize(title).startswith("ver programación completa"):
+            continue
+        hour, minute = (int(part) for part in match.group(0).split(":"))
+        if previous_hour >= 0 and hour < previous_hour and previous_hour >= 12:
+            day_offset += 1
+        previous_hour = hour
+        start_dt = datetime(day.year, day.month, day.day, hour, minute, tzinfo=MADRID) + timedelta(days=day_offset)
+        start = int(start_dt.timestamp() * 1000)
+        if index + 1 < len(time_matches):
+            next_match = time_matches[index + 1]
+            next_hour, next_minute = (int(part) for part in next_match.group(0).split(":"))
+            next_offset = day_offset + (1 if next_hour < hour and hour >= 12 else 0)
+            end_dt = datetime(day.year, day.month, day.day, next_hour, next_minute, tzinfo=MADRID) + timedelta(days=next_offset)
+            end = int(end_dt.timestamp() * 1000)
+        else:
+            end = start + 2 * 60 * 60 * 1000
+        if end > start and end > window_start and start < window_end:
+            programmes.append({"start": start, "end": end, "title": title})
+    return programmes
+
+
 def fetch_channel_landing_page(slug: str, channel_id: str) -> str:
     url = f"https://www.movistarplus.es/canal/{slug}?id={channel_id}"
     request = urllib.request.Request(
@@ -268,7 +350,7 @@ def collect_channel_landing_pages(window_start: int, window_end: int) -> tuple[d
         identity = normalize(parser.page_heading + " " + parser.page_title)
         if normalize(expected_name) not in identity:
             raise ValueError(f"Página oficial no identificada como {expected_name}")
-        events = parse_movistar_page(payload, today, expected_name, window_start, window_end)
+        events = parse_channel_landing_page(payload, today, expected_name, window_start, window_end)
         return channel_id, index, events
 
     with ThreadPoolExecutor(max_workers=4) as pool:
