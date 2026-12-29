@@ -102,6 +102,10 @@ class MovistarPageParser(HTMLParser):
         self.depth = 0
         self.capture = None
         self.capture_parts = []
+        self.page_capture = None
+        self.page_parts = []
+        self.page_heading = ""
+        self.page_title = ""
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -111,6 +115,9 @@ class MovistarPageParser(HTMLParser):
             self.current = {"title": "", "time": ""}
             self.depth = 1
             return
+        if tag in {"h1", "title"}:
+            self.page_capture = tag
+            self.page_parts = []
         if self.current is None:
             return
         if tag == "div":
@@ -123,8 +130,18 @@ class MovistarPageParser(HTMLParser):
     def handle_data(self, data):
         if self.capture:
             self.capture_parts.append(data)
+        if self.page_capture:
+            self.page_parts.append(data)
 
     def handle_endtag(self, tag):
+        if self.page_capture == tag:
+            value = " ".join("".join(self.page_parts).split())
+            if tag == "h1":
+                self.page_heading = value
+            elif tag == "title":
+                self.page_title = value
+            self.page_capture = None
+            self.page_parts = []
         if self.current is None:
             return
         if tag == "li" and self.capture:
@@ -158,12 +175,15 @@ def parse_movistar_page(payload: str, day: date, channel_name: str,
     parser = MovistarPageParser()
     parser.feed(payload)
     parser.close()
+    page_identity = normalize(parser.page_heading + " " + parser.page_title)
+    if normalize(channel_name) not in page_identity:
+        raise ValueError("La página descargada no corresponde al canal " + channel_name)
     starts = []
     previous_hour = -1
     day_offset = 0
     for item in parser.records:
         if normalize(item["title"]) in {
-            normalize(channel_name), "disfruta de dazn en movistar plus"
+            normalize(channel_name), "disfruta de dazn en movistar plus", "loop"
         }:
             continue
         try:
