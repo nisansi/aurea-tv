@@ -38,12 +38,10 @@ CHANNEL_MAP = {
 HTML_CHANNEL_MAP = {
     "mcopa": 39,
     **{f"chap{i}": 29 + i for i in range(1, 10)},
-    "dazmot": 47,
 }
 HTML_CHANNEL_NAMES = {
     "mcopa": "Primera Federación",
     **{f"chap{i}": f"M+ Liga de Campeones {i + 1}" for i in range(1, 10)},
-    "dazmot": "DAZN MotoGP",
 }
 # Channel landing pages expose a second, official schedule view. These exact
 # URLs are verified against Movistar's public channel pages. They are queried
@@ -53,7 +51,6 @@ LANDING_CHANNEL_MAP = {
     "mligs2": (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"),
     "daznl2": (25, "dazn-laliga-2", "DAZN LALIGA 2"),
     "chap1": (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"),
-    "dazmot": (47, "dazn-motogp", "DAZN MotoGP"),
 }
 
 FILLER_TITLES = {
