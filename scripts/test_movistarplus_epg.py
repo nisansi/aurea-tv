@@ -88,6 +88,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(LANDING_CHANNEL_MAP["mligs2"], (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["daznl2"], (25, "dazn-laliga-2", "DAZN LALIGA 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["chap1"], (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["dazmot"], (47, "dazn-motogp", "DAZN MotoGP"))
 
     def test_landing_page_parser_extracts_only_timed_programmes(self):
         html = """
@@ -107,6 +108,31 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(events[0]["title"], "Deportes Tiempo de revisión (T26/27): Episodio 16")
         self.assertEqual(events[1]["title"], "Deportes Torneo Internacional LaLiga FC Futures: Final")
         self.assertLess(events[0]["start"], events[0]["end"])
+
+    def test_landing_page_parser_rejects_stale_dated_schedule(self):
+        html = """
+        <title>DAZN MotoGP. Canal DAZN MotoGP | Movistar Plus</title>
+        <h1>DAZN MotoGP</h1>
+        <h2>Domingo 09 de agosto</h2>
+        <div><span>10:30</span><a>MotoGP - GP de Gran Bretaña: Carrera MotoGP</a></div>
+        <h2>Si te gusta DAZN MotoGP</h2>
+        """
+        with self.assertRaisesRegex(ValueError, "fecha distinta"):
+            parse_channel_landing_page(
+                html, date(2026, 12, 30), "DAZN MotoGP", 0, 9999999999999
+            )
+
+    def test_landing_page_parser_filters_footer_from_channel_placeholder(self):
+        html = """
+        <title>Ver M+ LALIGA 2 en Movistar Plus</title><h1>M+ LALIGA 2</h1>
+        <h2>Hoy en M+ LALIGA 2</h2>
+        <div><span>23:00</span><a>M+ LALIGA 2 Ver programación completa Consulta la programación de todos los canales</a></div>
+        <h2>Si te gusta</h2>
+        """
+        events = parse_channel_landing_page(
+            html, date(2026, 12, 30), "M+ LALIGA 2", 0, 9999999999999
+        )
+        self.assertEqual(events, [])
 
     def test_landing_page_parser_handles_midnight_after_filler(self):
         html = """
