@@ -45,6 +45,15 @@ HTML_CHANNEL_NAMES = {
     **{f"chap{i}": f"M+ Liga de Campeones {i + 1}" for i in range(1, 10)},
     "dazmot": "DAZN MotoGP",
 }
+# Channel landing pages expose a second, official schedule view. These exact
+# URLs are verified against Movistar's public channel pages. They are queried
+# only for today's schedule and only accepted after validating the H1 identity.
+LANDING_CHANNEL_MAP = {
+    "mlig1": (14, "m-plus-fanzone", "M+ LALIGA 2"),
+    "mligs2": (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"),
+    "daznl2": (25, "dazn-laliga-2", "DAZN LALIGA 2"),
+    "chap1": (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"),
+}
 
 FILLER_TITLES = {
     "M+ LALIGA 2", "M+ LALIGA 3", "M+ LALIGA 4",
@@ -233,6 +242,51 @@ def parse_movistar_page(payload: str, day: date, channel_name: str,
     return programmes
 
 
+def fetch_channel_landing_page(slug: str, channel_id: str) -> str:
+    url = f"https://www.movistarplus.es/canal/{slug}?id={channel_id}"
+    request = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Referer": "https://www.movistarplus.es/canales/"},
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return response.read().decode("utf-8", errors="replace")
+
+
+def collect_channel_landing_pages(window_start: int, window_end: int) -> tuple[dict[int, list[dict]], dict[str, str]]:
+    """Read verified Movistar channel landing pages as a second schedule source."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    programmes: dict[int, list[dict]] = {}
+    errors: dict[str, str] = {}
+    today = datetime.now(MADRID).date()
+
+    def fetch_one(item):
+        channel_id, (index, slug, expected_name) = item
+        payload = fetch_channel_landing_page(slug, channel_id)
+        parser = MovistarPageParser()
+        parser.feed(payload)
+        parser.close()
+        identity = normalize(parser.page_heading + " " + parser.page_title)
+        if normalize(expected_name) not in identity:
+            raise ValueError(f"Página oficial no identificada como {expected_name}")
+        events = parse_movistar_page(payload, today, expected_name, window_start, window_end)
+        return channel_id, index, events
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {pool.submit(fetch_one, item): item for item in LANDING_CHANNEL_MAP.items()}
+        for future in as_completed(futures):
+            channel_id = futures[future].args[0] if hasattr(futures[future], "args") else futures[future]
+            try:
+                channel_id, index, events = future.result()
+                if events:
+                    programmes.setdefault(index, []).extend(events)
+            except Exception as exc:
+                errors[channel_id] = f"{type(exc).__name__}: {exc}"
+
+    for events in programmes.values():
+        events.sort(key=lambda item: (item["start"], item["end"], item["title"]))
+    return programmes, errors
+
+
 def fetch_movistar_page(slug: str, day: date) -> str:
     url = MOVISTAR_PAGE.format(slug=slug, day=day.isoformat())
     request = urllib.request.Request(
@@ -395,6 +449,10 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
             programmes.setdefault(index, []).extend(items)
 
     html_programmes, html_errors = collect_html_channels(window_start, window_end)
+    landing_programmes, landing_errors = collect_channel_landing_pages(window_start, window_end)
+    html_errors.update({f"landing:{key}": value for key, value in landing_errors.items()})
+    for index, items in landing_programmes.items():
+        html_programmes.setdefault(index, []).extend(items)
     channel_diagnostics = build_channel_diagnostics(
         catalog, source_channels, resolved_channels, root,
         window_start, window_end, html_programmes,
@@ -445,7 +503,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "catalog_channels": mapped_found,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
-        "html_channels": len(HTML_CHANNEL_MAP),
+        "html_channels": len(HTML_CHANNEL_MAP) + len(LANDING_CHANNEL_MAP),
         "html_errors": len(html_errors),
     })
     temp = guide_path.with_suffix(".json.tmp")
@@ -457,7 +515,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "added_programmes": added_programmes,
         "removed_fillers": removed_fillers,
         "html_errors": html_errors,
-        "html_channels_with_programmes": sum(1 for index in HTML_CHANNEL_MAP.values() if index in programmes and programmes[index]),
+        "html_channels_with_programmes": sum(1 for index in set(HTML_CHANNEL_MAP.values()) | {value[0] for value in LANDING_CHANNEL_MAP.values()} if index in programmes and programmes[index]),
         "channel_diagnostics": channel_diagnostics,
     }
 
