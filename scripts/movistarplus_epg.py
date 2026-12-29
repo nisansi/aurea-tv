@@ -80,7 +80,7 @@ def parse_programme(node: ET.Element, channel_name: str, window_start: int, wind
     if description:
         result["description"] = description[:850]
     category_nodes = node.findall("category")
-    categories = [normalize_text.text for category in category_nodes if (normalize_text := category.text)]
+    categories = [category.text.strip() for category in category_nodes if category.text and category.text.strip()]
     if categories:
         result["genre"] = " | ".join(categories)[:65]
     return result
