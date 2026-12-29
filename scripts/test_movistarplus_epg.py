@@ -40,6 +40,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
         parsed = parse_programme(node, "DAZN LALIGA", 0, 9999999999999)
         self.assertEqual(parsed["title"], "Premier League: Arsenal - Chelsea")
         self.assertEqual(parsed["description"], "Partido de fútbol")
+        self.assertEqual(parsed["genre"], "Deportes")
 
     def test_existing_schedule_wins_on_overlap(self):
         old = [{"start": 100, "end": 200, "title": "Original"}]
