@@ -46,13 +46,16 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Patch PWA refresh lifecycle
+        run: python scripts/patch_pwa.py --package package
+
       - name: Verify EPG engine
         working-directory: package
         run: |
           python -m py_compile epg_engine.py refresh.py football.py
           python -m unittest discover -s tests -v
           cd "$GITHUB_WORKSPACE"
-          python -m unittest scripts.test_augment_epg -v
+          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa -v
 
       - name: Refresh real XMLTV data
         working-directory: package
