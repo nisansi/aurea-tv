@@ -1,6 +1,11 @@
 name: Deploy Áurea TV to GitHub Pages
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'Aurea-TV-6.0-Elite.zip'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,16 +24,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Verify Áurea web package is present
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract original application
         run: |
-          test -f dist/index.html
-          test -f dist/guide.json
-          test -f dist/manifest.json
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          test -f Aurea-TV-6.0-Elite.zip
+          mkdir -p package
+          unzip -q Aurea-TV-6.0-Elite.zip -d package
+          test -f package/dist/index.html
+          test -f package/dist/guide.json
+          test -f package/dist/manifest.json
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
-      - name: Publish
+          path: package/dist
+      - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
