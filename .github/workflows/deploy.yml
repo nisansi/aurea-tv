@@ -49,16 +49,13 @@ jobs:
       - name: Patch PWA refresh lifecycle
         run: python scripts/patch_pwa.py --package package
 
-      - name: Add OpenEPG Spain source
-        run: python scripts/patch_refresh.py --package package
-
       - name: Verify EPG engine
         working-directory: package
         run: |
           python -m py_compile epg_engine.py refresh.py football.py
           python -m unittest discover -s tests -v
           cd "$GITHUB_WORKSPACE"
-          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_patch_refresh -v
+          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg -v
 
       - name: Refresh real XMLTV data
         working-directory: package
@@ -66,6 +63,10 @@ jobs:
         run: |
           echo "Trying configured XMLTV sources; previous guide is retained if validation fails."
           python refresh.py
+
+      - name: Supplement guide from Orange TV sports EPG
+        continue-on-error: true
+        run: python scripts/orange_epg.py --package package
 
       - name: Supplement guide from secondary XMLTV provider
         continue-on-error: true
