@@ -98,6 +98,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
         <div><span>05:00</span><a>LALIGA TV HYPERMOTION 2</a></div>
         <div><span>09:00</span><a>Deportes Tiempo de revisión (T26/27): Episodio 16</a></div>
         <div><span>13:00</span><a>Deportes Torneo Internacional LaLiga FC Futures: Final</a></div>
+        <div><span>17:00</span><a>Deportes LALIGA TV HYPERMOTION 2 Ver programación completa #m6aa8e0377f4788023f430188 { background-image: url(test) } Consulta la programación de todos los canales Ver Guía TV completa</a></div>
         <div><span>Ahora en emisión</span><a>Partido en directo sin hora exacta</a></div>
         <h2>Si te gusta</h2><p>Más contenidos</p>
         """
