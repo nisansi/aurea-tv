@@ -11,12 +11,16 @@ import argparse
 import json
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from html.parser import HTMLParser
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
 SOURCE_URL = "https://raw.githubusercontent.com/raulfdeztdo/epg/main/guide.xml"
-USER_AGENT = "Mozilla/5.0 (compatible; AureaTV-EPG/1.0)"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+MOVISTAR_PAGE = "https://www.movistarplus.es/programacion-tv/{slug}/{day}"
+MADRID = ZoneInfo("Europe/Madrid")
 
 # Exact site_id values from the upstream Movistar Plus channel catalogue,
 # mapped to positions in Áurea's 50-channel channels.json.
@@ -27,6 +31,8 @@ CHANNEL_MAP = {
     "chapio": 29, "chap1": 30, "chap2": 31, "chap3": 32, "chap4": 33,
     "m1sd": 42, "m2sd": 43, "dazn3": 44, "dazn4": 45, "mvf1": 46,
 }
+HTML_CHANNEL_MAP = {"mcopa": 39, "dazmot": 47}
+HTML_CHANNEL_NAMES = {"mcopa": "Primera Federación", "dazmot": "DAZN MotoGP"}
 
 FILLER_TITLES = {
     "M+ LALIGA 2", "M+ LALIGA 3", "M+ LALIGA 4",
@@ -84,6 +90,129 @@ def parse_programme(node: ET.Element, channel_name: str, window_start: int, wind
     if categories:
         result["genre"] = " | ".join(categories)[:65]
     return result
+
+
+
+class MovistarPageParser(HTMLParser):
+    """Extract Movistar's div#ele-* programme cards."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.records = []
+        self.current = None
+        self.depth = 0
+        self.capture = None
+        self.capture_parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "div" and (attrs.get("id") or "").startswith("ele-"):
+            if self.current is not None:
+                self._finish_record()
+            self.current = {"title": "", "time": ""}
+            self.depth = 1
+            return
+        if self.current is None:
+            return
+        if tag == "div":
+            self.depth += 1
+        if tag == "li":
+            classes = set((attrs.get("class") or "").split())
+            self.capture = "title" if "title" in classes else ("time" if "time" in classes else None)
+            self.capture_parts = []
+
+    def handle_data(self, data):
+        if self.capture:
+            self.capture_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if self.current is None:
+            return
+        if tag == "li" and self.capture:
+            self.current[self.capture] = " ".join("".join(self.capture_parts).split())
+            self.capture = None
+            self.capture_parts = []
+        if tag == "div":
+            self.depth -= 1
+            if self.depth <= 0:
+                self._finish_record()
+
+    def close(self):
+        super().close()
+        if self.current is not None:
+            self._finish_record()
+
+    def _finish_record(self):
+        if self.current:
+            title = self.current.get("title", "").strip()
+            time_text = self.current.get("time", "").strip()
+            if title and time_text:
+                self.records.append({"title": title, "time": time_text})
+        self.current = None
+        self.depth = 0
+        self.capture = None
+        self.capture_parts = []
+
+
+def parse_movistar_page(payload: str, day: date, channel_name: str,
+                        window_start: int, window_end: int) -> list[dict]:
+    parser = MovistarPageParser()
+    parser.feed(payload)
+    parser.close()
+    starts = []
+    previous_hour = -1
+    day_offset = 0
+    for item in parser.records:
+        if normalize(item["title"]) in {
+            normalize(channel_name), "disfruta de dazn en movistar plus"
+        }:
+            continue
+        try:
+            hour, minute = (int(part) for part in item["time"].split(":"))
+            if hour > 23 or minute > 59:
+                continue
+        except (ValueError, TypeError):
+            continue
+        if previous_hour >= 0 and hour < previous_hour and previous_hour >= 12:
+            day_offset += 1
+        previous_hour = hour
+        start = datetime(day.year, day.month, day.day, hour, minute, tzinfo=MADRID)
+        start += timedelta(days=day_offset)
+        starts.append((item["title"], int(start.timestamp() * 1000)))
+    programmes = []
+    for index, (title, start) in enumerate(starts):
+        end = starts[index + 1][1] if index + 1 < len(starts) else start + 2 * 60 * 60 * 1000
+        if end <= start:
+            end = start + 2 * 60 * 60 * 1000
+        if end > window_start and start < window_end:
+            programmes.append({"start": start, "end": end, "title": title})
+    return programmes
+
+
+def fetch_movistar_page(slug: str, day: date) -> str:
+    url = MOVISTAR_PAGE.format(slug=slug, day=day.isoformat())
+    request = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Referer": "https://www.movistarplus.es/programacion-tv/"},
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return response.read().decode("utf-8", errors="replace")
+
+
+def collect_html_channels(window_start: int, window_end: int) -> tuple[dict[int, list[dict]], dict[str, str]]:
+    programmes = {}
+    errors = {}
+    today = datetime.now(MADRID).date()
+    for slug, index in HTML_CHANNEL_MAP.items():
+        for offset in range(3):
+            day = today + timedelta(days=offset)
+            try:
+                payload = fetch_movistar_page(slug, day)
+                items = parse_movistar_page(
+                    payload, day, HTML_CHANNEL_NAMES[slug], window_start, window_end
+                )
+                programmes.setdefault(index, []).extend(items)
+            except Exception as exc:
+                errors[f"{slug}:{day.isoformat()}"] = f"{type(exc).__name__}: {exc}"
+    return programmes, errors
 
 
 def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
@@ -145,7 +274,11 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
             if item:
                 items.append(item)
         if items:
-            programmes[index] = items
+            programmes.setdefault(index, []).extend(items)
+
+    html_programmes, html_errors = collect_html_channels(window_start, window_end)
+    for index, items in html_programmes.items():
+        programmes.setdefault(index, []).extend(items)
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added_programmes = 0
@@ -184,6 +317,8 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "catalog_channels": mapped_found,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
+        "html_channels": len(HTML_CHANNEL_MAP),
+        "html_errors": len(html_errors),
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -192,6 +327,8 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "catalog_channels": mapped_found,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
+        "html_errors": html_errors,
+        "html_channels_with_programmes": sum(1 for index in HTML_CHANNEL_MAP.values() if index in programmes and programmes[index]),
     }
 
 
