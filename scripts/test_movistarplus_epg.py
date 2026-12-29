@@ -52,6 +52,9 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
     def test_html_channel_slugs_are_explicitly_mapped(self):
         self.assertEqual(HTML_CHANNEL_MAP["mcopa"], 39)
+        self.assertEqual(HTML_CHANNEL_MAP["chap1"], 30)
+        self.assertEqual(HTML_CHANNEL_MAP["chap3"], 32)
+        self.assertEqual(HTML_CHANNEL_MAP["chap9"], 38)
         self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
 
     def test_parse_official_primera_federacion_page(self):
