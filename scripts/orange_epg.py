@@ -105,12 +105,13 @@ def parse_programme(item: dict, window_start: int, window_end: int) -> dict | No
     return result
 
 
-def collect_programmes(channel_ids: set[str], dates: list[date], window_start: int, window_end: int) -> dict[int, list[dict]]:
+def collect_programmes(channel_ids: set[str], dates: list[date], window_start: int, window_end: int) -> tuple[dict[int, list[dict]], int]:
     urls = [
         f"{API_PROGRAM}/{day:%Y%m%d}_8h_{segment}.json"
         for day in dates for segment in (1, 2, 3)
     ]
     collected: dict[int, dict[tuple[int, str], dict]] = {}
+    successful_segments = 0
 
     def fetch(url: str) -> Any:
         return request_json(url)
@@ -125,7 +126,9 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
                 print(f"Orange TV: segmento no disponible ({url.rsplit('/', 1)[-1]}): {type(exc).__name__}: {exc}")
                 continue
             if not isinstance(payload, list):
+                print(f"Orange TV: formato inesperado en {url.rsplit('/', 1)[-1]} ({type(payload).__name__})")
                 continue
+            successful_segments += 1
             for channel_data in payload:
                 if not isinstance(channel_data, dict):
                     continue
@@ -145,7 +148,7 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
                         key = (programme["start"], programme["title"])
                         target.setdefault(key, programme)
 
-    return {index: list(items.values()) for index, items in collected.items()}
+    return {index: list(items.values()) for index, items in collected.items()}, successful_segments
 
 
 def augment(package_dir: Path) -> dict:
@@ -161,9 +164,14 @@ def augment(package_dir: Path) -> dict:
     window_start = now_ms - 6 * 60 * 60 * 1000
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
 
-    available_ids = get_channel_ids()
-    known_available = available_ids.intersection(CHANNEL_MAP)
-    programmes = collect_programmes(known_available, dates, window_start, window_end)
+    try:
+        available_ids = get_channel_ids()
+        known_available = available_ids.intersection(CHANNEL_MAP)
+        print(f"Orange TV: catálogo remoto con {len(known_available)} canales del catálogo de Áurea")
+    except Exception as exc:
+        print(f"Orange TV: catálogo remoto no disponible ({type(exc).__name__}: {exc}); se probarán IDs verificados")
+        known_available = set(CHANNEL_MAP)
+    programmes, successful_segments = collect_programmes(known_available, dates, window_start, window_end)
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added_programmes = 0
@@ -200,7 +208,9 @@ def augment(package_dir: Path) -> dict:
     health[:] = [item for item in health if item.get("name") != "Orange TV EPG"]
     health.append({
         "name": "Orange TV EPG",
-        "ok": bool(available_ids),
+        "ok": successful_segments > 0,
+        "segments_ok": successful_segments,
+        "segments_ok": successful_segments,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
