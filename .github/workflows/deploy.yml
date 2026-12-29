@@ -6,6 +6,8 @@ on:
     paths:
       - 'Aurea-TV-6.0-Elite-AutoEPG-2h.zip'
       - '.github/workflows/deploy.yml'
+  schedule:
+    - cron: '17 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,7 +17,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -25,24 +27,65 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and locate web application
+
+      - name: Extract application package
         run: |
+          set -euo pipefail
           test -f Aurea-TV-6.0-Elite-AutoEPG-2h.zip
           mkdir -p package
           unzip -q Aurea-TV-6.0-Elite-AutoEPG-2h.zip -d package
-          echo "Archive contents:"
-          find package -maxdepth 4 -type f | sort | head -200
           SITE_DIR="$(dirname "$(find package -type f -name index.html -print -quit)")"
           test -n "$SITE_DIR"
           echo "SITE_DIR=$SITE_DIR" >> "$GITHUB_ENV"
+          echo "PACKAGE_DIR=$(dirname "$SITE_DIR")" >> "$GITHUB_ENV"
           echo "Selected web root: $SITE_DIR"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify EPG engine
+        working-directory: package
+        run: |
+          python -m py_compile epg_engine.py refresh.py football.py
+          python -m unittest discover -s tests -v
+
+      - name: Refresh real XMLTV data
+        working-directory: package
+        continue-on-error: true
+        run: |
+          echo "Trying configured XMLTV sources; previous guide is retained if validation fails."
+          python refresh.py
+
+      - name: Validate guide before publication
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["SITE_DIR"])
+          guide = json.loads((root / "guide.json").read_text(encoding="utf-8"))
+          assert isinstance(guide.get("channels"), list) and guide["channels"], "Guide has no channels"
+          assert isinstance(guide.get("updated"), (int, float)), "Guide timestamp missing"
+          for channel in guide["channels"]:
+              assert isinstance(channel.get("name"), str) and channel["name"]
+              assert isinstance(channel.get("shows"), list)
+              for show in channel["shows"]:
+                  assert isinstance(show.get("title"), str) and show["title"].strip()
+                  assert isinstance(show.get("start"), (int, float))
+                  assert isinstance(show.get("end"), (int, float))
+                  assert show["start"] < show["end"]
+          print(f"Guide valid: {len(guide['channels'])} channels, {sum(len(c['shows']) for c in guide['channels'])} programmes")
+          PY
+
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ env.SITE_DIR }}
+
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
-
