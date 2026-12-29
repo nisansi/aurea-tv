@@ -321,9 +321,21 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
         title = title.split("Ahora en emisión", 1)[0].strip()
         title = re.split(r"Ver programación completa|Consulta la programación de todos los canales", title, flags=re.I)[0].strip()
         title = re.sub(r"\s+", " ", title)
-        if not title or normalize(title) == normalize(channel_name):
+        # Landing pages include navigation, image CSS and channel filler text
+        # in the same text stream. Never turn those fragments into EPG shows.
+        normalized_title = normalize(title)
+        normalized_channel = normalize(channel_name)
+        if not title or normalized_title == normalized_channel:
             continue
-        if normalize(title).startswith("ver programación completa"):
+        if normalized_title.startswith("deportes ") and normalize(title[9:]) == normalized_channel:
+            continue
+        if any(marker in normalized_title for marker in (
+            "ver programacion completa", "consulta la programacion",
+            "guia tv completa", "background-image", "incluido en el pack",
+            "suscribirme ahora", "plan libre", "plan gratuito",
+        )):
+            continue
+        if normalized_title.startswith("ver programacion"):
             continue
         start_dt = datetime(day.year, day.month, day.day, hour, minute, tzinfo=MADRID) + timedelta(days=day_offset)
         start = int(start_dt.timestamp() * 1000)
