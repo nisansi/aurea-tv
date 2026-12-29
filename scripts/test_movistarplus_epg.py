@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
@@ -107,6 +107,22 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(events[0]["title"], "Deportes Tiempo de revisión (T26/27): Episodio 16")
         self.assertEqual(events[1]["title"], "Deportes Torneo Internacional LaLiga FC Futures: Final")
         self.assertLess(events[0]["start"], events[0]["end"])
+
+    def test_landing_page_parser_handles_midnight_after_filler(self):
+        html = """
+        <title>Ver M+ LALIGA 2 en Movistar Plus</title>
+        <h1>M+ LALIGA 2</h1>
+        <h2>Hoy en M+ LALIGA 2</h2>
+        <div><span>23:00</span><a>M+ LALIGA 2</a></div>
+        <div><span>01:00</span><a>Deportes Partido de fútbol</a></div>
+        <h2>Si te gusta</h2>
+        """
+        events = parse_channel_landing_page(
+            html, date(2026, 12, 30), "M+ LALIGA 2", 0, 9999999999999
+        )
+        self.assertEqual(len(events), 1)
+        expected = int(datetime(2026, 12, 31, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        self.assertEqual(events[0]["start"], expected)
 
     def test_parse_official_channel_landing_schedule(self):
         html = """
