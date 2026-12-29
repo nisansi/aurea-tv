@@ -56,6 +56,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
     def test_parse_official_primera_federacion_page(self):
         html = """
+        <h1>Programación de Primera Federación hoy</h1>
         <div id="ele-1"><ul><li class="title">Primera Federación (T26/27): Hércules - Murcia</li><li class="time">13:05</li></ul></div>
         <div id="ele-2"><ul><li class="title">Primera Federación (T26/27): Real Unión - Coria</li><li class="time">15:25</li></ul></div>
         """
@@ -67,6 +68,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
     def test_parse_dazn_motogp_page_discards_channel_filler(self):
         html = """
+        <h1>Programación de DAZN MotoGP hoy</h1>
         <div id="ele-1"><ul><li class="title">DAZN MotoGP</li><li class="time">09:00</li></ul></div>
         <div id="ele-2"><ul><li class="title">MotoGP - GP de Portugal: Carrera MotoGP</li><li class="time">13:00</li></ul></div>
         <div id="ele-3"><ul><li class="title">DAZN MotoGP</li><li class="time">14:30</li></ul></div>
@@ -75,6 +77,14 @@ class MovistarPlusEpgTests(unittest.TestCase):
         events = parse_movistar_page(html, day, "DAZN MotoGP", 0, 9999999999999)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["title"], "MotoGP - GP de Portugal: Carrera MotoGP")
+
+    def test_rejects_html_page_for_a_different_channel(self):
+        html = """
+        <h1>Programación de La 1 hoy</h1>
+        <div id="ele-1"><ul><li class="title">Noticias 24H</li><li class="time">09:00</li></ul></div>
+        """
+        with self.assertRaises(ValueError):
+            parse_movistar_page(html, date(2026, 12, 30), "DAZN MotoGP", 0, 9999999999999)
 
 
 if __name__ == "__main__":
