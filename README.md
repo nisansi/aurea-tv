@@ -27,17 +27,17 @@ Las integraciones complementarias son tolerantes a fallos: si una fuente no resp
 
 ## Última comprobación
 
-Ejecución correcta del 29-12-2026 (run [52637443613](https://github.com/nisansi/aurea-tv/actions/runs/52637443613)):
+Ejecución correcta del 29-12-2026 (run [52638853750](https://github.com/nisansi/aurea-tv/actions/runs/52638853750)):
 
 - 50 canales en el catálogo.
 - 49 canales identificados por al menos una fuente primaria.
 - 29 canales con programación en el periodo consultado.
-- 2.112 emisiones válidas en la guía publicada.
+- 2.140 emisiones válidas en la guía publicada.
 - 20 emisiones en curso al generar la guía.
 - 50 logotipos disponibles.
 - Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 83 emisiones nuevas.
-- Movistar Plus XMLTV: 19 canales contrastados, 10 con programación útil y 10 emisiones nuevas.
-- Página oficial de Primera Federación: datos leídos y fusionados en el canal correspondiente; no se crean canales duplicados.
+- Movistar Plus XMLTV: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 36 emisiones nuevas.
+- Páginas oficiales de programación de Movistar: se consultan en paralelo Primera Federación y las señales adicionales de Champions; solo se fusionan eventos identificados correctamente. En esta ventana solo Primera Federación aportó emisiones HTML.
 - DAZN MotoGP: la petición automatizada no superó la comprobación de identidad del canal y se descartó; no se le asignó programación de DAZN 1.
 - Se retiraron 2 bloques de relleno `LOOP` de Primera Federación.
 - Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas.
@@ -49,7 +49,7 @@ La cobertura permanece en 29 canales con emisiones reales. Las señales adiciona
 
 En la última ejecución:
 - 9 pruebas del motor XMLTV: correctas.
-- 22 pruebas de integraciones y utilidades: correctas.
+- 23 pruebas de integraciones y utilidades: correctas.
 
 ## Actualizar la aplicación
 
