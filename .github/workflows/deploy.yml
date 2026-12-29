@@ -37,6 +37,8 @@ jobs:
           echo "SITE_DIR=$SITE_DIR" >> "$GITHUB_ENV"
           echo "Selected web root: $SITE_DIR"
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ env.SITE_DIR }}
