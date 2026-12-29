@@ -3,7 +3,7 @@ from datetime import date
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, FILLER_TITLES, catalog_name_map, merge_programmes, normalize, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -32,6 +32,24 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(lookup[normalize("DAZN LaLiga 3")], 2)
         self.assertNotIn(normalize("Nombre duplicado"), lookup)
 
+
+    def test_channel_diagnostics_distinguish_empty_from_unmapped(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(15)]
+        root = ET.fromstring(
+            '<tv><programme channel="xml-a" start="20261229040000 +0000" '
+            'stop="20261229060000 +0000"><title>Real match</title></programme></tv>'
+        )
+        diagnostics = build_channel_diagnostics(
+            catalog,
+            {"xml-a": "Provider A", "xml-b": "Provider B"},
+            {"xml-a": 13, "xml-b": 14},
+            root, 0, 9999999999999, {14: [{"title": "HTML match"}]},
+        )
+        self.assertEqual(diagnostics[0]["status"], "has_data")
+        self.assertEqual(diagnostics[0]["xmltv_valid_in_window"], 1)
+        self.assertEqual(diagnostics[1]["status"], "has_data")
+        self.assertEqual(diagnostics[1]["html_valid_in_window"], 1)
+        self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
 
     def test_filters_channel_name_placeholder(self):
         node = ET.fromstring(
