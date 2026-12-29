@@ -17,35 +17,39 @@ En cada ejecución:
 2. Compila los módulos Python y ejecuta las pruebas del motor XMLTV y de las integraciones.
 3. Consulta las tres fuentes XMLTV primarias configuradas.
 4. Complementa la guía con Orange TV mediante sus segmentos EPG públicos y con el XMLTV diario de Movistar Plus publicado por [raulfdeztdo/epg](https://github.com/raulfdeztdo/epg).
-5. Contrasta también con Teleonline y JoomBall España.
-6. Fusiona solo emisiones válidas que no solapen con las existentes; la programación primaria tiene prioridad.
-7. Descarta los bloques genéricos que solo repiten el nombre del canal o mensajes promocionales de DAZN.
-8. Valida la guía antes de publicar únicamente el directorio web `dist/`.
+5. Para Primera Federación, consulta también su página oficial de programación de Movistar Plus.
+6. Contrasta los datos con Teleonline y JoomBall España.
+7. Fusiona solo emisiones válidas que no solapen con las existentes; la programación primaria tiene prioridad.
+8. Descarta los bloques genéricos que repiten el nombre del canal, promociones y rellenos como `LOOP`.
+9. Valida la guía antes de publicar únicamente el directorio web `dist/`.
 
-Las integraciones complementarias son tolerantes a fallos: si una fuente no responde o cambia su formato, se conserva la guía válida de las demás fuentes. No se crean programas ni horarios ficticios. Los canales de eventos simultáneos pueden no tener emisiones cuando no hay partidos concurrentes.
+Las integraciones complementarias son tolerantes a fallos: si una fuente no responde o cambia su formato, se conserva la guía válida de las demás fuentes. No se crean programas ni horarios ficticios.
 
 ## Última comprobación
 
-Ejecución correcta del 29-12-2026 (run [52635660754](https://github.com/nisansi/aurea-tv/actions/runs/52635660754)):
+Ejecución correcta del 29-12-2026 (run [52637443613](https://github.com/nisansi/aurea-tv/actions/runs/52637443613)):
 
 - 50 canales en el catálogo.
 - 49 canales identificados por al menos una fuente primaria.
 - 29 canales con programación en el periodo consultado.
-- 2.116 emisiones válidas en la guía publicada.
+- 2.112 emisiones válidas en la guía publicada.
 - 20 emisiones en curso al generar la guía.
 - 50 logotipos disponibles.
-- Orange TV: 27 identificadores del catálogo de Áurea contrastados, 12 canales con programación útil y 84 emisiones nuevas.
-- Movistar Plus: 19 canales deportivos contrastados, 9 con programación útil y 11 emisiones nuevas.
+- Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 83 emisiones nuevas.
+- Movistar Plus XMLTV: 19 canales contrastados, 10 con programación útil y 10 emisiones nuevas.
+- Página oficial de Primera Federación: datos leídos y fusionados en el canal correspondiente; no se crean canales duplicados.
+- DAZN MotoGP: la petición automatizada no superó la comprobación de identidad del canal y se descartó; no se le asignó programación de DAZN 1.
+- Se retiraron 2 bloques de relleno `LOOP` de Primera Federación.
 - Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas.
 - JoomBall España: 13 canales asociados, 12 con datos; 0 emisiones nuevas.
 
-Los resultados de Orange TV y Movistar Plus se fusionan sin sobrescribir emisiones previas. Los bloques de relleno de varias señales adicionales se descartan; por eso no se cuentan como programación útil. La cobertura total sigue siendo de 29 canales con emisiones reales: las señales restantes pueden no tener eventos programados en el periodo consultado.
+La cobertura permanece en 29 canales con emisiones reales. Las señales adicionales de LaLiga, HyperMotion, Champions y DAZN pueden carecer de emisiones propias en el periodo consultado o no disponer de una fuente pública fiable. No se rellenan con la programación de otros canales.
 
 ## Pruebas
 
 En la última ejecución:
 - 9 pruebas del motor XMLTV: correctas.
-- 18 pruebas de integraciones y utilidades: correctas.
+- 22 pruebas de integraciones y utilidades: correctas.
 
 ## Actualizar la aplicación
 
