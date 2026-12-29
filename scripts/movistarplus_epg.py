@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 SOURCE_URL = "https://raw.githubusercontent.com/raulfdeztdo/epg/main/guide.xml"
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
 MOVISTAR_PAGE = "https://www.movistarplus.es/programacion-tv/{slug}/{day}"
 MADRID = ZoneInfo("Europe/Madrid")
 
@@ -302,6 +302,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added_programmes = 0
+    removed_fillers = 0
     channels_with_data = 0
     matched_indices = set()
     for index, incoming in programmes.items():
@@ -313,7 +314,12 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
             current = {"name": name, "source": 5, "updated": now_ms, "shows": []}
             guide.setdefault("channels", []).append(current)
             by_name[name] = current
-        merged, added = merge_programmes(current.get("shows", []), incoming)
+        existing_shows = current.get("shows", [])
+        if name == "Primera Federación 1":
+            filtered_shows = [show for show in existing_shows if normalize(show.get("title", "")) != "loop"]
+            removed_fillers += len(existing_shows) - len(filtered_shows)
+            existing_shows = filtered_shows
+        merged, added = merge_programmes(existing_shows, incoming)
         current["shows"] = merged
         if added:
             current["updated"] = now_ms
@@ -347,6 +353,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "catalog_channels": mapped_found,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
+        "removed_fillers": removed_fillers,
         "html_errors": html_errors,
         "html_channels_with_programmes": sum(1 for index in HTML_CHANNEL_MAP.values() if index in programmes and programmes[index]),
     }
