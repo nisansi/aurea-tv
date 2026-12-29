@@ -297,6 +297,50 @@ def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[d
     return merged, added
 
 
+def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, str],
+                             resolved_channels: dict[str, int], root: ET.Element,
+                             window_start: int, window_end: int,
+                             html_programmes: dict[int, list[dict]]) -> list[dict]:
+    """Explain per catalogue channel whether XMLTV IDs exist and carry usable events."""
+    by_index: dict[int, list[dict]] = {}
+    for channel_id, index in resolved_channels.items():
+        if not 0 <= index < len(catalog) or channel_id not in source_channels:
+            continue
+        channel_name = source_channels[channel_id]
+        nodes = root.findall(f'programme[@channel="{channel_id}"]')
+        valid = sum(
+            1 for node in nodes
+            if parse_programme(node, channel_name, window_start, window_end) is not None
+        )
+        by_index.setdefault(index, []).append({
+            "id": channel_id,
+            "display_name": channel_name,
+            "xmltv_entries": len(nodes),
+            "valid_in_window": valid,
+        })
+
+    diagnostics = []
+    # Áurea's sports/pay-TV section starts at index 13; report every catalogue
+    # entry there, including channels absent from the source entirely.
+    for index in range(13, len(catalog)):
+        channel = catalog[index]
+        sources = by_index.get(index, [])
+        xmltv_valid = sum(item["valid_in_window"] for item in sources)
+        html_count = len(html_programmes.get(index, []))
+        diagnostics.append({
+            "channel": channel.get("name", f"index-{index}"),
+            "source_ids": [item["id"] for item in sources],
+            "xmltv_entries": sum(item["xmltv_entries"] for item in sources),
+            "xmltv_valid_in_window": xmltv_valid,
+            "html_valid_in_window": html_count,
+            "status": (
+                "has_data" if xmltv_valid + html_count else
+                "mapped_but_empty" if sources else "no_source_mapping"
+            ),
+        })
+    return diagnostics
+
+
 def download_xml() -> bytes:
     request = urllib.request.Request(
         SOURCE_URL, headers={"User-Agent": USER_AGENT, "Accept": "application/xml,text/xml,*/*"},
@@ -351,6 +395,10 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
             programmes.setdefault(index, []).extend(items)
 
     html_programmes, html_errors = collect_html_channels(window_start, window_end)
+    channel_diagnostics = build_channel_diagnostics(
+        catalog, source_channels, resolved_channels, root,
+        window_start, window_end, html_programmes,
+    )
     for index, items in html_programmes.items():
         programmes.setdefault(index, []).extend(items)
 
@@ -410,6 +458,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "removed_fillers": removed_fillers,
         "html_errors": html_errors,
         "html_channels_with_programmes": sum(1 for index in HTML_CHANNEL_MAP.values() if index in programmes and programmes[index]),
+        "channel_diagnostics": channel_diagnostics,
     }
 
 
