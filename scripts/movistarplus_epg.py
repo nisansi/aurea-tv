@@ -31,8 +31,18 @@ CHANNEL_MAP = {
     "chapio": 29, "chap1": 30, "chap2": 31, "chap3": 32, "chap4": 33,
     "m1sd": 42, "m2sd": 43, "dazn3": 44, "dazn4": 45, "mvf1": 46,
 }
-HTML_CHANNEL_MAP = {"mcopa": 39, "dazmot": 47}
-HTML_CHANNEL_NAMES = {"mcopa": "Primera Federación", "dazmot": "DAZN MotoGP"}
+# Official Movistar schedule slugs: chap3 is channel 4, chap4 is channel 5,
+# and chap13 is channel 14. The sequence is 1-based.
+HTML_CHANNEL_MAP = {
+    "mcopa": 39,
+    **{f"chap{i}": 29 + i for i in range(1, 10)},
+    "dazmot": 47,
+}
+HTML_CHANNEL_NAMES = {
+    "mcopa": "Primera Federación",
+    **{f"chap{i}": f"M+ Liga de Campeones {i + 1}" for i in range(1, 10)},
+    "dazmot": "DAZN MotoGP",
+}
 
 FILLER_TITLES = {
     "M+ LALIGA 2", "M+ LALIGA 3", "M+ LALIGA 4",
@@ -218,20 +228,39 @@ def fetch_movistar_page(slug: str, day: date) -> str:
 
 
 def collect_html_channels(window_start: int, window_end: int) -> tuple[dict[int, list[dict]], dict[str, str]]:
-    programmes = {}
-    errors = {}
+    """Fetch official channel pages concurrently; reject mismatched page identities."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    programmes: dict[int, list[dict]] = {}
+    errors: dict[str, str] = {}
     today = datetime.now(MADRID).date()
-    for slug, index in HTML_CHANNEL_MAP.items():
-        for offset in range(3):
-            day = today + timedelta(days=offset)
+    jobs = [
+        (slug, index, today + timedelta(days=offset))
+        for slug, index in HTML_CHANNEL_MAP.items()
+        for offset in range(3)
+    ]
+
+    def fetch_one(job):
+        slug, index, day = job
+        payload = fetch_movistar_page(slug, day)
+        items = parse_movistar_page(
+            payload, day, HTML_CHANNEL_NAMES[slug], window_start, window_end
+        )
+        return slug, index, day, items
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futures = {pool.submit(fetch_one, job): job for job in jobs}
+        for future in as_completed(futures):
+            slug, index, day = futures[future]
             try:
-                payload = fetch_movistar_page(slug, day)
-                items = parse_movistar_page(
-                    payload, day, HTML_CHANNEL_NAMES[slug], window_start, window_end
-                )
-                programmes.setdefault(index, []).extend(items)
+                _, index, _, items = future.result()
+                if items:
+                    programmes.setdefault(index, []).extend(items)
             except Exception as exc:
                 errors[f"{slug}:{day.isoformat()}"] = f"{type(exc).__name__}: {exc}"
+
+    for items in programmes.values():
+        items.sort(key=lambda item: (item["start"], item["end"], item["title"]))
     return programmes, errors
 
 
