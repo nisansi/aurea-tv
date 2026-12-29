@@ -291,16 +291,16 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
         raise ValueError("La ficha oficial no contiene la sección de programación de hoy")
 
     content = " ".join(" ".join(parser.schedule_parts).split())
-    time_matches = list(re.finditer(r"(?<!\\d)(?:[01]?\\d|2[0-3]):[0-5]\\d(?!\\d)", content))
+    time_matches = list(re.finditer(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)", content))
     programmes = []
     previous_hour = -1
     day_offset = 0
     for index, match in enumerate(time_matches):
-        title = content[match.end():time_matches[index + 1].start() if index + 1 < len(time_matches) else len(content)].strip(" \\t\\n:;|")
+        title = content[match.end():time_matches[index + 1].start() if index + 1 < len(time_matches) else len(content)].strip(" \t\n:;|")
         # The live slot has no exact start time; do not invent one or merge its
         # title into the previous timed programme.
         title = title.split("Ahora en emisión", 1)[0].strip()
-        title = re.sub(r"\\s+", " ", title)
+        title = re.sub(r"\s+", " ", title)
         if not title or normalize(title) == normalize(channel_name):
             continue
         if normalize(title).startswith("ver programación completa"):
