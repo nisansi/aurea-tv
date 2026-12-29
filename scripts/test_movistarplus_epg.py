@@ -84,10 +84,15 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(merged[0]["title"], "Original")
 
     def test_official_channel_landing_pages_are_explicitly_mapped(self):
+        self.assertEqual(LANDING_CHANNEL_MAP["mliga"], (13, "m-plus-laliga-tv", "M+ LALIGA"))
         self.assertEqual(LANDING_CHANNEL_MAP["mlig1"], (14, "m-plus-fanzone", "M+ LALIGA 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["mligs"], (19, "laliga-tv-hypermotion", "LALIGA TV HYPERMOTION"))
         self.assertEqual(LANDING_CHANNEL_MAP["mligs2"], (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["daznli"], (24, "dazn-laliga", "DAZN LALIGA"))
         self.assertEqual(LANDING_CHANNEL_MAP["daznl2"], (25, "dazn-laliga-2", "DAZN LALIGA 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["chapio"], (29, "m-plus-liga-de-campeones", "M+ Liga de Campeones"))
         self.assertEqual(LANDING_CHANNEL_MAP["chap1"], (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["m1sd"], (42, "dazn-1", "DAZN 1"))
 
     def test_landing_page_parser_extracts_only_timed_programmes(self):
         html = """
