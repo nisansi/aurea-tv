@@ -27,29 +27,29 @@ Las integraciones complementarias son tolerantes a fallos: si una fuente no resp
 
 ## Última comprobación
 
-Ejecución correcta del 29-12-2026 (run [52638853750](https://github.com/nisansi/aurea-tv/actions/runs/52638853750)):
+Ejecución correcta del 29-12-2026 (run [52639847449](https://github.com/nisansi/aurea-tv/actions/runs/52639847449)):
 
 - 50 canales en el catálogo.
 - 49 canales identificados por al menos una fuente primaria.
 - 29 canales con programación en el periodo consultado.
-- 2.140 emisiones válidas en la guía publicada.
+- 2.138 emisiones válidas en la guía publicada.
 - 20 emisiones en curso al generar la guía.
 - 50 logotipos disponibles.
 - Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 83 emisiones nuevas.
-- Movistar Plus XMLTV: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 36 emisiones nuevas.
+- Movistar Plus XMLTV: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 36 emisiones nuevas. El diagnóstico individual clasifica 12 canales deportivos con datos, 15 asociados pero sin emisiones válidas y 10 sin asociación a una fuente en esta ventana.
 - Páginas oficiales de programación de Movistar: se consultan en paralelo Primera Federación y las señales adicionales de Champions; solo se fusionan eventos identificados correctamente. En esta ventana solo Primera Federación aportó emisiones HTML.
 - DAZN MotoGP: la petición automatizada no superó la comprobación de identidad del canal y se descartó; no se le asignó programación de DAZN 1.
 - Se retiraron 2 bloques de relleno `LOOP` de Primera Federación.
 - Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas.
 - JoomBall España: 13 canales asociados, 12 con datos; 0 emisiones nuevas.
 
-La cobertura permanece en 29 canales con emisiones reales. Las señales adicionales de LaLiga, HyperMotion, Champions y DAZN pueden carecer de emisiones propias en el periodo consultado o no disponer de una fuente pública fiable. No se rellenan con la programación de otros canales.
+La cobertura permanece en 29 canales con emisiones reales. El diagnóstico diferencia los canales asociados con bloques de relleno (que se descartan) de aquellos sin ID de fuente. Las señales adicionales de LaLiga, HyperMotion, Champions y DAZN pueden carecer de emisiones propias en el periodo consultado o no disponer de una fuente pública fiable. No se rellenan con la programación de otros canales.
 
 ## Pruebas
 
 En la última ejecución:
 - 9 pruebas del motor XMLTV: correctas.
-- 23 pruebas de integraciones y utilidades: correctas.
+- 24 pruebas de integraciones y utilidades: correctas.
 
 ## Actualizar la aplicación
 
