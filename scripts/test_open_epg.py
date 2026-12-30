@@ -1,0 +1,78 @@
+import gzip
+import json
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scripts.open_epg import CHANNEL_MAP, augment, parse_feed, parse_xmltv_time
+
+
+class OpenEpgTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+        self.start = int(self.now.timestamp() * 1000)
+        self.end = int((self.now.timestamp() + 3 * 86400) * 1000)
+
+    def test_explicit_mappings_cover_named_spanish_sports_feeds(self):
+        self.assertEqual(CHANNEL_MAP["DAZN1.es"], 42)
+        self.assertEqual(CHANNEL_MAP["MPlusLaLiga2.es"], 14)
+        self.assertEqual(CHANNEL_MAP["MPlusLigaDeCampeones8.es"], 36)
+        self.assertNotIn("MotoGP.es", CHANNEL_MAP)
+
+    def test_xmltv_timezone_offsets_are_respected(self):
+        value = parse_xmltv_time("20261230130000 +0100")
+        expected = int(datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        self.assertEqual(value, expected)
+        self.assertIsNone(parse_xmltv_time("not-a-date"))
+
+    def test_parses_valid_events_and_discards_placeholders(self):
+        xml = b'''<?xml version="1.0" encoding="UTF-8"?>
+        <tv>
+          <channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel>
+          <channel id="unknown.es"><display-name>Unknown</display-name></channel>
+          <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZN2.es">
+            <title>Premier League: Partido de prueba</title><desc>Partido de prueba</desc>
+          </programme>
+          <programme start="20261230140000 +0100" stop="20261230150000 +0100" channel="DAZN2.es">
+            <title>DAZN 2.es</title>
+          </programme>
+          <programme start="20261230150000 +0100" stop="20261230160000 +0100" channel="unknown.es">
+            <title>No debe entrar</title>
+          </programme>
+        </tv>'''
+        rows, stats = parse_feed(xml, self.start, self.end)
+        self.assertEqual(len(rows[43]), 1)
+        self.assertEqual(rows[43][0]["title"], "Premier League: Partido de prueba")
+        self.assertEqual(stats["discarded"]["placeholder"], 1)
+
+    def test_does_not_add_overlapping_or_duplicate_programmes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}"} for i in range(50)]
+            catalog[43] = {"name": "DAZN 2"}
+            existing = [{"start": self.start, "end": self.start + 3600000, "title": "Existing"}]
+            guide = {"channels": [{"name": "DAZN 2", "shows": existing}], "matched": [], "health": []}
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(json.dumps(guide), encoding="utf-8")
+            xml = f'''<?xml version="1.0"?><tv>
+              <channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel>
+              <programme start="20261230120000 +0000" stop="20261230130000 +0000" channel="DAZN2.es"><title>Overlapping</title></programme>
+              <programme start="20261230130000 +0000" stop="20261230140000 +0000" channel="DAZN2.es"><title>Next</title></programme>
+            </tv>'''.encode()
+            feed_path = root / "feed.xml.gz"
+            feed_path.write_bytes(gzip.compress(xml))
+            result = augment(root, feed_path, now=self.now)
+            saved = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            titles = [item["title"] for item in saved["channels"][0]["shows"]]
+            self.assertEqual(result["added_programmes"], 1)
+            self.assertEqual(titles, ["Existing", "Next"])
+
+    def test_rejects_bad_or_unrecognized_documents(self):
+        with self.assertRaises(ValueError):
+            parse_feed(b"<html>not an xmltv</html>", self.start, self.end)
+
+
+if __name__ == "__main__":
+    unittest.main()
