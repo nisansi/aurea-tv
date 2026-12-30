@@ -83,6 +83,9 @@ class PwaPatchTests(unittest.TestCase):
         from scripts.patch_pwa import patch_plus_content
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
+    def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
+        self.assertIn("aurea-shell-v14", SAFE_SW_CACHE)
+
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
         result = patch_sw_content(source)
