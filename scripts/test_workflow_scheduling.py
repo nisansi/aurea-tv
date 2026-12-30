@@ -43,6 +43,24 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertIn("steps.open_epg_cache.outputs.cache-hit == 'true'", supplement)
         self.assertIn("steps.download_open_epg.outputs.downloaded == 'true'", supplement)
 
+    def test_open_epg_download_validation_is_bounded_before_parsing(self):
+        download = step("Download Open-EPG Spain once daily after 20:00 Madrid")
+        self.assertIn("--max-filesize 31457280", download)
+        self.assertIn("MAX_COMPRESSED_BYTES = 30 * 1024 * 1024", download)
+        self.assertIn("MAX_XML_BYTES = 100 * 1024 * 1024", download)
+        self.assertIn("stream.read(MAX_XML_BYTES + 1)", download)
+        self.assertIn("root = ET.fromstring(payload)", download)
+        self.assertNotIn("ET.parse(stream)", download)
+
+    def test_free_epg_download_validation_is_bounded_before_parsing(self):
+        download = step("Download FreeEPG Spain once daily")
+        self.assertIn("--max-filesize 31457280", download)
+        self.assertIn("MAX_COMPRESSED_BYTES = 30 * 1024 * 1024", download)
+        self.assertIn("MAX_XML_BYTES = 100 * 1024 * 1024", download)
+        self.assertIn("stream.read(MAX_XML_BYTES + 1)", download)
+        self.assertIn("root = ET.fromstring(payload)", download)
+
+
 
 if __name__ == "__main__":
     unittest.main()
