@@ -94,7 +94,8 @@ jobs:
           updated = guide.get("updated")
           assert isinstance(updated, (int, float)), "Guide timestamp missing"
           updated_seconds = updated / 1000 if updated > 10_000_000_000 else updated
-          age_seconds = time.time() - updated_seconds
+          now_ms = time.time() * 1000
+          age_seconds = (now_ms / 1000) - updated_seconds
           assert -300 <= age_seconds <= 6 * 60 * 60, (
               f"Guide timestamp is not fresh: age={age_seconds / 3600:.2f} hours"
           )
@@ -131,7 +132,7 @@ jobs:
 
                   total_programmes += 1
                   latest_end = max(latest_end, end)
-                  if end > time.time():
+                  if end > now_ms:
                       upcoming_programmes += 1
 
           assert len(channels) >= 20, (
@@ -143,7 +144,7 @@ jobs:
           assert upcoming_programmes >= 100, (
               f"Guide has too few upcoming programmes: {upcoming_programmes}"
           )
-          assert latest_end >= time.time() + 2 * 60 * 60, (
+          assert latest_end >= now_ms + 2 * 60 * 60 * 1000, (
               "Guide does not extend at least two hours into the future"
           )
 
