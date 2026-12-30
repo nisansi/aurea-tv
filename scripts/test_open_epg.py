@@ -84,6 +84,21 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(rows[43][0]["title"], "Partido de Premier League")
         self.assertEqual(stats["discarded"]["placeholder"], 2)
 
+    def test_filters_channel_name_as_generic_programme_placeholder(self):
+        xml = b'''<?xml version="1.0"?><tv>
+          <channel id="MPlusLigaDeCampeones2.es"><display-name>M+ Liga de Campeones 2.es</display-name></channel>
+          <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="MPlusLigaDeCampeones2.es">
+            <title>M+ Liga Campeones 2</title><desc>M+ Liga Campeones 2</desc>
+          </programme>
+          <programme start="20261230140000 +0100" stop="20261230150000 +0100" channel="MPlusLigaDeCampeones2.es">
+            <title>UEFA Champions League: Partido de prueba</title>
+          </programme>
+        </tv>'''
+        rows, stats = parse_feed(xml, self.start, self.end)
+        self.assertEqual(len(rows[30]), 1)
+        self.assertEqual(rows[30][0]["title"], "UEFA Champions League: Partido de prueba")
+        self.assertEqual(stats["discarded"]["placeholder"], 1)
+
     def test_rejects_mapped_id_when_display_name_does_not_match(self):
         xml = b'''<?xml version="1.0"?><tv>
           <channel id="DAZN2.es"><display-name>DAZN 3.es</display-name></channel>
