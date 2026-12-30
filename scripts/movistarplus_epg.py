@@ -327,6 +327,12 @@ def parse_channel_landing_page_data(
     live_marker = re.search(r"\bAhora\s+en\s+emisión\b", content, flags=re.I)
     if live_marker:
         live_text = content[live_marker.end():]
+        # The landing-page text stream may continue with the next scheduled
+        # time cards. Never absorb those cards into the live programme title.
+        live_text = re.split(
+            r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)",
+            live_text, maxsplit=1,
+        )[0]
         live_text = re.split(
             r"Ver programación completa|Consulta la programación de todos los canales|"
             r"Ver Guía TV completa|Guía TV completa|background-image|incluido en el pack|"
