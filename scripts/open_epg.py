@@ -36,9 +36,13 @@ CHANNEL_MAP = {
     "PrimeraFederacion.es": 39,
 }
 FILLERS = {
-    "loop", "disfruta de dazn en movistar plus", "sin programacion",
-    "programacion no disponible", "informacion del canal",
-    "proximo partido", "emision no disponible",
+    "loop", "dazn", "disfruta de dazn en movistar plus",
+    "sin programacion", "programacion no disponible",
+    "informacion del canal", "proximo partido",
+    "emision no disponible", "fuera de emision",
+    "sin emision", "sin senal", "no hay emision",
+    "canal no disponible", "no disponible",
+    "en mantenimiento", "emision en pruebas",
 }
 
 
