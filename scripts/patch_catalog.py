@@ -160,8 +160,8 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     test_temp.write_text(engine_test, encoding="utf-8")
     test_temp.replace(engine_test_path)
     final_test = engine_test_path.read_text(encoding="utf-8")
-    old_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*\)")
-    new_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)")
+    old_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*,?\s*\)")
+    new_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*,?\s*\)")
     if (
         old_assertion.search(final_test)
         or not new_assertion.search(final_test)
