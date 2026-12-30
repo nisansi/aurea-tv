@@ -52,25 +52,25 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 241](https://github.com/nisansi/aurea-tv/actions/runs/52777357962). Publicación completada en GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 244](https://github.com/nisansi/aurea-tv/actions/runs/52787742041). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 de los 50 canales del catálogo tienen al menos una emisión en curso o futura (58 %). Hay 2.323 registros de programa en total y 2.127 emisiones vigentes o futuras en la validación del run 241. FreeEPG añadió 191 programas a canales que ya tenían programación; la cobertura global sigue en 29 canales.
+- Guía publicada: 29 de los 50 canales del catálogo tienen al menos una emisión en curso o futura (58 %). Hay 2.323 registros de programa en total y 2.118 emisiones vigentes o futuras en la validación del run 244. FreeEPG añadió 191 programas a canales que ya tenían programación; la cobertura global sigue en 29 canales.
 - Centro deportivo: 50 eventos publicados.
 - Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
 - **EPG dobleM:** 50 diagnósticos individuales; 29 canales con emisiones válidas, 20 con correspondencia pero sin emisiones válidas en la ventana y 1 sin correspondencia.
 - **EPGShare:** 50 diagnósticos individuales; 21 canales con emisiones válidas, 11 mapeados sin emisiones válidas y 18 sin correspondencia.
 - **TDTChannels:** 50 diagnósticos individuales; 6 canales con emisiones válidas y 44 sin correspondencia.
-- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 76 programas añadidos; 9 de 9 segmentos correctos y 0 fallidos.
+- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 75 programas añadidos; 9 de 9 segmentos correctos y 0 fallidos.
 - Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 0 programas nuevos, 75 bloques de relleno eliminados, 0 errores de consulta en las páginas HTML y 4 marcadores de emisión detectados.
 - API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas, 0 fallidas; 5 canales con datos válidos y 0 programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
 - Teleonline y JoomBall: ambas fuentes respondieron correctamente; 27 y 12 canales, respectivamente, con datos válidos; no añadieron programas nuevos porque los eventos válidos ya estaban cubiertos o no había huecos sin solape.
-- FreeEPG España: 36 identificadores asociados, 27 canales con emisiones válidas y 191 programas nuevos; cuatro alias deportivos legacy verificados y 0 discrepancias de identidad. Se eliminan los títulos genéricos de HyperMotion y se excluye el ID de DAZN MotoGP por ofrecer programación general en vez de contenido de MotoGP.
+- FreeEPG España: 36 identificadores asociados, 27 canales con emisiones válidas, 1.855 programas analizados y 191 programas nuevos; cuatro alias deportivos legacy verificados y 0 discrepancias de identidad. Se eliminan los títulos genéricos de HyperMotion y se excluye el ID de DAZN MotoGP por ofrecer programación general en vez de contenido de MotoGP.
 - Diagnóstico de cobertura: el desplegable cruza ahora los resultados individuales de **EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, API OTT de Movistar, Teleonline, JoomBall y FreeEPG España**. Ocho fuentes aportan 50 entradas por canal; Movistar Plus aporta 37 diagnósticos de su catálogo deportivo. Se distinguen «sin correspondencia», «mapeado sin emisiones válidas», «datos válidos», «error al consultar», «error parcial con datos válidos» y «consulta omitida por cobertura existente». El estado de consulta de cada fuente se muestra por separado de su cobertura: una fuente puede responder correctamente sin aportar programas nuevos. La ficha individual de un canal vacío mantiene un estado neutral y no interpreta la falta de horarios como prueba de inactividad.
 - PWA: Service Worker con caché de shell v22; las instalaciones existentes renuevan el shell y los desplegables de fuentes/canales usan desplazamiento interno en móvil. El panel muestra cobertura, actividad de fuentes, programas analizados y añadidos, alias verificados e IDs excluidos.
 - Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. Esta ejecución fue por push, fuera del flujo diario programado; no descargó Open-EPG ni la cuenta como fuente importada.
-- Validación: 108 pruebas de integración/scripts y 9 pruebas del motor XMLTV (117 en total); incluyen prefijo regional de FreeEPG, alias verificados y sus colisiones, rótulos genéricos, exclusión de DAZN MotoGP, solapes, panel móvil y cobertura vigente. Sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
-- Última ejecución publicada: [run 241](https://github.com/nisansi/aurea-tv/actions/runs/52777357962).
+- Validación: 112 pruebas de integración/scripts y 9 pruebas del motor XMLTV (121 en total); incluyen prefijo regional de FreeEPG, alias verificados y sus colisiones, rótulos genéricos, exclusión de DAZN MotoGP, solapes, panel móvil y cobertura vigente. Sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- Última ejecución publicada: [run 244](https://github.com/nisansi/aurea-tv/actions/runs/52787742041).
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
 
