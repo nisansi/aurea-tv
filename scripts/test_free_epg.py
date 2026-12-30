@@ -20,10 +20,13 @@ class FreeEpgTests(unittest.TestCase):
 
     def test_verified_legacy_alias_is_not_used_when_it_collides(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[13] = {"name": "M+ LaLiga 1", "aliases": []}
         catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
-        catalog[49] = {"name": "Other channel", "aliases": ["M+ LaLigaTV 2"]}
+        catalog[49] = {"name": "Other channel", "aliases": ["M+ LaLigaTV", "M+ LaLigaTV 2"]}
         lookup = build_catalog_lookup(catalog)
+        self.assertEqual(lookup["mlaligatv"], {13, 49})
         self.assertEqual(lookup["mlaligatv2"], {14, 49})
+        self.assertNotEqual(len(lookup["mlaligatv"]), 1)
         self.assertNotEqual(len(lookup["mlaligatv2"]), 1)
 
     def test_strips_only_explicit_spanish_feed_prefix(self):
@@ -94,8 +97,9 @@ class FreeEpgTests(unittest.TestCase):
         }])
         self.assertEqual(stats["discarded"]["unmapped_channel"], 1)
 
-    def test_imports_only_four_verified_legacy_sports_channel_aliases(self):
+    def test_imports_only_five_verified_legacy_sports_channel_aliases(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[13] = {"name": "M+ LaLiga 1", "aliases": []}
         catalog[19] = {"name": "M+ LaLiga HyperMotion 1", "aliases": []}
         catalog[20] = {"name": "M+ LaLiga HyperMotion 2", "aliases": []}
         catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
@@ -105,6 +109,7 @@ class FreeEpgTests(unittest.TestCase):
             ("smartbank2", "ES - LaLiga SmartbankTV 2", 20, "LALIGA HYPERMOTION (T26/27): Granada CF - UD Almería"),
             ("laliga2", "ES - M+ LaLigaTV 2", 14, "LALIGA EA SPORTS (T26/27): Villarreal CF - Sevilla FC"),
             ("laliga3", "ES - M+ LaLigaTV 3", 15, "LALIGA EA SPORTS (T26/27): Real Madrid - Getafe CF"),
+            ("laliga1", "ES - M+ LaLigaTV", 13, "Copa del Rey Mapfre (T26/27): Zamora - Real Betis"),
         ]
         rows = ['<?xml version="1.0"?><tv>']
         for channel_id, display, _index, _title in channels:
@@ -113,6 +118,7 @@ class FreeEpgTests(unittest.TestCase):
             start = datetime.fromtimestamp(self.start / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
             end = datetime.fromtimestamp(self.end / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
             generic_title = {
+                13: "M+ LaLigaTV",
                 19: "LALIGA TV HYPERMOTION",
                 20: "LALIGA TV HYPERMOTION 2",
                 14: "M+ LaLiga 2",
@@ -124,14 +130,15 @@ class FreeEpgTests(unittest.TestCase):
         incoming, diagnostics, stats = parse_feed(
             "".join(rows).encode(), catalog, self.now_ms - 1, self.end + 1, now_ms=self.now_ms
         )
-        self.assertEqual(set(incoming), {14, 15, 19, 20})
-        self.assertEqual(stats["source_channels_mapped"], 4)
-        self.assertEqual(stats["channels_with_programmes"], 4)
-        self.assertEqual(stats["verified_aliases_enabled"], 4)
-        self.assertEqual(stats["discarded"]["placeholder"], 4)
-        self.assertEqual([incoming[index][0]["title"] for index in (19, 20, 14, 15)], [
+        self.assertEqual(set(incoming), {13, 14, 15, 19, 20})
+        self.assertEqual(stats["source_channels_mapped"], 5)
+        self.assertEqual(stats["channels_with_programmes"], 5)
+        self.assertEqual(stats["verified_aliases_enabled"], 5)
+        self.assertEqual(stats["discarded"]["placeholder"], 5)
+        self.assertEqual([incoming[index][0]["title"] for index in (19, 20, 14, 15, 13)], [
             item[3] for item in channels
         ])
+        self.assertEqual(diagnostics[13]["source_ids"], ["laliga1"])
         self.assertEqual(diagnostics[19]["source_ids"], ["smartbank1"])
         self.assertEqual(diagnostics[20]["source_ids"], ["smartbank2"])
 
