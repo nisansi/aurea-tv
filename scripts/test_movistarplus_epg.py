@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, HTML_CHANNEL_NAMES, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -101,6 +101,8 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(LANDING_CHANNEL_MAP["chapio"], (29, "m-plus-liga-de-campeones", "M+ Liga de Campeones"))
         self.assertEqual(LANDING_CHANNEL_MAP["chap1"], (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["m1sd"], (42, "dazn-1", "DAZN 1"))
+        self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
+        self.assertEqual(HTML_CHANNEL_NAMES["dazmot"], "DAZN MotoGP")
 
     def test_landing_page_parser_extracts_live_slot_without_fabricated_start(self):
         html = """
