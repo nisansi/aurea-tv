@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from scripts.epg_health import record_source_check
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
