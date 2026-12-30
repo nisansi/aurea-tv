@@ -11,9 +11,9 @@ import argparse
 import json
 import re
 try:
-    from scripts.epg_health import record_source_check
+    from scripts.epg_health import record_source_check, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check
+    from epg_health import record_source_check, urlopen_with_retry
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -132,7 +132,7 @@ def parse_event(item: dict, channel_name: str, window_start: int, window_end: in
 
 def request_json(url: str):
     request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=25) as response:
+    with urlopen_with_retry(request, timeout=25) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
