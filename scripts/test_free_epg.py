@@ -18,6 +18,14 @@ class FreeEpgTests(unittest.TestCase):
         self.catalog[16] = {"name": "M+ LaLiga 4", "aliases": ["Movistar LaLiga 4"]}
         self.catalog[30] = {"name": "M+ Liga de Campeones 2", "aliases": []}
 
+    def test_verified_legacy_alias_is_not_used_when_it_collides(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+        catalog[49] = {"name": "Other channel", "aliases": ["M+ LaLigaTV 2"]}
+        lookup = build_catalog_lookup(catalog)
+        self.assertEqual(lookup["mlaligatv2"], {14, 49})
+        self.assertNotEqual(len(lookup["mlaligatv2"]), 1)
+
     def test_strips_only_explicit_spanish_feed_prefix(self):
         from scripts.free_epg import normalize_name
         self.assertEqual(normalize_name("ES - DAZN 3"), normalize_name("DAZN 3"))

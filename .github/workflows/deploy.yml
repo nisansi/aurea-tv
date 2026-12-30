@@ -388,6 +388,10 @@ jobs:
           path: ${{ env.SITE_DIR }}
           name: github-pages-${{ github.run_attempt }}
 
+      # Pages artifact metadata can take a moment to become visible to deploy-pages.
+      - name: Allow Pages artifact metadata to settle
+        run: sleep 10
+
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
