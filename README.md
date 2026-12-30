@@ -12,7 +12,7 @@ Repositorio de publicación de la PWA Áurea TV.
 
 El workflow **Deploy Áurea TV to GitHub Pages** se ejecuta al actualizar el ZIP, el workflow o los scripts de automatización; también está programado **cada hora, al minuto 17 UTC**, y admite ejecución manual.
 
-La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. La ejecución automática por cron está confirmada por el run 103. Open-EPG España se descarga solo en ejecuciones programadas posteriores a las 20:00 de Madrid y se guarda en caché por día local; el proveedor recomienda una descarga diaria y limita a 20 las descargas por archivo y día. El paso comprueba que el fichero descargado sea XMLTV válido y tenga un mínimo de canales y programas antes de guardarlo. Si Open-EPG no responde o devuelve una guía incompleta, se omite esa fuente sin impedir la publicación del resto. En el run 122, anterior a la ventana diaria, la descarga se omitió correctamente: Open-EPG aún no ha aportado programas a la guía.
+La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. La ejecución automática por cron está confirmada por el run 103. Open-EPG España se descarga solo en ejecuciones programadas posteriores a las 20:00 de Madrid y se guarda en caché por día local; el proveedor recomienda una descarga diaria y limita a 20 las descargas por archivo y día. La restauración de caché, la descarga, el guardado de caché y la importación son pasos no bloqueantes: una incidencia del proveedor o de la caché nunca debe impedir publicar la guía de las demás fuentes. El paso comprueba que el fichero descargado sea XMLTV válido y tenga un mínimo de canales y programas antes de guardarlo. En el run 126, anterior a la ventana diaria, la descarga se omitió correctamente: Open-EPG aún no ha aportado programas a la guía.
 
 En cada ejecución:
 1. Extrae la aplicación, aplica las mejoras de PWA y comprueba el ciclo de actualización.
@@ -44,20 +44,20 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 122](https://github.com/nisansi/aurea-tv/actions/runs/52749596184). Publicación completada en GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 126](https://github.com/nisansi/aurea-tv/actions/runs/52750651490). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.134 programas y 1.990 programas futuros en el momento de validar.
+- Guía publicada: 29 canales con programación válida, 2.133 programas y 1.988 programas futuros en el momento de validar.
 - Centro deportivo: 50 eventos publicados.
 - Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
 - Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 80 programas añadidos.
-- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 2 programas nuevos, 79 bloques de relleno eliminados, 0 errores en las fichas HTML y 4 marcadores de emisión detectados.
+- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 1 programa nuevo, 79 bloques de relleno eliminados, 0 errores en las fichas HTML y 4 marcadores de emisión detectados.
 - API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; sin programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
 - Teleonline y JoomBall: ambas fuentes respondieron; no añadieron programas nuevos en esta ejecución porque los eventos válidos ya estaban cubiertos o no había huecos sin solape.
-- Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario. Junto a ellos aparece un resumen dinámico de la guía: «Guía disponible · X canales · Y programas» o «Copia local · ...» si se usa una copia potencialmente antigua.
+- Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario. Junto a ellos aparece un resumen dinámico de la guía: «Guía disponible · X canales · Y programas» o «Copia local · ...» si se usa una copia potencialmente antigua. El contador también se actualiza al recuperar una guía desde el almacenamiento local del navegador.
 - PWA: Service Worker con caché de shell v14 para que las instalaciones existentes actualicen el nuevo HTML del pie.
-- Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. En el run 122 la descarga se omitió por estar fuera de la franja diaria; todavía no cuenta como fuente importada en la guía.
-- Validación: 66 pruebas de integración correctas y 9 pruebas del motor XMLTV (75 en total); sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. La restauración de caché, descarga, guardado e importación no bloquean la publicación si la fuente falla. En el run 126 la descarga se omitió por estar fuera de la franja diaria; todavía no cuenta como fuente importada en la guía.
+- Validación: 67 pruebas de integración correctas y 9 pruebas del motor XMLTV (76 en total); sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
 - La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
