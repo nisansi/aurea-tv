@@ -88,6 +88,10 @@ VERIFIED_DISPLAY_NAMES = {
     "MPlusLigaDeCampeones8.es": "M+ Liga de Campeones 8.es",
     "MPlusLigaDeCampeones9.es": "M+ Liga de Campeones 9.es",
     "MPlusLigaDeCampeones10.es": "M+ Liga de Campeones 10.es",
+    # Exact ID/display-name pairs observed in the validated 2026-12-30 XMLTV feed.
+    "MPlusBaloncesto3.es": "M+ Baloncesto 3.es",
+    "MPlusBaloncesto4.es": "M+ Baloncesto 4.es",
+    "MPlusBaloncesto5.es": "M+ Baloncesto 5.es",
 }
 NORMALIZED_VERIFIED_DISPLAY_NAMES = {
     normalize_id(channel_id): normalize_id(display_name)

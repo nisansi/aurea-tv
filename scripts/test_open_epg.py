@@ -22,15 +22,30 @@ class OpenEpgTests(unittest.TestCase):
         self.assertNotIn("MotoGP.es", CHANNEL_MAP)
 
 
-    def test_new_secondary_basketball_id_requires_exact_provider_identity(self):
+    def test_secondary_basketball_ids_require_exact_verified_provider_identity(self):
         xml = '''<?xml version="1.0"?><tv>
           <channel id="DAZNBaloncesto2.es"><display-name>DAZN Baloncesto 2.es</display-name></channel>
+          <channel id="MPlusBaloncesto3.es"><display-name>M+ Baloncesto 3.es</display-name></channel>
+          <channel id="MPlusBaloncesto4.es"><display-name>M+ Baloncesto 4.es</display-name></channel>
+          <channel id="MPlusBaloncesto5.es"><display-name>M+ Baloncesto 5.es</display-name></channel>
           <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZNBaloncesto2.es">
             <title>NBA: Phoenix Suns - Philadelphia 76ers</title>
+          </programme>
+          <programme start="20261230150000 +0100" stop="20261230160000 +0100" channel="MPlusBaloncesto3.es">
+            <title>Euroliga: París - Estrella Roja</title>
+          </programme>
+          <programme start="20261230170000 +0100" stop="20261230180000 +0100" channel="MPlusBaloncesto4.es">
+            <title>Euroliga: ASVEL - Olympiacos</title>
+          </programme>
+          <programme start="20261230190000 +0100" stop="20261230200000 +0100" channel="MPlusBaloncesto5.es">
+            <title>Euroliga: Bayern Munich - Besiktas</title>
           </programme>
         </tv>'''.encode("utf-8")
         rows, stats = parse_feed(xml, self.start, self.end)
         self.assertEqual(rows[50][0]["title"], "NBA: Phoenix Suns - Philadelphia 76ers")
+        self.assertEqual(rows[53][0]["title"], "Euroliga: París - Estrella Roja")
+        self.assertEqual(rows[54][0]["title"], "Euroliga: ASVEL - Olympiacos")
+        self.assertEqual(rows[55][0]["title"], "Euroliga: Bayern Munich - Besiktas")
         self.assertEqual(stats["identity_mismatches"], 0)
 
     def test_channel_diagnostics_report_mapped_empty_and_unmapped(self):
