@@ -52,6 +52,31 @@ def fetch_feed(url: str, timeout: int = 120) -> bytes:
     return payload
 
 
+def build_channel_diagnostics(catalog: list[dict], matches: dict[str, int],
+                              rows: dict[str, dict]) -> list[dict]:
+    """Normalize provider XMLTV matches into one entry per catalogue channel."""
+    ids_by_index: dict[int, list[str]] = {}
+    valid_by_index: dict[int, int] = {}
+    for channel_code, index in matches.items():
+        if not isinstance(index, int) or not 0 <= index < len(catalog):
+            continue
+        ids_by_index.setdefault(index, []).append(str(channel_code))
+        valid_by_index[index] = valid_by_index.get(index, 0) + len(rows.get(channel_code, {}))
+    diagnostics = []
+    for index, channel in enumerate(catalog):
+        ids = sorted(ids_by_index.get(index, []))
+        valid = valid_by_index.get(index, 0)
+        diagnostics.append({
+            "channel": channel.get("name", f"channel-{index}"),
+            "source_ids": ids,
+            "valid_events": valid,
+            "status": (
+                "has_valid_events" if valid else
+                "mapped_no_programmes" if ids else "no_source_mapping"
+            ),
+        })
+    return diagnostics
+
 def augment(package_dir: Path) -> dict:
     package_dir = package_dir.resolve()
     sys.path.insert(0, str(package_dir))
@@ -78,6 +103,7 @@ def augment(package_dir: Path) -> dict:
         try:
             xml = fetch_feed(url)
             matches, rows, _ = parse_xmltv(io.BytesIO(xml), 3, catalog, start_ms, end_ms)
+            channel_diagnostics = build_channel_diagnostics(catalog, matches, rows)
             by_index: dict[int, list[dict]] = {}
             for channel_code, programmes in rows.items():
                 index = matches.get(channel_code)
@@ -114,6 +140,7 @@ def augment(package_dir: Path) -> dict:
                 "count": channels_with_data,
                 "matched": len(set(matches.values())),
                 "added_programmes": added_programmes,
+                "channel_diagnostics": channel_diagnostics,
             })
             print(f"{provider_name}: {len(set(matches.values()))} canales asociados; "
                   f"{channels_with_data} con datos; {added_programmes} emisiones nuevas")
@@ -123,6 +150,11 @@ def augment(package_dir: Path) -> dict:
             provider_stats.append({
                 "name": provider_name, "ok": False, "count": 0,
                 "matched": 0, "added_programmes": 0,
+                "channel_diagnostics": [
+                    {"channel": channel.get("name", f"channel-{index}"),
+                     "source_ids": [], "valid_events": 0, "status": "source_error"}
+                    for index, channel in enumerate(catalog)
+                ],
             })
 
     guide["channels"].sort(
