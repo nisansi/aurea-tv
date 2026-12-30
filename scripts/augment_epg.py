@@ -6,6 +6,7 @@ import argparse
 import gzip
 import io
 import json
+from scripts.epg_health import record_source_check
 import sys
 import urllib.request
 from datetime import datetime, timedelta
