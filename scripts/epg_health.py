@@ -3,10 +3,36 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 HISTORY_FIELDS = ("last_attempt_at", "last_checked_at", "last_success_at", "last_error")
+
+
+
+def urlopen_with_retry(request, timeout: int = 30, attempts: int = 3,
+                       base_delay: float = 0.5, opener=None):
+    """Retry transient network errors and HTTP 429/5xx with short backoff."""
+    if attempts < 1:
+        raise ValueError("attempts debe ser al menos 1")
+    open_request = opener or urllib.request.urlopen
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            return open_request(request, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 and not 500 <= exc.code < 600:
+                raise
+            last_error = exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+        if attempt + 1 < attempts:
+            time.sleep(base_delay * (2 ** attempt))
+    raise last_error
+
 
 
 def _guide_path(package_dir: Path) -> Path:
