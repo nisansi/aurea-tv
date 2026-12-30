@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.orange_epg import (CHANNEL_MAP, LOOKAHEAD_DAYS, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
+from scripts.orange_epg import (CHANNEL_MAP, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
 
 
 class OrangeEpgTests(unittest.TestCase):
@@ -14,6 +14,26 @@ class OrangeEpgTests(unittest.TestCase):
         self.assertEqual(CHANNEL_MAP["11077"], 24)
         self.assertEqual(CHANNEL_MAP["1023"], 29)
         self.assertEqual(CHANNEL_MAP["1096"], 38)
+        self.assertEqual(
+            [CHANNEL_MAP[key] for key in ("1059", "11046", "11114", "11115", "11033", "11290", "11291")],
+            [17, 18, 22, 23, 26, 27, 28],
+        )
+
+    def test_new_provider_ids_report_mapped_but_empty_until_orange_has_events(self):
+        names = [
+            "M+ LaLiga 5", "M+ LaLiga 6", "M+ LaLiga HyperMotion 4",
+            "M+ LaLiga HyperMotion 5", "DAZN LaLiga 3", "DAZN LaLiga 4",
+            "DAZN LaLiga 5",
+        ]
+        catalog = [{"name": f"Channel {i}"} for i in range(56)]
+        for index, name in zip((17, 18, 22, 23, 26, 27, 28), names):
+            catalog[index] = {"name": name}
+        source_ids = {"1059", "11046", "11114", "11115", "11033", "11290", "11291"}
+        diagnostics = build_channel_diagnostics(catalog, source_ids, {}, now_ms=100_000)
+        by_name = {item["channel"]: item for item in diagnostics}
+        for name in names:
+            self.assertEqual(by_name[name]["status"], "mapped_no_programmes")
+            self.assertEqual(by_name[name]["valid_events"], 0)
 
     def test_channel_diagnostics_distinguish_mapped_empty_and_unmapped(self):
         catalog = [{"name": f"Channel {i}"} for i in range(50)]
@@ -47,18 +67,15 @@ class OrangeEpgTests(unittest.TestCase):
                 for source_id in CHANNEL_MAP
             ]
             with patch("scripts.orange_epg.get_channel_catalog", return_value=remote_catalog), \
-                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 20, 1)):
+                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 8, 1)):
                 stats = augment(root)
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
             health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
-            self.assertEqual(LOOKAHEAD_DAYS, 7)
-            self.assertEqual(stats["segments_total"], 21)
-            self.assertEqual(stats["window_days"], 7)
+            self.assertEqual(stats["segments_total"], 9)
             self.assertEqual(stats["segments_failed"], 1)
-            self.assertEqual(health["segments_ok"], 20)
+            self.assertEqual(health["segments_ok"], 8)
             self.assertEqual(health["segments_failed"], 1)
-            self.assertEqual(health["segments_total"], 21)
-            self.assertEqual(health["window_days"], 7)
+            self.assertEqual(health["segments_total"], 9)
 
     def test_unmapped_sports_channels_are_reported_but_never_auto_mapped(self):
         provider_catalog = [

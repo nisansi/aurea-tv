@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Any
 
 API_PROGRAM = "https://epg.orangetv.orange.es/epg/Smartphone_Android/1_PRO"
-LOOKAHEAD_DAYS = 7
 API_CHANNELS = (
     "https://pc.orangetv.orange.es/pc/api/rtv/v1/GetChannelList"
     "?bouquet_id=1&model_external_id=PC&filter_unsupported_channels=false&client=json"
@@ -35,6 +34,10 @@ CHANNEL_MAP = {
     "11013": 13, "11026": 14, "1057": 15, "1058": 16,
     "11083": 19, "11084": 20, "11085": 21,
     "11077": 24, "11080": 25,
+    # Additional site_id values verified in iptv-org/epg's Orange TV channel catalogue.
+    "1059": 17, "11046": 18,
+    "11114": 22, "11115": 23,
+    "11033": 26, "11290": 27, "11291": 28,
     "1023": 29, "1050": 30, "1051": 31, "1052": 32, "1053": 33,
     "1054": 34, "1055": 35, "1056": 36, "11036": 37, "1096": 38,
 }
@@ -298,10 +301,10 @@ def augment(package_dir: Path) -> dict:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
     today = now.date()
-    dates = [today + timedelta(days=i) for i in range(LOOKAHEAD_DAYS)]
+    dates = [today + timedelta(days=i) for i in range(3)]
     now_ms = int(now.timestamp() * 1000)
     window_start = now_ms - 6 * 60 * 60 * 1000
-    window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
 
     try:
         remote_catalog = get_channel_catalog()
@@ -366,7 +369,6 @@ def augment(package_dir: Path) -> dict:
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
-        "window_days": LOOKAHEAD_DAYS,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
@@ -380,7 +382,6 @@ def augment(package_dir: Path) -> dict:
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
-        "window_days": LOOKAHEAD_DAYS,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
