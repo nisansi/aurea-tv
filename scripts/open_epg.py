@@ -59,6 +59,10 @@ def normalize_id(value: str) -> str:
     return "".join(ch for ch in normalize(value) if ch.isalnum())
 
 
+# Normalized lookup for the exact provider IDs above; keep CHANNEL_MAP as source of truth.
+NORMALIZED_CHANNEL_MAP = {normalize_id(channel_id): index for channel_id, index in CHANNEL_MAP.items()}
+
+
 # Open-EPG's public Spain index uses these explicit ID/display-name pairs.
 # They are not string-derived aliases: each exact pair is verified in the provider index.
 VERIFIED_DISPLAY_NAMES = {
