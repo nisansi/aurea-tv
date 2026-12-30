@@ -52,7 +52,7 @@ CHANNEL_NAME_MAP = {
     "DAZN LALIGA 4": 27,
     "DAZN LALIGA 5": 28,
     "M+ LIGA DE CAMPEONES": 29,
-    **{f"M+ LIGA DE CAMPEONES {i}": 29 + i for i in range(2, 11)},
+    **{f"M+ LIGA DE CAMPEONES {i}": 28 + i for i in range(2, 11)},
     "PRIMERA FEDERACIÓN": 39,
     "DAZN 1": 42,
     "DAZN 2": 43,
