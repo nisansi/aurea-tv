@@ -264,8 +264,10 @@ def main() -> int:
     try:
         stats = augment(args.package)
         print("Orange TV EPG:", json.dumps(stats, ensure_ascii=False))
+        record_source_check(args.package, "Orange TV EPG", stats.get("segments_ok", 0) > 0)
     except Exception as exc:
         print(f"Orange TV EPG no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
+        record_source_check(args.package, "Orange TV EPG", False, str(exc))
     return 0
 
 
