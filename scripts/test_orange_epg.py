@@ -18,6 +18,10 @@ class OrangeEpgTests(unittest.TestCase):
             [CHANNEL_MAP[key] for key in ("1059", "11046", "11114", "11115", "11033", "11290", "11291")],
             [17, 18, 22, 23, 26, 27, 28],
         )
+        self.assertEqual(
+            [CHANNEL_MAP[key] for key in ("11229", "11230", "11231", "11232", "11270")],
+            [47, 39, 48, 50, 51],
+        )
 
     def test_new_provider_ids_report_mapped_but_empty_until_orange_has_events(self):
         names = [
@@ -67,16 +71,19 @@ class OrangeEpgTests(unittest.TestCase):
                 for source_id in CHANNEL_MAP
             ]
             with patch("scripts.orange_epg.get_channel_catalog", return_value=remote_catalog), \
-                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 8, 1)):
+                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 20, 1)):
                 stats = augment(root)
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
             health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
-            self.assertEqual(stats["segments_total"], 21)
             self.assertEqual(LOOKAHEAD_DAYS, 7)
+            self.assertEqual(stats["segments_total"], 21)
+            self.assertEqual(stats["window_days"], 7)
+            self.assertEqual(stats["segments_ok"], 20)
             self.assertEqual(stats["segments_failed"], 1)
-            self.assertEqual(health["segments_ok"], 8)
+            self.assertEqual(health["segments_ok"], 20)
             self.assertEqual(health["segments_failed"], 1)
             self.assertEqual(health["segments_total"], 21)
+            self.assertEqual(health["window_days"], 7)
 
     def test_unmapped_sports_channels_are_reported_but_never_auto_mapped(self):
         provider_catalog = [
@@ -142,6 +149,18 @@ class OrangeEpgTests(unittest.TestCase):
             {"name": " ", "startDate": "2026-12-30T00:00:00Z", "endDate": "2026-12-30T01:00:00Z"},
             0, 9999999999999,
         ))
+
+    def test_rejects_channel_name_and_pending_update_placeholders(self):
+        item = {
+            "name": "DAZN Moto GP",
+            "description": "Información pendiente de actualización. Programación próximamente disponible.",
+            "startDate": "2026-12-30T13:00:00Z",
+            "endDate": "2026-12-30T14:00:00Z",
+        }
+        self.assertIsNone(parse_programme(item, 0, 9999999999999, "DAZN MotoGP"))
+        item["name"] = "LaLiga EA SPORTS: Partido de prueba"
+        item["description"] = "Encuentro de fútbol"
+        self.assertIsNotNone(parse_programme(item, 0, 9999999999999, "DAZN MotoGP"))
 
     def test_merge_preserves_existing_and_skips_overlap(self):
         existing = [{"start": 100, "end": 200, "title": "Original"}]

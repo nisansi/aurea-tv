@@ -28,7 +28,7 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrom
 LOOKAHEAD_DAYS = 7
 
 # Orange TV site_id values cross-checked against the provider's public channel
-# catalogue. Indices are positions in Áurea's 50-channel channels.json.
+# catalogue. Indices are positions in Áurea's 56-channel channels.json.
 CHANNEL_MAP = {
     "1010": 0, "1062": 1, "1011": 2, "1012": 3, "1013": 4,
     "1014": 5, "1032": 6, "1018": 7,
@@ -39,6 +39,11 @@ CHANNEL_MAP = {
     "1059": 17, "11046": 18,
     "11114": 22, "11115": 23,
     "11033": 26, "11290": 27, "11291": 28,
+    "11229": 47,  # DAZN Moto GP
+    "11230": 39,  # Primera Federación
+    "11231": 48,  # DAZN Baloncesto (verified alias for DAZN ACB)
+    "11232": 50,  # DAZN Baloncesto 2
+    "11270": 51,  # DAZN Baloncesto 3
     "1023": 29, "1050": 30, "1051": 31, "1052": 32, "1053": 33,
     "1054": 34, "1055": 35, "1056": 36, "11036": 37, "1096": 38,
 }
@@ -152,7 +157,12 @@ def find_unmapped_sports_channels(channel_catalog: list[dict[str, str]]) -> list
     )
 
 
-def parse_programme(item: dict, window_start: int, window_end: int) -> dict | None:
+def parse_programme(
+    item: dict,
+    window_start: int,
+    window_end: int,
+    channel_name: str | None = None,
+) -> dict | None:
     title = str(item.get("name") or "").strip()
     start = parse_datetime(item.get("startDate"))
     end = parse_datetime(item.get("endDate"))
@@ -161,12 +171,26 @@ def parse_programme(item: dict, window_start: int, window_end: int) -> dict | No
     if end <= window_start or start >= window_end:
         return None
     description = str(item.get("description") or "").strip()
+    title_key = normalize_channel_label(title)
+    description_key = normalize_channel_label(description)
+
+    # Do not publish a repeated channel label or Orange maintenance message.
+    if channel_name and title_key == normalize_channel_label(channel_name):
+        return None
+    if any(marker in title_key or marker in description_key for marker in (
+        "informacionpendientedeactualizacion",
+        "programacionproximamentedisponible",
+        "programacionpendientedeactualizacion",
+        "programacionnodisponible",
+    )):
+        return None
+
     # Orange may expose a channel placeholder as a four-hour "programme".
     # It is not a real schedule entry and must never be shown as one.
     duration = end - start
     if duration >= 3 * 60 * 60 * 1000 and (
         description.casefold() == title.casefold()
-        or description.casefold() in {"información del canal", "channel information"}
+        or description_key in {"informaciondelcanal", "channelinformation"}
     ):
         return None
     result = {"start": start, "end": end, "title": title}
@@ -188,6 +212,7 @@ def collect_programmes(
     window_end: int,
     unmatched_sports_channels: list[dict[str, Any]] | None = None,
     now_ms: int | None = None,
+    channel_names: dict[str, str] | None = None,
 ) -> tuple[dict[int, list[dict]], int, int]:
     urls = [
         f"{API_PROGRAM}/{day:%Y%m%d}_8h_{segment}.json"
@@ -238,7 +263,7 @@ def collect_programmes(
                     for item in programmes:
                         if not isinstance(item, dict):
                             continue
-                        programme = parse_programme(item, window_start, window_end)
+                        programme = parse_programme(item, window_start, window_end, candidate.get("display_name"))
                         if not programme:
                             continue
                         title = programme["title"]
@@ -259,7 +284,7 @@ def collect_programmes(
                 for item in programmes:
                     if not isinstance(item, dict):
                         continue
-                    programme = parse_programme(item, window_start, window_end)
+                    programme = parse_programme(item, window_start, window_end, (channel_names or {}).get(channel_id))
                     if programme:
                         key = (programme["start"], programme["title"])
                         target.setdefault(key, programme)
@@ -311,6 +336,11 @@ def augment(package_dir: Path) -> dict:
         remote_catalog = get_channel_catalog()
         available_ids = {item["externalChannelId"] for item in remote_catalog}
         known_available = available_ids.intersection(CHANNEL_MAP)
+        channel_names = {
+            item["externalChannelId"]: item["name"]
+            for item in remote_catalog
+            if item["externalChannelId"] in known_available
+        }
         unmatched_sports_channels = find_unmapped_sports_channels(remote_catalog)
         print(
             f"Orange TV: catálogo remoto con {len(known_available)} IDs mapeados; "
@@ -320,6 +350,11 @@ def augment(package_dir: Path) -> dict:
         print(f"Orange TV: catálogo remoto no disponible ({type(exc).__name__}: {exc}); se probarán IDs verificados")
         known_available = set(CHANNEL_MAP)
         unmatched_sports_channels = []
+        channel_names = {
+            source_id: str(catalog[index].get("name", ""))
+            for source_id, index in CHANNEL_MAP.items()
+            if index < len(catalog)
+        }
     programmes, successful_segments, failed_segments = collect_programmes(
         known_available,
         dates,
@@ -327,6 +362,7 @@ def augment(package_dir: Path) -> dict:
         window_end,
         unmatched_sports_channels=unmatched_sports_channels,
         now_ms=now_ms,
+        channel_names=channel_names,
     )
     total_segments = len(dates) * 3
 
@@ -366,6 +402,7 @@ def augment(package_dir: Path) -> dict:
     health.append({
         "name": "Orange TV EPG",
         "ok": successful_segments > 0,
+        "window_days": LOOKAHEAD_DAYS,
         "request_ok": successful_segments > 0,
         "segments_ok": successful_segments,
         "segments_total": total_segments,
@@ -383,6 +420,7 @@ def augment(package_dir: Path) -> dict:
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
+        "window_days": LOOKAHEAD_DAYS,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
