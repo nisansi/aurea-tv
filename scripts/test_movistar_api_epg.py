@@ -1,0 +1,95 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+
+from scripts.movistar_api_epg import (
+    MADRID, CHANNEL_NAME_MAP, channel_index, merge, parse_epoch_ms, parse_event, augment,
+)
+
+
+class MovistarApiEpgTests(unittest.TestCase):
+    def test_explicit_sports_channel_mapping(self):
+        self.assertEqual(channel_index("M+ LALIGA 5"), 17)
+        self.assertEqual(channel_index("LALIGA TV HYPERMOTION 3"), 21)
+        self.assertEqual(channel_index("DAZN LALIGA 4"), 27)
+        self.assertEqual(channel_index("M+ LIGA DE CAMPEONES 10"), 38)
+        self.assertEqual(channel_index("DAZN MOTOGP"), 47)
+        self.assertEqual(channel_index("Canal desconocido"), None)
+
+    def test_parse_epoch_milliseconds_and_seconds(self):
+        self.assertEqual(parse_epoch_ms(1798592400), 1798592400000)
+        self.assertEqual(parse_epoch_ms("1798592400000"), 1798592400000)
+        self.assertIsNone(parse_epoch_ms("invalid"))
+
+    def test_parse_real_event_and_reject_channel_filler(self):
+        now = datetime.now(MADRID)
+        start = int((now + timedelta(hours=1)).timestamp() * 1000)
+        end = start + 90 * 60 * 1000
+        event = parse_event(
+            {"Titulo": "LaLiga: Valencia - Villarreal", "FechaHoraInicio": start,
+             "FechaHoraFin": end, "Resena": "Partido de fútbol"},
+            "M+ LALIGA 2", start - 1000, end + 1000,
+        )
+        self.assertEqual(event["title"], "LaLiga: Valencia - Villarreal")
+        self.assertEqual(event["description"], "Partido de fútbol")
+        self.assertIsNone(parse_event(
+            {"Titulo": "M+ LALIGA 2", "FechaHoraInicio": start, "FechaHoraFin": end},
+            "M+ LALIGA 2", start - 1000, end + 1000,
+        ))
+
+    def test_reject_invalid_or_out_of_window_event(self):
+        self.assertIsNone(parse_event(
+            {"Titulo": "Partido", "FechaHoraInicio": 1000, "FechaHoraFin": 500},
+            "DAZN 1", 0, 10000,
+        ))
+        self.assertIsNone(parse_event(
+            {"Titulo": "Partido", "FechaHoraInicio": 1000, "FechaHoraFin": 2000},
+            "DAZN 1", 3000, 4000,
+        ))
+
+    def test_merge_preserves_existing_and_avoids_overlaps(self):
+        existing = [{"start": 100, "end": 200, "title": "Original"}]
+        incoming = [
+            {"start": 150, "end": 250, "title": "Overlap"},
+            {"start": 200, "end": 300, "title": "Next"},
+        ]
+        merged, added = merge(existing, incoming)
+        self.assertEqual(added, 1)
+        self.assertEqual([x["title"] for x in merged], ["Original", "Next"])
+
+    def test_augment_merges_only_mapped_api_events(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            import pathlib
+            root = pathlib.Path(tmp)
+            (root / "dist").mkdir()
+            guide = {"channels": [{"name": "M+ LaLiga 2", "shows": []}], "matched": []}
+            catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+            catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+            (root / "dist" / "guide.json").write_text(json.dumps(guide), encoding="utf-8")
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+
+            now = datetime.now(MADRID)
+            start = int((now + timedelta(hours=1)).timestamp() * 1000)
+            end = start + 60 * 60 * 1000
+            calls = []
+            def fake_fetch(channel_id, day):
+                calls.append((channel_id, day.date()))
+                return [{"Titulo": "Partido de prueba", "FechaHoraInicio": start,
+                         "FechaHoraFin": end}]
+            stats = augment(
+                root,
+                channels_payload=[{"CodCadenaTv": "MLIG1", "Nombre": "M+ LALIGA 2"},
+                                  {"CodCadenaTv": "OTHER", "Nombre": "Canal sin mapear"}],
+                fetcher=fake_fetch,
+            )
+            updated = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            self.assertEqual(stats["api_channels_matched"], 1)
+            self.assertEqual(stats["requests_ok"], 3)
+            self.assertEqual(stats["added_programmes"], 1)
+            self.assertEqual(updated["channels"][0]["shows"][0]["title"], "Partido de prueba")
+            self.assertEqual(len(calls), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
