@@ -48,7 +48,7 @@ class PwaPatchTests(unittest.TestCase):
         from scripts.patch_pwa import patch_plus_content
         result = patch_plus_content(OLD_TEAM)
         self.assertEqual(result, SAFE_TEAM)
-        self.assertIn('aria-pressed="+on+', result)
+        self.assertIn("""aria-pressed="'+on+'""", result)
         self.assertIn('Dejar de seguir ', result)
 
     def test_team_follow_accessibility_patch_is_idempotent(self):
