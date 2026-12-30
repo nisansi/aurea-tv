@@ -7,9 +7,9 @@ import gzip
 import io
 import json
 try:
-    from scripts.epg_health import record_source_check
+    from scripts.epg_health import record_source_check, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check
+    from epg_health import record_source_check, urlopen_with_retry
 import sys
 import urllib.request
 from datetime import datetime, timedelta
@@ -47,7 +47,7 @@ def fetch_feed(url: str, timeout: int = 120) -> bytes:
         url,
         headers={"User-Agent": USER_AGENT, "Accept": "application/gzip, application/xml, */*"},
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with urlopen_with_retry(request, timeout=timeout) as response:
         payload = response.read()
     if payload[:2] == b"\x1f\x8b":
         payload = gzip.decompress(payload)
