@@ -2,31 +2,39 @@ import unittest
 
 from scripts.patch_pwa import (
     OLD_TICK, SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
-    OLD_SUCCESS, SAFE_SUCCESS, OLD_SW_CACHE, SAFE_SW_CACHE,
-    OLD_SW_FALLBACK, SAFE_SW_FALLBACK, patch_content,
-    patch_index_content, patch_sw_content,
+    OLD_SUCCESS, SAFE_SUCCESS, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
+    OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_GRID, SAFE_GRID,
+    OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
+    patch_content, patch_index_content, patch_elite_content, patch_sw_content,
 )
 
 
 class PwaPatchTests(unittest.TestCase):
     def test_patches_the_single_tick_function(self):
-        source = "before;" + OLD_TICK + ";after"
-        self.assertEqual(patch_content(source), "before;" + SAFE_TICK + ";after")
+        self.assertEqual(patch_content(OLD_TICK), SAFE_TICK)
 
     def test_is_idempotent_for_safe_tick(self):
         self.assertEqual(patch_content(SAFE_TICK), SAFE_TICK)
 
-    def test_patches_index_to_expose_stale_guide_status(self):
-        source = ";".join([OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_TICK])
-        expected = ";".join([SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_TICK])
-        self.assertEqual(patch_index_content(source), expected)
+    def test_patches_index_for_stale_and_live_state(self):
+        old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_DATA,
+               OLD_RENDER, OLD_SEARCH, OLD_BLOCK]
+        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
+        self.assertEqual(patch_index_content(";".join(old)), ";".join(safe))
 
     def test_index_patch_is_idempotent(self):
-        source = ";".join([SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_TICK])
+        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
+        source = ";".join(safe)
         self.assertEqual(patch_index_content(source), source)
 
+    def test_patches_compact_channel_cards(self):
+        self.assertEqual(patch_elite_content(OLD_GRID), SAFE_GRID)
+        self.assertEqual(patch_elite_content(SAFE_GRID), SAFE_GRID)
+
     def test_service_worker_marks_cached_guide_as_stale(self):
-        source = OLD_SW_CACHE + ";try{fetch()}"+OLD_SW_FALLBACK
+        source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
         result = patch_sw_content(source)
         self.assertIn(SAFE_SW_CACHE, result)
         self.assertIn(SAFE_SW_FALLBACK, result)
@@ -39,6 +47,10 @@ class PwaPatchTests(unittest.TestCase):
     def test_refuses_unexpected_index_source(self):
         with self.assertRaises(ValueError):
             patch_index_content("different source")
+
+    def test_refuses_unexpected_elite_source(self):
+        with self.assertRaises(ValueError):
+            patch_elite_content("different source")
 
     def test_refuses_unexpected_service_worker_source(self):
         with self.assertRaises(ValueError):
