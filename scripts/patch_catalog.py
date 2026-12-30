@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -131,18 +132,21 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     if not engine_test_path.is_file():
         raise FileNotFoundError("No se encontró tests/test_epg_engine.py en el paquete")
     engine_test = engine_test_path.read_text(encoding="utf-8")
-    old_count_assertion = "self.assertEqual(len(CATALOG), 50)"
-    new_count_assertion = "self.assertEqual(len(CATALOG), 56)"
-    if old_count_assertion in engine_test:
-        if engine_test.count(old_count_assertion) != 1:
-            raise ValueError("La prueba de catálogo contiene varias aserciones antiguas de longitud")
-        engine_test = engine_test.replace(old_count_assertion, new_count_assertion)
-    elif new_count_assertion not in engine_test:
-        raise ValueError("La prueba del motor EPG no contiene la aserción esperada de 50/56 canales")
-    engine_test = engine_test.replace(
-        "def test_catalog_has_exactly_50_unique_channels(self):",
-        "def test_catalog_has_exactly_56_unique_channels(self):",
-    )
+    old_test_name = "def test_catalog_has_exactly_50_unique_channels(self):"
+    new_test_name = "def test_catalog_has_exactly_56_unique_channels(self):"
+    if old_test_name in engine_test:
+        engine_test = engine_test.replace(old_test_name, new_test_name)
+    elif new_test_name not in engine_test:
+        raise ValueError("No se encontró el test de longitud del catálogo de 50/56 canales")
+
+    count_pattern = re.compile(r"(assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*)50(\s*\))")
+    engine_test, count_replacements = count_pattern.subn(r"\g<1>56\2", engine_test)
+    if count_replacements == 0 and not re.search(
+        r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)",
+        engine_test,
+    ):
+        raise ValueError("No se pudo actualizar la aserción de longitud del catálogo a 56")
+
     engine_test = engine_test.replace(
         "def test_all_50_catalog_names_resolve_for_each_source(self):",
         "def test_all_catalog_names_resolve_for_each_source(self):",
@@ -150,6 +154,12 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     test_temp = engine_test_path.with_suffix(".py.tmp")
     test_temp.write_text(engine_test, encoding="utf-8")
     test_temp.replace(engine_test_path)
+    final_test = engine_test_path.read_text(encoding="utf-8")
+    if re.search(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*\)", final_test):
+        raise ValueError("La prueba interna del motor aún contiene la longitud antigua de 50 canales")
+    if not re.search(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)", final_test):
+        raise ValueError("La prueba interna del motor no valida los 56 canales")
+    print(f"Prueba del motor EPG actualizada: {engine_test_path} ({count_replacements} aserciones migradas)")
 
     return {
         "catalog_channels": len(catalog),

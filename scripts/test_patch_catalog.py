@@ -16,9 +16,9 @@ class PatchCatalogTests(unittest.TestCase):
         (root / "channels.json").write_text(json.dumps(base), encoding="utf-8")
         (root / "tests").mkdir()
         (root / "tests" / "test_epg_engine.py").write_text(
-            "def test_catalog_has_exactly_50_unique_channels(self):\\n"
-            "    self.assertEqual(len(CATALOG), 50)\\n"
-            "def test_all_50_catalog_names_resolve_for_each_source(self):\\n",
+            "def test_catalog_has_exactly_50_unique_channels(self):\n"
+            "    self.assertEqual(len(CATALOG), 50)\n"
+            "def test_all_50_catalog_names_resolve_for_each_source(self):\n",
             encoding="utf-8",
         )
         (root / "dist" / "index.html").write_text(
@@ -42,6 +42,11 @@ class PatchCatalogTests(unittest.TestCase):
             self.assertEqual([item["name"] for item in catalog[2:]], [item["name"] for item in CHANNEL_EXTENSIONS])
             self.assertEqual([item["name"] for item in embedded], [item["name"] for item in catalog])
             self.assertTrue(all(item["category"] == "Deportes" and item["sub"] == "Baloncesto" for item in catalog[2:]))
+            engine_test = (root / "tests" / "test_epg_engine.py").read_text(encoding="utf-8")
+            self.assertIn("self.assertEqual(len(CATALOG), 56)", engine_test)
+            self.assertNotIn("self.assertEqual(len(CATALOG), 50)", engine_test)
+            self.assertIn("test_catalog_has_exactly_56_unique_channels", engine_test)
+            self.assertIn("test_all_catalog_names_resolve_for_each_source", engine_test)
             engine_test = (root / "tests" / "test_epg_engine.py").read_text(encoding="utf-8")
             self.assertIn("self.assertEqual(len(CATALOG), 56)", engine_test)
             self.assertIn("test_catalog_has_exactly_56_unique_channels", engine_test)
