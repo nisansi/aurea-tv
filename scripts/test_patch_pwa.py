@@ -3,6 +3,7 @@ import unittest
 from scripts.patch_pwa import (
     OLD_TICK, SAFE_TICK, LEGACY_SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
     OLD_SUCCESS, SAFE_SUCCESS, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
+    OLD_CATCH_CACHE, SAFE_CATCH_CACHE,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_SOURCES, SAFE_SOURCES, OLD_GRID, SAFE_GRID,
     OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
     OLD_TEAM, SAFE_TEAM,
@@ -25,7 +26,7 @@ class PwaPatchTests(unittest.TestCase):
         from scripts.patch_pwa import patch_index_content
         source = ";".join([
             LEGACY_SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS,
-            SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES
+            SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE
         ])
         result = patch_index_content(source)
         self.assertIn(SAFE_TICK, result)
@@ -33,9 +34,9 @@ class PwaPatchTests(unittest.TestCase):
 
     def test_patches_index_for_stale_and_live_state(self):
         old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_DATA,
-               OLD_RENDER, OLD_SEARCH, OLD_BLOCK, OLD_SOURCES]
+               OLD_RENDER, OLD_SEARCH, OLD_BLOCK, OLD_SOURCES, OLD_CATCH_CACHE]
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
-                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES]
+                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         self.assertEqual(patch_index_content(";".join(old)), ";".join(safe))
 
     def test_index_patch_is_idempotent(self):
@@ -54,6 +55,12 @@ class PwaPatchTests(unittest.TestCase):
         for provider in ("Orange TV", "Movistar Plus", "Teleonline", "JoomBall", "Open-EPG España"):
             self.assertIn(provider, result)
         self.assertIn('href="https://www.open-epg.com/files/spain.xml.gz"', result)
+
+    def test_local_storage_fallback_updates_coverage_summary(self):
+        self.assertIn("getElementById('epg-status')", SAFE_CATCH_CACHE)
+        self.assertIn("Copia local · ", SAFE_CATCH_CACHE)
+        self.assertIn("channelCount", SAFE_CATCH_CACHE)
+        self.assertIn("programmeCount", SAFE_CATCH_CACHE)
 
     def test_footer_shows_live_guide_coverage(self):
         self.assertIn('id="epg-status"', SAFE_SOURCES)
