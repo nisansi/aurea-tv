@@ -2,7 +2,7 @@ import unittest
 
 from scripts.patch_pwa import (
     OLD_TICK, SAFE_TICK, LEGACY_SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
-    OLD_SUCCESS, SAFE_SUCCESS, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
+    OLD_SUCCESS, SAFE_SUCCESS, OLD_LOAD, SAFE_LOAD, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
     OLD_CATCH_CACHE, SAFE_CATCH_CACHE,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_SOURCES, SAFE_SOURCES, OLD_GRID, SAFE_GRID,
     OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
@@ -33,9 +33,9 @@ class PwaPatchTests(unittest.TestCase):
         self.assertNotIn(LEGACY_SAFE_TICK, result)
 
     def test_patches_index_for_stale_and_live_state(self):
-        old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_DATA,
+        old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_LOAD, OLD_DATA,
                OLD_RENDER, OLD_SEARCH, OLD_BLOCK, OLD_SOURCES, OLD_CATCH_CACHE]
-        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
                 SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         self.assertEqual(patch_index_content(";".join(old)), ";".join(safe))
 
@@ -46,7 +46,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_index_content(source), source)
 
     def test_footer_lists_all_integrated_epg_sources(self):
-        safe_prefix = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+        safe_prefix = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
                        SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
         source = ";".join(safe_prefix + [OLD_SOURCES, OLD_CATCH_CACHE])
         expected = ";".join(safe_prefix + [SAFE_SOURCES, SAFE_CATCH_CACHE])
@@ -57,18 +57,24 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn('href="https://www.open-epg.com/files/spain.xml.gz"', result)
 
     def test_local_storage_fallback_updates_coverage_summary(self):
-        self.assertIn("getElementById('epg-status')", SAFE_CATCH_CACHE)
-        self.assertIn("Copia local · ", SAFE_CATCH_CACHE)
-        self.assertIn("channelCount", SAFE_CATCH_CACHE)
-        self.assertIn("programmeCount", SAFE_CATCH_CACHE)
+        self.assertIn("renderEpgCoverage(true)", SAFE_CATCH_CACHE)
+        self.assertIn("Copia local · ", SAFE_LOAD)
+        self.assertIn("epg-missing", SAFE_LOAD)
 
     def test_footer_shows_live_guide_coverage(self):
         self.assertIn('id="epg-status"', SAFE_SOURCES)
         self.assertIn('aria-live="polite"', SAFE_SOURCES)
-        self.assertIn("getElementById('epg-status')", SAFE_SUCCESS)
-        self.assertIn("channelCount", SAFE_SUCCESS)
-        self.assertIn("programmeCount", SAFE_SUCCESS)
-        self.assertIn("Copia local · ", SAFE_SUCCESS)
+        self.assertIn("renderEpgCoverage(stale)", SAFE_SUCCESS)
+        self.assertIn("ready.length+'/'+total+' canales ('+percentage+'%)", SAFE_LOAD)
+        self.assertIn("missing.map(channel=>channel.name)", SAFE_LOAD)
+        self.assertIn("Copia local · ", SAFE_LOAD)
+
+    def test_coverage_panel_lists_missing_channels_and_percentage(self):
+        self.assertIn('id="epg-coverage"', SAFE_SOURCES)
+        self.assertIn('id="epg-missing"', SAFE_SOURCES)
+        self.assertIn("Math.round(ready.length*100/total)", SAFE_LOAD)
+        self.assertIn("missing.map(channel=>channel.name)", SAFE_LOAD)
+        self.assertIn("Todos los canales tienen programación", SAFE_LOAD)
 
     def test_footer_source_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
@@ -91,7 +97,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
-        self.assertIn("aurea-shell-v14", SAFE_SW_CACHE)
+        self.assertIn("aurea-shell-v15", SAFE_SW_CACHE)
 
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
