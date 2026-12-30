@@ -117,6 +117,28 @@ class OpenEpgTests(unittest.TestCase):
             diagnostics = {item["channel"]: item for item in health["channel_diagnostics"]}
             self.assertEqual(diagnostics["DAZN 2"]["status"], "has_valid_events")
             self.assertEqual(len(health["channel_diagnostics"]), 50)
+            self.assertTrue(health["request_ok"])
+            self.assertTrue(health["coverage_ok"])
+
+    def test_successful_empty_feed_is_not_misreported_as_connection_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}"} for i in range(50)]
+            catalog[43] = {"name": "DAZN 2"}
+            guide = {"channels": [], "matched": [], "health": []}
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(json.dumps(guide), encoding="utf-8")
+            xml = b'<?xml version="1.0"?><tv><channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel></tv>'
+            feed_path = root / "feed.xml"
+            feed_path.write_bytes(xml)
+            result = augment(root, feed_path, now=self.now)
+            saved = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in saved["health"] if item["name"] == "Open-EPG Spain")
+            self.assertEqual(result["programme_rows"], 0)
+            self.assertTrue(health["request_ok"])
+            self.assertFalse(health["coverage_ok"])
+            self.assertTrue(health["ok"])
 
     def test_rejects_bad_or_unrecognized_documents(self):
         with self.assertRaises(ValueError):
