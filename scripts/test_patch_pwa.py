@@ -55,6 +55,14 @@ class PwaPatchTests(unittest.TestCase):
             self.assertIn(provider, result)
         self.assertIn('href="https://www.open-epg.com/files/spain.xml.gz"', result)
 
+    def test_footer_shows_live_guide_coverage(self):
+        self.assertIn('id="epg-status"', SAFE_SOURCES)
+        self.assertIn('aria-live="polite"', SAFE_SOURCES)
+        self.assertIn("getElementById('epg-status')", SAFE_SUCCESS)
+        self.assertIn("channelCount", SAFE_SUCCESS)
+        self.assertIn("programmeCount", SAFE_SUCCESS)
+        self.assertIn("Copia local · ", SAFE_SUCCESS)
+
     def test_footer_source_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
                 SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES]
