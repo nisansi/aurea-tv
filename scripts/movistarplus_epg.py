@@ -23,6 +23,8 @@ SOURCE_URL = "https://raw.githubusercontent.com/raulfdeztdo/epg/main/guide.xml"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
 MOVISTAR_PAGE = "https://www.movistarplus.es/programacion-tv/{slug}/{day}"
 MADRID = ZoneInfo("Europe/Madrid")
+LIVE_MAX_AGE_MS = 90 * 60 * 1000
+LIVE_OVERTIME_GRACE_MS = 30 * 60 * 1000
 
 # Exact site_id values from the upstream Movistar Plus channel catalogue,
 # mapped to positions in Áurea's 50-channel channels.json.
@@ -392,8 +394,14 @@ def parse_channel_landing_page_data(
     if live_title:
         observed = observed_at_ms or int(datetime.now(timezone.utc).timestamp() * 1000)
         next_starts = [item["start"] for item in programmes if item["start"] > observed]
-        valid_until = min(next_starts) if next_starts else observed + 2 * 60 * 60 * 1000
-        valid_until = min(valid_until, observed + 2 * 60 * 60 * 1000)
+        max_valid_until = observed + LIVE_MAX_AGE_MS
+        if next_starts:
+            valid_until = min(
+                min(next_starts) + LIVE_OVERTIME_GRACE_MS,
+                max_valid_until,
+            )
+        else:
+            valid_until = max_valid_until
         if valid_until > observed:
             live = {
                 "title": live_title,
