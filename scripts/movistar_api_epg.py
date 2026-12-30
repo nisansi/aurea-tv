@@ -201,8 +201,27 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     start_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+
+    # The API repeats the channel name as six generic blocks on inactive feeds.
+    # Avoid polling channels whose current guide already has >=10 events in the
+    # same window; keep checking sparse/empty channels so matchday schedules
+    # can appear without spending requests on already-covered main feeds.
+    existing_by_name = {item.get("name"): item for item in guide.get("channels", [])}
+    queried = {}
+    skipped_covered = {}
+    for index, source in selected.items():
+        current = existing_by_name.get(catalog[index].get("name"), {})
+        active = [show for show in current.get("shows", [])
+                  if isinstance(show.get("start"), (int, float))
+                  and isinstance(show.get("end"), (int, float))
+                  and show["start"] < window_end and show["end"] > window_start]
+        if len(active) >= 10:
+            skipped_covered[index] = source
+        else:
+            queried[index] = source
+
     jobs = [(index, channel_id, name, start_day + timedelta(days=offset))
-            for index, (channel_id, name) in selected.items()
+            for index, (channel_id, name) in queried.items()
             for offset in range(3)]
 
     programmes: dict[int, list[dict]] = {}
@@ -288,6 +307,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             }
             for index, (channel_id, _name) in sorted(selected.items())
         ],
+        "api_channels_queried": len(queried),
+        "channels_skipped_as_already_covered": [catalog[index]["name"] for index in sorted(skipped_covered)],
     }
 
 
