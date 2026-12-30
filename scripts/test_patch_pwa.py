@@ -78,7 +78,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("channel_diagnostics", SAFE_LOAD)
         self.assertIn("no_source_mapping", SAFE_LOAD)
         self.assertIn("mapped_but_empty", SAFE_LOAD)
-        self.assertIn("solo relleno o títulos no válidos", SAFE_LOAD)
+        self.assertIn("registros detectados, ninguno válido en esta ventana", SAFE_LOAD)
 
     def test_footer_source_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
