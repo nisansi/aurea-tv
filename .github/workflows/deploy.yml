@@ -55,9 +55,6 @@ jobs:
           restore-keys: |
             aurea-epg-health-
 
-      - name: Apply previous EPG source health history
-        run: python scripts/epg_health.py restore --package package --history .cache/epg-health.json
-
       - name: Patch PWA refresh lifecycle
         run: python scripts/patch_pwa.py --package package
 
@@ -128,6 +125,9 @@ jobs:
         run: |
           echo "Trying configured XMLTV sources; previous guide is retained if validation fails."
           python "$GITHUB_WORKSPACE/scripts/refresh_with_diagnostics.py" --package "$GITHUB_WORKSPACE/package"
+
+      - name: Apply previous EPG source health history
+        run: python scripts/epg_health.py restore --package package --history .cache/epg-health.json
 
       - name: Supplement guide from Orange TV sports EPG
         continue-on-error: true
