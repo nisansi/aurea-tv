@@ -38,7 +38,7 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
    const diagnosis=byName.get(channel.name);
    let reason='sin diagnóstico disponible';
    if(diagnosis?.status==='no_source_mapping')reason='sin identificador de fuente';
-   else if(diagnosis?.status==='mapped_but_empty')reason=diagnosis.xmltv_entries?'fuente localizada, solo relleno o títulos no válidos':'fuente localizada, sin programación';
+   else if(diagnosis?.status==='mapped_but_empty')reason=diagnosis.xmltv_entries?'registros detectados, ninguno válido en esta ventana':'canal mapeado, sin programación disponible';
    else if(diagnosis?.status==='has_data')reason='la fuente tiene datos, pero no se integraron';
    return channel.name+' — '+reason;
   }).join('\\n'):'No hay canales pendientes.';
