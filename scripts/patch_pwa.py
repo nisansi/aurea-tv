@@ -97,7 +97,7 @@ OLD_SEARCH = "if(search&&!items.length)return '';"
 SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
 OLD_BLOCK = "let block=(p,live)=>p?"
 OLD_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a></div>"
-SAFE_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a> · <a href=\"https://www.orange.es/tv/guia-tv\" target=\"_blank\" rel=\"noopener\">Orange TV</a> · <a href=\"https://www.movistarplus.es/programacion-tv\" target=\"_blank\" rel=\"noopener\">Movistar Plus</a> · <a href=\"https://teleonline.org/guia-tv/\" target=\"_blank\" rel=\"noopener\">Teleonline</a> · <a href=\"https://github.com/JoomBall/miEPG-src\" target=\"_blank\" rel=\"noopener\">JoomBall</a> · <a href=\"https://www.free-epg.de/api/epg/es.xml.gz\" target=\"_blank\" rel=\"noopener\">FreeEPG España</a> · <a href=\"https://www.open-epg.com/files/spain.xml.gz\" target=\"_blank\" rel=\"noopener\">Open-EPG España · diario</a> · <small id=\"epg-status\" aria-live=\"polite\">Cargando cobertura de la guía…</small> · <details id=\"epg-coverage\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Ver canales sin programación</summary><small id=\"epg-missing\" style=\"display:block;max-width:min(760px,88vw);white-space:normal;line-height:1.6;margin:4px auto\">Comprobando canales…</small></details> · <details id=\"epg-source-health\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Última actualización de fuentes</summary><small id=\"epg-source-list\" style=\"display:block;max-width:min(760px,88vw);white-space:pre-line;line-height:1.6;margin:4px auto\">Comprobando fuentes…</small></details></div>"
+SAFE_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a> · <a href=\"https://www.orange.es/tv/guia-tv\" target=\"_blank\" rel=\"noopener\">Orange TV</a> · <a href=\"https://www.movistarplus.es/programacion-tv\" target=\"_blank\" rel=\"noopener\">Movistar Plus</a> · <a href=\"https://teleonline.org/guia-tv/\" target=\"_blank\" rel=\"noopener\">Teleonline</a> · <a href=\"https://github.com/JoomBall/miEPG-src\" target=\"_blank\" rel=\"noopener\">JoomBall</a> · <a href=\"https://www.free-epg.de/api/epg/es.xml.gz\" target=\"_blank\" rel=\"noopener\">FreeEPG España</a> · <a href=\"https://www.open-epg.com/files/spain.xml.gz\" target=\"_blank\" rel=\"noopener\">Open-EPG España · diario</a> · <small id=\"epg-status\" aria-live=\"polite\">Cargando cobertura de la guía…</small> · <details id=\"epg-coverage\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Ver canales sin programación</summary><small id=\"epg-missing\" style=\"display:block;max-width:min(760px,88vw);max-height:min(65vh,480px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;white-space:normal;line-height:1.6;margin:4px auto\">Comprobando canales…</small></details> · <details id=\"epg-source-health\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Última actualización de fuentes</summary><small id=\"epg-source-list\" style=\"display:block;max-width:min(760px,88vw);max-height:min(65vh,480px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;white-space:pre-line;line-height:1.6;margin:4px auto\">Comprobando fuentes…</small></details></div>"
 SAFE_BLOCK = "let block=(p,live)=>live&&liveActive?\x60<h3 tabindex=\"0\">\x24{esc(liveNow.title)}</h3><div class=\"row\"><time>En emisión · detectado por Movistar a las \x24{hm(liveNow.observed_at)}</time></div>\x60:p?"
 
 OLD_GRID = "let p=data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
@@ -109,7 +109,8 @@ SAFE_TEAM = """let team=n=>{let key='t:'+n,on=has(key);return '<div class="side"
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
 PREVIOUS_SW_CACHE = "const CACHE='aurea-shell-v19'"
 PREVIOUS_SW_CACHE_V20 = "const CACHE='aurea-shell-v20'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v21'"
+PREVIOUS_SW_CACHE_V21 = "const CACHE='aurea-shell-v21'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v22'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
@@ -164,6 +165,8 @@ def patch_plus_content(content: str) -> str:
 def patch_sw_content(content: str) -> str:
     if content.count(SAFE_SW_CACHE) == 1:
         pass
+    elif content.count(PREVIOUS_SW_CACHE_V21) == 1:
+        content = content.replace(PREVIOUS_SW_CACHE_V21, SAFE_SW_CACHE, 1)
     elif content.count(PREVIOUS_SW_CACHE_V20) == 1:
         content = content.replace(PREVIOUS_SW_CACHE_V20, SAFE_SW_CACHE, 1)
     elif content.count(PREVIOUS_SW_CACHE) == 1:
