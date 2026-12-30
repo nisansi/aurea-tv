@@ -5,7 +5,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from scripts.open_epg import CHANNEL_MAP, augment, parse_feed, parse_xmltv_time
+from scripts.open_epg import CHANNEL_MAP, augment, build_channel_diagnostics, parse_feed, parse_xmltv_time
 
 
 class OpenEpgTests(unittest.TestCase):
@@ -19,6 +19,16 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(CHANNEL_MAP["MPlusLaLiga2.es"], 14)
         self.assertEqual(CHANNEL_MAP["MPlusLigaDeCampeones8.es"], 36)
         self.assertNotIn("MotoGP.es", CHANNEL_MAP)
+
+
+    def test_channel_diagnostics_report_mapped_empty_and_unmapped(self):
+        catalog = [{"name": f"Channel {i}"} for i in range(50)]
+        catalog[43] = {"name": "DAZN 2"}
+        catalog[14] = {"name": "M+ LaLiga 2"}
+        diagnostics = build_channel_diagnostics(catalog, ["DAZN2.es"], {43: [{"title": "Match"}]})
+        self.assertEqual(diagnostics[43]["status"], "has_valid_events")
+        self.assertEqual(diagnostics[14]["status"], "no_source_mapping")
+        self.assertEqual(len(diagnostics), 50)
 
     def test_xmltv_timezone_offsets_are_respected(self):
         value = parse_xmltv_time("20261230130000 +0100")
