@@ -40,7 +40,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_index_content(";".join(old)), ";".join(safe))
 
     def test_index_patch_is_idempotent(self):
-        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
                 SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         source = ";".join(safe)
         self.assertEqual(patch_index_content(source), source)
