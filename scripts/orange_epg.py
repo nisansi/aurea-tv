@@ -110,7 +110,20 @@ def get_channel_ids() -> set[str]:
     return {item["externalChannelId"] for item in get_channel_catalog()}
 
 
-def find_unmapped_sports_channels(channel_catalog: list[dict[str, str]]) -> list[dict[str, str]]:
+def normalize_channel_label(value: str) -> str:
+    """Compare provider labels while ignoring accents, punctuation and common articles."""
+    tokens = []
+    for token in str(value or "").casefold().split():
+        cleaned = "".join(
+            char for char in unicodedata.normalize("NFKD", token)
+            if char.isalnum() and not unicodedata.combining(char)
+        )
+        if cleaned and cleaned not in {"de", "del", "la", "el", "los", "las"}:
+            tokens.append(cleaned)
+    return "".join(tokens)
+
+
+def find_unmapped_sports_channels(channel_catalog: list[dict[str, str]]) -> list[dict[str, Any]]:
     """List sports-like Orange channels not yet mapped; this diagnostic never imports them."""
     mapped_ids = set(CHANNEL_MAP)
     candidates = {}
@@ -119,13 +132,19 @@ def find_unmapped_sports_channels(channel_catalog: list[dict[str, str]]) -> list
         name = " ".join(str(item.get("name") or "").split())
         if not source_id or not name or source_id in mapped_ids:
             continue
-        normalized = "".join(
-            char for char in unicodedata.normalize("NFKD", name.casefold())
-            if not unicodedata.combining(char)
-        )
-        if any(term in normalized for term in SPORTS_CHANNEL_TERMS):
-            candidates[source_id] = {"source_id": source_id, "name": name}
-    return sorted(candidates.values(), key=lambda item: (item["name"].casefold(), item["source_id"]))
+        normalized = normalize_channel_label(name)
+        if any(normalize_channel_label(term) in normalized for term in SPORTS_CHANNEL_TERMS):
+            candidates[source_id] = {
+                "source_id": source_id,
+                "display_name": name,
+                "programme_rows": 0,
+                "current_or_upcoming_rows": 0,
+                "sample_titles": [],
+            }
+    return sorted(
+        candidates.values(),
+        key=lambda item: (item["display_name"].casefold(), item["source_id"]),
+    )
 
 
 def parse_programme(item: dict, window_start: int, window_end: int) -> dict | None:
@@ -157,12 +176,25 @@ def parse_programme(item: dict, window_start: int, window_end: int) -> dict | No
     return result
 
 
-def collect_programmes(channel_ids: set[str], dates: list[date], window_start: int, window_end: int) -> tuple[dict[int, list[dict]], int]:
+def collect_programmes(
+    channel_ids: set[str],
+    dates: list[date],
+    window_start: int,
+    window_end: int,
+    unmatched_sports_channels: list[dict[str, Any]] | None = None,
+    now_ms: int | None = None,
+) -> tuple[dict[int, list[dict]], int, int]:
     urls = [
         f"{API_PROGRAM}/{day:%Y%m%d}_8h_{segment}.json"
         for day in dates for segment in (1, 2, 3)
     ]
     collected: dict[int, dict[tuple[int, str], dict]] = {}
+    candidate_by_id = {
+        str(item.get("source_id")): item
+        for item in (unmatched_sports_channels or [])
+        if item.get("source_id")
+    }
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     successful_segments = 0
     failed_segments = 0
 
@@ -188,12 +220,36 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
                 if not isinstance(channel_data, dict):
                     continue
                 channel_id = str(channel_data.get("channelExternalId", ""))
-                if channel_id not in channel_ids or channel_id not in CHANNEL_MAP:
-                    continue
-                index = CHANNEL_MAP[channel_id]
                 programmes = channel_data.get("programs")
                 if not isinstance(programmes, list):
                     continue
+
+                # Unmapped sports feeds are inspected for diagnostics only. Their
+                # programmes never enter the guide until a separate verified map exists.
+                candidate = candidate_by_id.get(channel_id)
+                if candidate is not None:
+                    display_key = normalize_channel_label(candidate.get("display_name", ""))
+                    seen_titles = set(candidate["sample_titles"])
+                    for item in programmes:
+                        if not isinstance(item, dict):
+                            continue
+                        programme = parse_programme(item, window_start, window_end)
+                        if not programme:
+                            continue
+                        title = programme["title"]
+                        if normalize_channel_label(title) == display_key:
+                            continue
+                        candidate["programme_rows"] += 1
+                        if programme["end"] > now_ms:
+                            candidate["current_or_upcoming_rows"] += 1
+                        if title not in seen_titles and len(candidate["sample_titles"]) < 10:
+                            candidate["sample_titles"].append(title)
+                            seen_titles.add(title)
+                    continue
+
+                if channel_id not in channel_ids or channel_id not in CHANNEL_MAP:
+                    continue
+                index = CHANNEL_MAP[channel_id]
                 target = collected.setdefault(index, {})
                 for item in programmes:
                     if not isinstance(item, dict):
@@ -260,7 +316,12 @@ def augment(package_dir: Path) -> dict:
         known_available = set(CHANNEL_MAP)
         unmatched_sports_channels = []
     programmes, successful_segments, failed_segments = collect_programmes(
-        known_available, dates, window_start, window_end
+        known_available,
+        dates,
+        window_start,
+        window_end,
+        unmatched_sports_channels=unmatched_sports_channels,
+        now_ms=now_ms,
     )
     total_segments = len(dates) * 3
 
@@ -307,7 +368,6 @@ def augment(package_dir: Path) -> dict:
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
-        "unmatched_sports_channels": unmatched_sports_channels,
         "channel_diagnostics": build_channel_diagnostics(catalog, known_available, programmes, now_ms=now_ms),
         "unmatched_sports_channels": unmatched_sports_channels,
     })

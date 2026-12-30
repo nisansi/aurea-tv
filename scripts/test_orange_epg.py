@@ -1,11 +1,11 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.orange_epg import (CHANNEL_MAP, augment, build_channel_diagnostics, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
+from scripts.orange_epg import (CHANNEL_MAP, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
 
 
 class OrangeEpgTests(unittest.TestCase):
@@ -68,15 +68,46 @@ class OrangeEpgTests(unittest.TestCase):
         ]
         candidates = find_unmapped_sports_channels(provider_catalog)
         self.assertEqual(
-            candidates,
+            [(item["source_id"], item["display_name"]) for item in candidates],
             [
-                {"source_id": "9002", "name": "DAZN Baloncesto 2"},
-                {"source_id": "9001", "name": "DAZN MotoGP"},
-                {"source_id": "9003", "name": "M+ Liga de Campeones 6"},
+                ("9002", "DAZN Baloncesto 2"),
+                ("9001", "DAZN MotoGP"),
+                ("9003", "M+ Liga de Campeones 6"),
             ],
         )
+        self.assertTrue(all(item["current_or_upcoming_rows"] == 0 for item in candidates))
         self.assertNotIn("9001", CHANNEL_MAP)
         self.assertNotIn("9002", CHANNEL_MAP)
+
+        now = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
+        now_ms = int(now.timestamp() * 1000)
+        start = (now + timedelta(hours=1)).isoformat()
+        end = (now + timedelta(hours=2)).isoformat()
+        payload = [{
+            "channelExternalId": "9001",
+            "programs": [
+                {"name": "DAZN MotoGP", "startDate": start, "endDate": end},
+                {"name": "MotoGP: Gran Premio de prueba", "startDate": start, "endDate": end},
+            ],
+        }]
+
+        def fake_request(url):
+            return payload if url.endswith("_1.json") else []
+
+        with patch("scripts.orange_epg.request_json", side_effect=fake_request):
+            mapped, ok, failed = collect_programmes(
+                set(), [now.date()], now_ms - 6 * 60 * 60 * 1000,
+                now_ms + 3 * 24 * 60 * 60 * 1000,
+                unmatched_sports_channels=candidates,
+                now_ms=now_ms,
+            )
+        motogp = next(item for item in candidates if item["source_id"] == "9001")
+        self.assertEqual(mapped, {})
+        self.assertEqual(ok, 3)
+        self.assertEqual(failed, 0)
+        self.assertEqual(motogp["programme_rows"], 1)
+        self.assertEqual(motogp["current_or_upcoming_rows"], 1)
+        self.assertEqual(motogp["sample_titles"], ["MotoGP: Gran Premio de prueba"])
 
     def test_parse_datetime_accepts_utc_iso(self):
         expected = int(datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp() * 1000)
