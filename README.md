@@ -27,17 +27,17 @@ Las integraciones complementarias son tolerantes a fallos: si una fuente no resp
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026 (run [52641416918](https://github.com/nisansi/aurea-tv/actions/runs/52641416918)):
+Ejecución correcta del 30-12-2026 (run [52641926280](https://github.com/nisansi/aurea-tv/actions/runs/52641926280)):
 
 - 50 canales en el catálogo.
 - 49 canales identificados por al menos una fuente primaria.
 - 29 canales con programación en el periodo consultado.
-- 2.136 emisiones válidas en la guía publicada.
+- 2.115 emisiones válidas en la guía publicada.
 - 17 emisiones en curso al generar la guía.
 - 50 logotipos disponibles.
-- Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 80 emisiones nuevas.
-- Movistar Plus XMLTV: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 35 emisiones nuevas. El diagnóstico individual clasifica 12 canales deportivos con datos, 15 asociados pero sin emisiones válidas y 10 sin asociación a una fuente en esta ventana.
-- Páginas oficiales de programación de Movistar: se consultan en paralelo Primera Federación y las señales adicionales de Champions; solo se fusionan eventos identificados correctamente. En esta ventana solo Primera Federación aportó emisiones HTML válidas; las fichas secundarias se filtraron al contener bloques de relleno o no mostrar eventos identificables.
+- Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 32 emisiones nuevas.
+- Movistar Plus: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 92 emisiones añadidas en esta ejecución. El diagnóstico individual clasifica 12 canales deportivos con datos, 15 asociados pero sin emisiones válidas y 10 sin asociación a una fuente en esta ventana.
+- Se consultan fichas oficiales de M+ LaLiga, DAZN LaLiga, Liga de Campeones y DAZN 1, además de la página de programación de Primera Federación. Se incorporan únicamente eventos con fecha, título y canal verificados; las señales secundarias que solo muestran relleno se descartan.
 - DAZN MotoGP: no hay una fuente pública actual que supere la comprobación de identidad; no se le asigna programación de DAZN 1.
 - Se retiraron 32 bloques de relleno o identificadores de canal, incluidos `LOOP` y `Próximo partido`; se validan y filtran antes de publicar.
 - Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas.
@@ -49,7 +49,7 @@ La cobertura permanece en 29 canales con emisiones reales. El diagnóstico disti
 
 En la última ejecución:
 - 9 pruebas del motor XMLTV: correctas.
-- 30 pruebas de integraciones y utilidades: correctas.
+- 31 pruebas de integraciones y utilidades: correctas.
 
 ## Actualizar la aplicación
 
