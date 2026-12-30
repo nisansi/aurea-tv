@@ -104,11 +104,11 @@ jobs:
       - name: Verify EPG engine
         working-directory: package
         run: |
-          python -m py_compile epg_engine.py refresh.py football.py "$GITHUB_WORKSPACE/scripts/validate_channel_maps.py"
+          python -m py_compile epg_engine.py refresh.py football.py "$GITHUB_WORKSPACE/scripts/validate_channel_maps.py" "$GITHUB_WORKSPACE/scripts/epg_health.py"
           python "$GITHUB_WORKSPACE/scripts/validate_channel_maps.py" --package "$GITHUB_WORKSPACE/package"
           python -m unittest discover -s tests -v
           cd "$GITHUB_WORKSPACE"
-          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg scripts.test_movistarplus_epg scripts.test_movistar_api_epg scripts.test_open_epg scripts.test_refresh_with_diagnostics -v
+          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg scripts.test_movistarplus_epg scripts.test_movistar_api_epg scripts.test_open_epg scripts.test_refresh_with_diagnostics scripts.test_epg_health scripts.test_validate_channel_maps -v
 
       - name: Refresh real XMLTV data
         working-directory: package
