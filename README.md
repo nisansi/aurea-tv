@@ -12,7 +12,7 @@ Repositorio de publicación de la PWA Áurea TV.
 
 El workflow **Deploy Áurea TV to GitHub Pages** se ejecuta al actualizar el ZIP, el workflow o los scripts de automatización; también está programado **cada hora, al minuto 17 UTC**, y admite ejecución manual.
 
-La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. La ejecución automática por cron ya está confirmada: el run 103 se lanzó con el evento `schedule` el 30-12-2026 a las 09:20 UTC y terminó correctamente. Esto verifica que GitHub Actions está disparando el proceso programado; no garantiza que futuras ejecuciones no sufran retrasos puntuales.
+La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. La ejecución automática por cron ya está confirmada: el run 103 se lanzó con el evento schedule el 30-12-2026 a las 09:20 UTC y terminó correctamente. Open-EPG España se descarga solo una vez por día local, a partir de las 20:00 en Europe/Madrid, y se guarda en la caché de GitHub Actions para respetar la recomendación de una descarga diaria y el límite de 20 descargas por archivo y día. El run 106 se ejecutó antes de esa franja y omitió correctamente la descarga; la integración quedó validada, pero todavía no hay datos de Open-EPG incorporados a la guía publicada.
 
 En cada ejecución:
 1. Extrae la aplicación, aplica las mejoras de PWA y comprueba el ciclo de actualización.
@@ -35,22 +35,28 @@ Si el dispositivo no puede descargar \`guide.json\` y tiene que recurrir a la co
 
 La información «Ahora en emisión» depende de que Movistar publique ese marcador en la ficha del canal. No equivale a una señal de vídeo en tiempo real ni garantiza sincronización segundo a segundo con la emisión.
 
+## Fuente adicional: Open-EPG España
+
+Se ha añadido un lector de respaldo para 26 identificadores explícitos de los canales de Áurea: señales DAZN, LaLiga, Hypermotion, M+ Liga de Campeones y Primera Federación. El índice público de Open-EPG España declara 595 canales. El proveedor indica que su guía contiene hasta dos días de parrilla, se construye al menos dos veces al día y recomienda descargarla una vez al día alrededor de las 20:00; el límite publicado es de 20 descargas por archivo y día (guías Open-EPG: https://www.open-epg.com/app/guides.php; índice de canales España: https://www.open-epg.com/merged/spain.xml.txt).
+
+La integración descarga el XML comprimido solo en la ejecución horaria posterior a las 20:00 de Madrid y reutiliza la copia mediante una caché diaria. Solo acepta IDs concretos, descarta títulos que repiten el nombre del canal y conserva la programación existente cuando hay solapes. No se asigna el ID ambiguo MotoGP.es a «DAZN MotoGP», ni se inventan IDs para canales que no aparecen en el índice. La descarga real todavía está pendiente de la primera ejecución programada en esa franja.
+
 ## Última comprobación
 
-Ejecución automática correcta del 30-12-2026: [run 103](https://github.com/nisansi/aurea-tv/actions/runs/52720066534). Se lanzó por `schedule` y publicó correctamente GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 106](https://github.com/nisansi/aurea-tv/actions/runs/52745176125). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.123 programas y 1.973 programas futuros en el momento de la validación.
-- Evolución respecto al run 102: 52 programas más y 4 eventos deportivos más en la guía publicada.
-- Orange TV: 27 identificadores verificados, 15 canales con programación útil y 95 programas añadidos.
-- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 7 programas nuevos, 84 bloques de relleno eliminados y 0 errores en las fichas HTML.
-- Emisión detectada: 2 marcadores válidos «Ahora en emisión», mostrados en M+ LaLiga 1 y M+ Liga de Campeones 1 con el título y la hora de detección de Movistar. No se inventan horas de inicio.
-- API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; no añadió programas porque los eventos válidos ya estaban cubiertos o se solapaban con la guía existente.
-- Teleonline: 43 canales asociados, 27 con datos y 24 programas añadidos.
-- JoomBall España: 13 canales asociados, 12 con datos y 0 programas nuevos.
-- Centro deportivo: 50 eventos publicados, frente a los 46 del run 102.
+- Guía publicada: 29 canales con programación válida, 2.151 programas y 1.997 programas futuros en el momento de validar.
+- Evolución desde el run 103: 28 programas más.
+- Centro deportivo: 50 eventos publicados.
+- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 81 programas añadidos.
+- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 2 programas nuevos, 79 bloques de relleno eliminados, 0 errores HTML y 3 marcadores válidos «Ahora en emisión».
+- JoomBall España: 13 canales asociados, 12 con datos y 16 programas nuevos.
+- Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
+- API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; sin programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
 - PWA: caché v13 con aviso cuando se muestra una guía guardada potencialmente desactualizada; las actualizaciones de red se pausan en segundo plano y los recordatorios siguen comprobándose cuando el navegador ejecuta el temporizador.
-- Validación del run 103: 54 pruebas de integraciones y 9 pruebas del motor XMLTV correctas; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- Open-EPG: lector y caché diaria añadidos; 5 pruebas específicas correctas. En el run 106 la descarga se omitió por estar fuera de la franja diaria; todavía no cuenta como fuente importada en la guía.
+- Validación: 59 pruebas de integración correctas y 9 pruebas del motor XMLTV; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
 - La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
