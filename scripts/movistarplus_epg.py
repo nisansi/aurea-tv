@@ -67,6 +67,20 @@ FILLER_TITLES = {
     "DISFRUTA DE DAZN EN MOVISTAR PLUS",
 }
 
+def is_placeholder_title(title: str, channel_name: str) -> bool:
+    normalized = normalize(title)
+    if not normalized:
+        return True
+    if normalized == normalize(channel_name) or normalized == "loop":
+        return True
+    if normalized.upper() in FILLER_TITLES:
+        return True
+    if normalized.startswith("disfruta de dazn en movistar plus"):
+        return True
+    if normalized.startswith("proximo partido -"):
+        return True
+    return False
+
 
 def parse_xmltv_time(value: str | None) -> int | None:
     if not value:
@@ -105,9 +119,7 @@ def parse_programme(node: ET.Element, channel_name: str, window_start: int, wind
     title = " ".join((title_node.text or "").split()) if title_node is not None else ""
     if not title:
         return None
-    if normalize(title) == normalize(channel_name) or normalize(title).upper() in FILLER_TITLES:
-        return None
-    if normalize(title) == "disfruta de dazn en movistar plus":
+    if is_placeholder_title(title, channel_name):
         return None
 
     start = parse_xmltv_time(node.get("start"))
@@ -219,9 +231,7 @@ def parse_movistar_page(payload: str, day: date, channel_name: str,
     previous_hour = -1
     day_offset = 0
     for item in parser.records:
-        if normalize(item["title"]) in {
-            normalize(channel_name), "disfruta de dazn en movistar plus", "loop"
-        }:
+        if is_placeholder_title(item["title"], channel_name):
             continue
         try:
             hour, minute = (int(part) for part in item["time"].split(":"))
@@ -327,7 +337,7 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
         # in the same text stream. Never turn those fragments into EPG shows.
         normalized_title = normalize(title)
         normalized_channel = normalize(channel_name)
-        if not title or normalized_title == normalized_channel:
+        if is_placeholder_title(title, channel_name):
             continue
         if normalized_title.startswith("deportes ") and normalize(title[9:]) == normalized_channel:
             continue
@@ -577,6 +587,15 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
     removed_fillers = 0
     channels_with_data = 0
     matched_indices = set()
+    for current in guide.get("channels", []):
+        channel_name = current.get("name", "")
+        old_shows = current.get("shows", [])
+        current["shows"] = [
+            show for show in old_shows
+            if not is_placeholder_title(show.get("title", ""), channel_name)
+        ]
+        removed_fillers += len(old_shows) - len(current["shows"])
+
     for index, incoming in programmes.items():
         if index >= len(catalog):
             continue
@@ -587,10 +606,6 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
             guide.setdefault("channels", []).append(current)
             by_name[name] = current
         existing_shows = current.get("shows", [])
-        if name == "Primera Federación 1":
-            filtered_shows = [show for show in existing_shows if normalize(show.get("title", "")) != "loop"]
-            removed_fillers += len(existing_shows) - len(filtered_shows)
-            existing_shows = filtered_shows
         merged, added = merge_programmes(existing_shows, incoming)
         current["shows"] = merged
         if added:
