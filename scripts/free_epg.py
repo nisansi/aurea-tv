@@ -94,6 +94,9 @@ def parse_feed(
     diagnostics_by_index: dict[int, list[str]] = {}
     excluded_by_index: dict[int, list[str]] = {}
     excluded_channel_ids: dict[str, str] = {}
+    unmatched_sports_channels: dict[str, dict[str, Any]] = {}
+    sports_tokens = ("laliga", "hypermotion", "smartbank", "campeones", "dazn",
+                     "motogp", "primera", "federacion", "baloncesto", "basket")
     identity_mismatches = 0
     for node in root:
         if local_name(node.tag) != "channel":
@@ -115,11 +118,15 @@ def parse_feed(
             continue
         matched: set[int] = set()
         matched_display: list[str] = []
+        sports_display: list[str] = []
         for display_node in node:
             if local_name(display_node.tag) != "display-name":
                 continue
             display = " ".join("".join(display_node.itertext()).split())
-            indices = lookup.get(normalize_name(display), set())
+            normalized_display = normalize_name(display)
+            if any(token in normalized_display for token in sports_tokens):
+                sports_display.append(display)
+            indices = lookup.get(normalized_display, set())
             if len(indices) == 1:
                 matched.update(indices)
                 matched_display.append(display)
@@ -128,6 +135,14 @@ def parse_feed(
         if len(matched) != 1:
             if len(matched) > 1:
                 identity_mismatches += 1
+            elif sports_display:
+                unmatched_sports_channels[channel_id] = {
+                    "source_id": channel_id,
+                    "display_name": sports_display[0],
+                    "programme_rows": 0,
+                    "current_or_upcoming_rows": 0,
+                    "sample_titles": [],
+                }
             continue
         index = next(iter(matched))
         if channel_id in mapped_ids and mapped_ids[channel_id] != index:
@@ -148,6 +163,17 @@ def parse_feed(
         channel_id = str(node.attrib.get("channel", "")).strip()
         index = mapped_ids.get(channel_id)
         if index is None:
+            if channel_id in unmatched_sports_channels:
+                diagnostic = unmatched_sports_channels[channel_id]
+                diagnostic["programme_rows"] += 1
+                title_node = next((child for child in node if local_name(child.tag) == "title"), None)
+                sample_title = " ".join("".join(title_node.itertext()).split()) if title_node is not None else ""
+                if sample_title and len(diagnostic["sample_titles"]) < 3 and sample_title not in diagnostic["sample_titles"]:
+                    diagnostic["sample_titles"].append(sample_title[:120])
+                start = parse_xmltv_time(node.attrib.get("start"))
+                end = parse_xmltv_time(node.attrib.get("stop"))
+                if start is not None and end is not None and start < end and end > now_ms and start < window_end:
+                    diagnostic["current_or_upcoming_rows"] += 1
             discarded["excluded_channel" if channel_id in excluded_channel_ids else "unmapped_channel"] += 1
             continue
         title_node = next((child for child in node if local_name(child.tag) == "title"), None)
@@ -212,6 +238,9 @@ def parse_feed(
         "parsed_programmes": parsed,
         "identity_mismatches": identity_mismatches,
         "excluded_channel_ids": excluded_channel_ids,
+        "unmatched_sports_channels": sorted(
+            unmatched_sports_channels.values(), key=lambda item: item["display_name"].casefold()
+        ),
         "discarded": dict(discarded),
     }
     return incoming, channel_diagnostics, stats

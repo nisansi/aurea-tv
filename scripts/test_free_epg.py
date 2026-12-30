@@ -63,6 +63,29 @@ class FreeEpgTests(unittest.TestCase):
         self.assertEqual(stats["discarded"]["placeholder"], 2)
         self.assertEqual(stats["discarded"]["unmapped_channel"], 1)
 
+    def test_reports_unmatched_sports_names_without_importing_them(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        start = datetime.fromtimestamp(self.start / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+        end = datetime.fromtimestamp(self.end / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+        xml = f"""<?xml version="1.0"?><tv>
+          <channel id="mlig4"><display-name>ES - M+ LaLigaTV 4</display-name></channel>
+          <programme channel="mlig4" start="{start}" stop="{end}">
+            <title>LaLiga: Equipo A - Equipo B</title>
+          </programme>
+        </tv>""".encode()
+        incoming, _diagnostics, stats = parse_feed(
+            xml, catalog, self.now_ms - 1, self.end + 1, now_ms=self.now_ms
+        )
+        self.assertEqual(incoming, {})
+        self.assertEqual(stats["unmatched_sports_channels"], [{
+            "source_id": "mlig4",
+            "display_name": "ES - M+ LaLigaTV 4",
+            "programme_rows": 1,
+            "current_or_upcoming_rows": 1,
+            "sample_titles": ["LaLiga: Equipo A - Equipo B"],
+        }])
+        self.assertEqual(stats["discarded"]["unmapped_channel"], 1)
+
     def test_excludes_dazn_motogp_feed_rows_with_unrelated_general_schedule(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
         catalog[47] = {"name": "DAZN MotoGP", "aliases": []}
