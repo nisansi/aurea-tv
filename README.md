@@ -54,7 +54,7 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 
 En la guía publicada del run 244 hay 21 canales deportivos sin emisiones vigentes o futuras. Se ha contrastado la cobertura individual de las nueve fuentes ya integradas y el índice público de Open-EPG España:
 
-- **9 de los 21** tienen un identificador en el índice de Open-EPG, pero la última guía importada todavía no ha aportado programas válidos para ellos: M+ LaLiga 4, M+ LaLiga HyperMotion 3 y M+ Liga de Campeones 2, 3, 4, 5, 8, 9 y 10.
+- **9 de los 21** tienen un identificador en el índice público de Open-EPG que permite consultarlos: M+ LaLiga 4, M+ LaLiga HyperMotion 3 y M+ Liga de Campeones 2, 3, 4, 5, 8, 9 y 10. Que exista el ID no confirma que el feed diario publique programas para ellos; la primera descarga real sigue pendiente.
 - **12 de los 21** no tienen un identificador específico compatible en ese índice: M+ LaLiga 5/6, HyperMotion 4/5, DAZN LaLiga 3/4/5, M+ Liga de Campeones 6/7, Primera Federación 2/3 y DAZN MotoGP.
 - El índice incluye `MotoGP.es`, pero no acredita que sea la señal «DAZN MotoGP». No se mezclan ambas identidades. El ID `DAZNMotoGP.es` de FreeEPG sigue excluido porque entregó programación general ajena a MotoGP.
 - El proyecto independiente [epg-dazn](https://github.com/exdelins/epg-dazn) confirma que no dispone de parrilla para DAZN F1, DAZN 1 de España ni LALIGA TV HYPERMOTION. No se incorpora como fuente porque no resuelve los huecos detectados.
