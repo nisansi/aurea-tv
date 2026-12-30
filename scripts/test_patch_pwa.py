@@ -2,7 +2,7 @@ import unittest
 
 from scripts.patch_pwa import (
     OLD_TICK, SAFE_TICK, LEGACY_SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
-    OLD_SUCCESS, SAFE_SUCCESS, OLD_LOAD, SAFE_LOAD, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
+    OLD_SUCCESS, SAFE_SUCCESS, OLD_LOAD, SAFE_LOAD, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER, OLD_NOTE, SAFE_NOTE,
     OLD_CATCH_CACHE, SAFE_CATCH_CACHE,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_SOURCES, SAFE_SOURCES, OLD_GRID, SAFE_GRID,
     OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
@@ -26,7 +26,7 @@ class PwaPatchTests(unittest.TestCase):
         from scripts.patch_pwa import patch_index_content
         source = ";".join([
             LEGACY_SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD,
-            SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE
+            SAFE_DATA, SAFE_RENDER, SAFE_NOTE, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE
         ])
         result = patch_index_content(source)
         self.assertIn(SAFE_TICK, result)
@@ -34,20 +34,20 @@ class PwaPatchTests(unittest.TestCase):
 
     def test_patches_index_for_stale_and_live_state(self):
         old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_LOAD, OLD_DATA,
-               OLD_RENDER, OLD_SEARCH, OLD_BLOCK, OLD_SOURCES, OLD_CATCH_CACHE]
+               OLD_RENDER, OLD_NOTE, OLD_SEARCH, OLD_BLOCK, OLD_SOURCES, OLD_CATCH_CACHE]
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
-                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
+                SAFE_RENDER, SAFE_NOTE, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         self.assertEqual(patch_index_content(";".join(old)), ";".join(safe))
 
     def test_index_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
-                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
+                SAFE_RENDER, SAFE_NOTE, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         source = ";".join(safe)
         self.assertEqual(patch_index_content(source), source)
 
     def test_footer_lists_all_integrated_epg_sources(self):
         safe_prefix = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
-                       SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
+                       SAFE_RENDER, SAFE_NOTE, SAFE_SEARCH, SAFE_BLOCK]
         source = ";".join(safe_prefix + [OLD_SOURCES, OLD_CATCH_CACHE])
         expected = ";".join(safe_prefix + [SAFE_SOURCES, SAFE_CATCH_CACHE])
         result = patch_index_content(source)
@@ -87,11 +87,11 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_index_content(";".join(safe)), ";".join(safe))
 
     def test_empty_channel_note_does_not_claim_channel_is_inactive(self):
-        self.assertIn("Sin correspondencia en Movistar", SAFE_RENDER)
-        self.assertIn("Movistar no publica emisiones válidas en esta ventana", SAFE_RENDER)
-        self.assertIn("Sin programación disponible en la guía", SAFE_RENDER)
-        self.assertNotIn("Sin emisiones anunciadas", SAFE_RENDER)
-        self.assertNotIn("Sin fuente verificada", SAFE_RENDER)
+        self.assertIn("Sin correspondencia en Movistar", SAFE_NOTE)
+        self.assertIn("Movistar no publica emisiones válidas en esta ventana", SAFE_NOTE)
+        self.assertIn("Sin programación disponible en la guía", SAFE_NOTE)
+        self.assertNotIn("Sin emisiones anunciadas", SAFE_NOTE)
+        self.assertNotIn("Sin fuente verificada", SAFE_NOTE)
 
     def test_patches_compact_channel_cards(self):
         self.assertEqual(patch_elite_content(OLD_GRID), SAFE_GRID)
