@@ -14,6 +14,7 @@ try:
 except ModuleNotFoundError:
     from epg_health import record_source_check, urlopen_with_retry
 import urllib.request
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -80,12 +81,51 @@ def request_json(url: str, timeout: int = 35) -> Any:
         return json.loads(response.read().decode("utf-8-sig"))
 
 
-def get_channel_ids() -> set[str]:
+SPORTS_CHANNEL_TERMS = (
+    "dazn", "laliga", "hypermotion", "campeones", "primera federacion",
+    "moto gp", "motogp", "baloncesto", "basket",
+)
+
+
+def get_channel_catalog() -> list[dict[str, str]]:
+    """Return Orange's real provider IDs and display names without guessing aliases."""
     data = request_json(API_CHANNELS)
     response = data.get("response") if isinstance(data, dict) else None
     if not isinstance(response, list):
         raise ValueError("Orange TV no devolvió el catálogo de canales esperado")
-    return {str(item.get("externalChannelId")) for item in response if item.get("externalChannelId") is not None}
+    channels = []
+    for item in response:
+        if not isinstance(item, dict):
+            continue
+        source_id = item.get("externalChannelId")
+        name = " ".join(str(item.get("name") or "").split())
+        if source_id is None or not name:
+            continue
+        channels.append({"externalChannelId": str(source_id), "name": name})
+    return channels
+
+
+def get_channel_ids() -> set[str]:
+    """Compatibility helper: return IDs from Orange's validated channel catalogue."""
+    return {item["externalChannelId"] for item in get_channel_catalog()}
+
+
+def find_unmapped_sports_channels(channel_catalog: list[dict[str, str]]) -> list[dict[str, str]]:
+    """List sports-like Orange channels not yet mapped; this diagnostic never imports them."""
+    mapped_ids = set(CHANNEL_MAP)
+    candidates = {}
+    for item in channel_catalog:
+        source_id = str(item.get("externalChannelId") or "").strip()
+        name = " ".join(str(item.get("name") or "").split())
+        if not source_id or not name or source_id in mapped_ids:
+            continue
+        normalized = "".join(
+            char for char in unicodedata.normalize("NFKD", name.casefold())
+            if not unicodedata.combining(char)
+        )
+        if any(term in normalized for term in SPORTS_CHANNEL_TERMS):
+            candidates[source_id] = {"source_id": source_id, "name": name}
+    return sorted(candidates.values(), key=lambda item: (item["name"].casefold(), item["source_id"]))
 
 
 def parse_programme(item: dict, window_start: int, window_end: int) -> dict | None:
@@ -207,12 +247,18 @@ def augment(package_dir: Path) -> dict:
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
 
     try:
-        available_ids = get_channel_ids()
+        remote_catalog = get_channel_catalog()
+        available_ids = {item["externalChannelId"] for item in remote_catalog}
         known_available = available_ids.intersection(CHANNEL_MAP)
-        print(f"Orange TV: catálogo remoto con {len(known_available)} canales del catálogo de Áurea")
+        unmatched_sports_channels = find_unmapped_sports_channels(remote_catalog)
+        print(
+            f"Orange TV: catálogo remoto con {len(known_available)} IDs mapeados; "
+            f"{len(unmatched_sports_channels)} candidatos deportivos adicionales sin asociación"
+        )
     except Exception as exc:
         print(f"Orange TV: catálogo remoto no disponible ({type(exc).__name__}: {exc}); se probarán IDs verificados")
         known_available = set(CHANNEL_MAP)
+        unmatched_sports_channels = []
     programmes, successful_segments, failed_segments = collect_programmes(
         known_available, dates, window_start, window_end
     )
@@ -261,7 +307,9 @@ def augment(package_dir: Path) -> dict:
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
+        "unmatched_sports_channels": unmatched_sports_channels,
         "channel_diagnostics": build_channel_diagnostics(catalog, known_available, programmes, now_ms=now_ms),
+        "unmatched_sports_channels": unmatched_sports_channels,
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

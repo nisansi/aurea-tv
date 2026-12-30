@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.orange_epg import CHANNEL_MAP, augment, build_channel_diagnostics, merge_programmes, parse_datetime, parse_programme
+from scripts.orange_epg import (CHANNEL_MAP, augment, build_channel_diagnostics, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
 
 
 class OrangeEpgTests(unittest.TestCase):
@@ -42,7 +42,11 @@ class OrangeEpgTests(unittest.TestCase):
             (root / "dist" / "guide.json").write_text(
                 json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
             )
-            with patch("scripts.orange_epg.get_channel_ids", return_value=set(CHANNEL_MAP)), \
+            remote_catalog = [
+                {"externalChannelId": source_id, "name": f"Orange channel {source_id}"}
+                for source_id in CHANNEL_MAP
+            ]
+            with patch("scripts.orange_epg.get_channel_catalog", return_value=remote_catalog), \
                  patch("scripts.orange_epg.collect_programmes", return_value=({}, 8, 1)):
                 stats = augment(root)
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
@@ -52,6 +56,27 @@ class OrangeEpgTests(unittest.TestCase):
             self.assertEqual(health["segments_ok"], 8)
             self.assertEqual(health["segments_failed"], 1)
             self.assertEqual(health["segments_total"], 9)
+
+    def test_unmapped_sports_channels_are_reported_but_never_auto_mapped(self):
+        provider_catalog = [
+            {"externalChannelId": "9001", "name": "DAZN MotoGP"},
+            {"externalChannelId": "9002", "name": "DAZN Baloncesto 2"},
+            {"externalChannelId": "9003", "name": "M+ Liga de Campeones 6"},
+            {"externalChannelId": "11013", "name": "M+ LaLiga 1"},
+            {"externalChannelId": "9004", "name": "Canal Cocina"},
+            {"externalChannelId": "9001", "name": "DAZN MotoGP"},
+        ]
+        candidates = find_unmapped_sports_channels(provider_catalog)
+        self.assertEqual(
+            candidates,
+            [
+                {"source_id": "9002", "name": "DAZN Baloncesto 2"},
+                {"source_id": "9001", "name": "DAZN MotoGP"},
+                {"source_id": "9003", "name": "M+ Liga de Campeones 6"},
+            ],
+        )
+        self.assertNotIn("9001", CHANNEL_MAP)
+        self.assertNotIn("9002", CHANNEL_MAP)
 
     def test_parse_datetime_accepts_utc_iso(self):
         expected = int(datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp() * 1000)
