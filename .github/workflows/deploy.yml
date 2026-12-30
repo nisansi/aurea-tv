@@ -107,7 +107,7 @@ jobs:
           python -m py_compile epg_engine.py refresh.py football.py
           python -m unittest discover -s tests -v
           cd "$GITHUB_WORKSPACE"
-          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg scripts.test_movistarplus_epg scripts.test_movistar_api_epg -v
+          python -m unittest scripts.test_augment_epg scripts.test_patch_pwa scripts.test_orange_epg scripts.test_movistarplus_epg scripts.test_movistar_api_epg scripts.test_open_epg -v
 
       - name: Refresh real XMLTV data
         working-directory: package
@@ -131,6 +131,46 @@ jobs:
       - name: Supplement guide from secondary XMLTV provider
         continue-on-error: true
         run: python scripts/augment_epg.py --package package
+
+      - name: Prepare Open-EPG cache day (Madrid)
+        if: github.event_name == 'schedule'
+        id: open_epg_day
+        run: echo "key=open-epg-spain-$(TZ=Europe/Madrid date +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Open-EPG Spain daily guide
+        if: github.event_name == 'schedule'
+        id: open_epg_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/open-epg/spain.xml.gz
+          key: ${{ steps.open_epg_day.outputs.key }}
+
+      - name: Download Open-EPG Spain once daily after 20:00 Madrid
+        if: github.event_name == 'schedule' && steps.open_epg_cache.outputs.cache-hit != 'true'
+        id: download_open_epg
+        run: |
+          set -euo pipefail
+          hour="$(TZ=Europe/Madrid date +%H)"
+          if [ "$hour" -lt 20 ]; then
+            echo "Open-EPG recomienda descargar sobre las 20:00 CET; se espera a la siguiente ejecución horaria."
+            exit 0
+          fi
+          mkdir -p .cache/open-epg
+          curl --fail --location --silent --show-error --retry 1 --max-time 120 https://www.open-epg.com/files/spain.xml.gz --output .cache/open-epg/spain.xml.gz
+          gzip -t .cache/open-epg/spain.xml.gz
+          echo "downloaded=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the validated Open-EPG Spain guide for this Madrid day
+        if: github.event_name == 'schedule' && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/open-epg/spain.xml.gz
+          key: ${{ steps.open_epg_day.outputs.key }}
+
+      - name: Supplement guide from Open-EPG Spain (daily cached)
+        if: github.event_name == 'schedule' && (steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true')
+        continue-on-error: true
+        run: python scripts/open_epg.py --package package --xml .cache/open-epg/spain.xml.gz
 
       - name: Validate guide before publication
         run: |
