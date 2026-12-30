@@ -224,6 +224,8 @@ class FreeEpgTests(unittest.TestCase):
             self.assertTrue(health["request_ok"])
             self.assertTrue(health["coverage_ok"])
             self.assertEqual(health["channels_with_programmes"], 1)
+            self.assertIn("unmatched_sports_channels", health)
+            self.assertIsInstance(health["unmatched_sports_channels"], list)
 
 
 if __name__ == "__main__":
