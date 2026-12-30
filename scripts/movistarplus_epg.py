@@ -11,9 +11,9 @@ import argparse
 import json
 import re
 try:
-    from scripts.epg_health import record_source_check
+    from scripts.epg_health import record_source_check, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check
+    from epg_health import record_source_check, urlopen_with_retry
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -435,7 +435,7 @@ def fetch_channel_landing_page(slug: str, channel_id: str) -> str:
     request = urllib.request.Request(
         url, headers={"User-Agent": USER_AGENT, "Referer": "https://www.movistarplus.es/canales/"},
     )
-    with urllib.request.urlopen(request, timeout=20) as response:
+    with urlopen_with_retry(request, timeout=20) as response:
         return response.read().decode("utf-8", errors="replace")
 
 
@@ -488,7 +488,7 @@ def fetch_movistar_page(slug: str, day: date) -> str:
     request = urllib.request.Request(
         url, headers={"User-Agent": USER_AGENT, "Referer": "https://www.movistarplus.es/programacion-tv/"},
     )
-    with urllib.request.urlopen(request, timeout=20) as response:
+    with urlopen_with_retry(request, timeout=20) as response:
         return response.read().decode("utf-8", errors="replace")
 
 
@@ -595,7 +595,7 @@ def download_xml() -> bytes:
     request = urllib.request.Request(
         SOURCE_URL, headers={"User-Agent": USER_AGENT, "Accept": "application/xml,text/xml,*/*"},
     )
-    with urllib.request.urlopen(request, timeout=45) as response:
+    with urlopen_with_retry(request, timeout=45) as response:
         payload = response.read()
     if not payload.lstrip().startswith(b"<?xml") and b"<tv" not in payload[:500]:
         raise ValueError("La fuente no devolvió un documento XMLTV")
