@@ -58,6 +58,39 @@ class MovistarApiEpgTests(unittest.TestCase):
         self.assertEqual(added, 1)
         self.assertEqual([x["title"] for x in merged], ["Original", "Next"])
 
+    def test_augment_skips_channels_already_well_covered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            import pathlib
+            root = pathlib.Path(tmp)
+            (root / "dist").mkdir()
+            now = datetime.now(MADRID)
+            start = int((now + timedelta(hours=1)).timestamp() * 1000)
+            end = start + 60 * 60 * 1000
+            covered = [{"start": start + i * 2 * 60 * 60 * 1000,
+                        "end": end + i * 2 * 60 * 60 * 1000, "title": f"Show {i}"}
+                       for i in range(10)]
+            guide = {"channels": [{"name": "M+ LaLiga 1", "shows": covered},
+                                  {"name": "M+ LaLiga 2", "shows": []}], "matched": []}
+            catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+            catalog[13] = {"name": "M+ LaLiga 1", "aliases": []}
+            catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+            (root / "dist" / "guide.json").write_text(json.dumps(guide), encoding="utf-8")
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            calls = []
+            def fake_fetch(channel_id, day):
+                calls.append(channel_id)
+                return []
+            stats = augment(
+                root,
+                channels_payload=[{"CodCadenaTv": "MLIGA", "Nombre": "M+ LALIGA"},
+                                  {"CodCadenaTv": "MLIG1", "Nombre": "M+ LALIGA 2"}],
+                fetcher=fake_fetch,
+            )
+            self.assertEqual(stats["api_channels_matched"], 2)
+            self.assertEqual(stats["api_channels_queried"], 1)
+            self.assertEqual(stats["channels_skipped_as_already_covered"], ["M+ LaLiga 1"])
+            self.assertEqual(calls, ["MLIG1", "MLIG1", "MLIG1"])
+
     def test_augment_merges_only_mapped_api_events(self):
         with tempfile.TemporaryDirectory() as tmp:
             import pathlib
