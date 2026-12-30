@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 OLD_TICK = "function tick(){reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
-SAFE_TICK = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
+SAFE_TICK = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
 
 OLD_DECL = "let msg=demo?'Demo · ':'Actualizado ',manual=!!localFile;"
 SAFE_DECL = "let msg=demo?'Demo · ':'Actualizado ',manual=!!localFile,stale=false;"
@@ -19,17 +19,17 @@ OLD_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,l
 SAFE_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,liveNow:d.live_now||{},logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
 
 OLD_RENDER = "let cur=shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
-SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<2*hr,cur=liveActive?{title:liveNow.title}:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
+SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<90*60000,cur=liveActive?{title:liveNow.title}:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
 OLD_SEARCH = "if(search&&!items.length)return '';"
 SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
 OLD_BLOCK = "let block=(p,live)=>p?"
 SAFE_BLOCK = "let block=(p,live)=>live&&liveActive?\x60<h3 tabindex=\"0\">\x24{esc(liveNow.title)}</h3><div class=\"row\"><time>En emisión · detectado por Movistar a las \x24{hm(liveNow.observed_at)}</time></div>\x60:p?"
 
 OLD_GRID = "let p=data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
-SAFE_GRID = "let liveState=data.liveNow?.[i],fresh=!offset&&liveState&&Date.now()>=liveState.observed_at&&Date.now()<liveState.valid_until&&Date.now()-liveState.observed_at<2*hr,p=fresh?{title:liveState.title}:data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
+SAFE_GRID = "let liveState=data.liveNow?.[i],fresh=!offset&&liveState&&Date.now()>=liveState.observed_at&&Date.now()<liveState.valid_until&&Date.now()-liveState.observed_at<90*60000,p=fresh?{title:liveState.title}:data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
 
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v12'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v13'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
