@@ -42,6 +42,7 @@ EXCLUDED_CHANNEL_IDS = {
 # Legacy XMLTV display names verified against actual 2026/27 match listings.
 # These aliases are deliberately explicit; similar channel names are not inferred.
 VERIFIED_NAME_ALIASES = {
+    "M+ LaLiga 1": ("M+ LaLigaTV",),
     "M+ LaLiga HyperMotion 1": ("LaLiga SmartbankTV",),
     "M+ LaLiga HyperMotion 2": ("LaLiga SmartbankTV 2",),
     "M+ LaLiga 2": ("M+ LaLigaTV 2",),
