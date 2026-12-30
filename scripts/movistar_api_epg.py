@@ -356,8 +356,10 @@ def main() -> int:
     try:
         stats = augment(args.package)
         print("Movistar OTT API EPG:", json.dumps(stats, ensure_ascii=False))
+        record_source_check(args.package, "Movistar OTT API EPG", stats.get("requests_ok", 0) > 0)
     except Exception as exc:
         print(f"Movistar OTT API no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
+        record_source_check(args.package, "Movistar OTT API EPG", False, str(exc))
     return 0
 
 
