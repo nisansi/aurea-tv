@@ -113,6 +113,10 @@ class OpenEpgTests(unittest.TestCase):
             titles = [item["title"] for item in saved["channels"][0]["shows"]]
             self.assertEqual(result["added_programmes"], 1)
             self.assertEqual(titles, ["Existing", "Next"])
+            health = next(item for item in saved["health"] if item["name"] == "Open-EPG Spain")
+            diagnostics = {item["channel"]: item for item in health["channel_diagnostics"]}
+            self.assertEqual(diagnostics["DAZN 2"]["status"], "has_valid_events")
+            self.assertEqual(len(health["channel_diagnostics"]), 50)
 
     def test_rejects_bad_or_unrecognized_documents(self):
         with self.assertRaises(ValueError):
