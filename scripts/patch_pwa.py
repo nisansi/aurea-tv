@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 OLD_TICK = "function tick(){reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
-SAFE_TICK = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
+SAFE_TICK = "function tick(){reminders();if(document.visibilityState!=='visible')return;let t=Date.now();if(t-last>=hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
 LEGACY_SAFE_TICK = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
 
 OLD_DECL = "let msg=demo?'Demo · ':'Actualizado ',manual=!!localFile;"
