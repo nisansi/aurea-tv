@@ -72,7 +72,7 @@ class OrangeEpgTests(unittest.TestCase):
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
             health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
             self.assertEqual(stats["segments_total"], 21)
-        self.assertEqual(LOOKAHEAD_DAYS, 7)
+            self.assertEqual(LOOKAHEAD_DAYS, 7)
             self.assertEqual(stats["segments_failed"], 1)
             self.assertEqual(health["segments_ok"], 8)
             self.assertEqual(health["segments_failed"], 1)
@@ -129,6 +129,9 @@ class OrangeEpgTests(unittest.TestCase):
         self.assertEqual(motogp["programme_rows"], 1)
         self.assertEqual(motogp["current_or_upcoming_rows"], 1)
         self.assertEqual(motogp["sample_titles"], ["MotoGP: Gran Premio de prueba"])
+
+    def test_supplemental_window_uses_seven_days(self):
+        self.assertEqual(LOOKAHEAD_DAYS, 7)
 
     def test_parse_datetime_accepts_utc_iso(self):
         expected = int(datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp() * 1000)
