@@ -23,7 +23,7 @@ class OpenEpgTests(unittest.TestCase):
 
 
     def test_new_secondary_basketball_ids_require_exact_provider_identity(self):
-        xml = b'''<?xml version="1.0"?><tv>
+        xml = '''<?xml version="1.0"?><tv>
           <channel id="DAZNBaloncesto2.es"><display-name>DAZN Baloncesto 2.es</display-name></channel>
           <channel id="MPlusBaloncesto3.es"><display-name>M+ Baloncesto 3.es</display-name></channel>
           <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZNBaloncesto2.es">
@@ -32,7 +32,7 @@ class OpenEpgTests(unittest.TestCase):
           <programme start="20261230150000 +0100" stop="20261230160000 +0100" channel="MPlusBaloncesto3.es">
             <title>Euroliga: París - Estrella Roja</title>
           </programme>
-        </tv>'''
+        </tv>'''.encode("utf-8")
         rows, stats = parse_feed(xml, self.start, self.end)
         self.assertEqual(rows[50][0]["title"], "NBA: Phoenix Suns - Philadelphia 76ers")
         self.assertEqual(rows[53][0]["title"], "Euroliga: París - Estrella Roja")
