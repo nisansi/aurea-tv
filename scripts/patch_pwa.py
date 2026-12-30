@@ -29,6 +29,9 @@ SAFE_BLOCK = "let block=(p,live)=>live&&liveActive?\x60<h3 tabindex=\"0\">\x24{e
 OLD_GRID = "let p=data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
 SAFE_GRID = "let liveState=data.liveNow?.[i],fresh=!offset&&liveState&&Date.now()>=liveState.observed_at&&Date.now()<liveState.valid_until&&Date.now()-liveState.observed_at<90*60000,p=fresh?{title:liveState.title}:data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
 
+OLD_TEAM = """let team=n=>'<div class="side" style="--club:'+color6(n)+'"><button data-star="'+attr('t:'+n)+'" aria-label="Seguir '+attr(n)+'">'+crest(n)+'<span>'+esc(n)+'</span><small>'+(has('t:'+n)?'★ Siguiendo':'☆ Seguir')+'</small></button></div>';"""
+SAFE_TEAM = """let team=n=>{let key='t:'+n,on=has(key);return '<div class="side" style="--club:'+color6(n)+'"><button data-star="'+attr(key)+'" aria-label="'+(on?'Dejar de seguir ':'Seguir ')+attr(n)+'" aria-pressed="'+on+'">'+crest(n)+'<span>'+esc(n)+'</span><small>'+(on?'★ Siguiendo':'☆ Seguir')+'</small></button></div>'};"""
+
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
 SAFE_SW_CACHE = "const CACHE='aurea-shell-v13'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
@@ -74,6 +77,10 @@ def patch_elite_content(content: str) -> str:
     return _replace_once_or_safe(content, OLD_GRID, SAFE_GRID, "la tarjeta compacta de canal")
 
 
+def patch_plus_content(content: str) -> str:
+    return _replace_once_or_safe(content, OLD_TEAM, SAFE_TEAM, "el estado accesible de seguimiento de equipos")
+
+
 def patch_sw_content(content: str) -> str:
     content = _replace_once_or_safe(content, OLD_SW_CACHE, SAFE_SW_CACHE, "la versión de caché del Service Worker")
     content = _replace_once_or_safe(content, OLD_SW_FALLBACK, SAFE_SW_FALLBACK, "el fallback de caché del Service Worker")
@@ -92,20 +99,25 @@ def main() -> int:
     web_root = args.package / "dist"
     index = web_root / "index.html"
     elite = web_root / "elite.js"
+    plus = web_root / "plus.js"
     service_worker = web_root / "sw.js"
     original_index = index.read_text(encoding="utf-8")
     original_elite = elite.read_text(encoding="utf-8")
+    original_plus = plus.read_text(encoding="utf-8")
     original_sw = service_worker.read_text(encoding="utf-8")
     updated_index = patch_index_content(original_index)
     updated_elite = patch_elite_content(original_elite)
+    updated_plus = patch_plus_content(original_plus)
     updated_sw = patch_sw_content(original_sw)
     if updated_index != original_index:
         index.write_text(updated_index, encoding="utf-8")
     if updated_elite != original_elite:
         elite.write_text(updated_elite, encoding="utf-8")
+    if updated_plus != original_plus:
+        plus.write_text(updated_plus, encoding="utf-8")
     if updated_sw != original_sw:
         service_worker.write_text(updated_sw, encoding="utf-8")
-    print("PWA: cache offline marcada como antigua; la guía distingue la emisión oficial actual sin crear horas de inicio.")
+    print("PWA: caché offline marcada; emisión en directo validada; seguimiento de equipos accesible.")
     return 0
 
 
