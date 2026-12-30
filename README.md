@@ -44,20 +44,20 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 138](https://github.com/nisansi/aurea-tv/actions/runs/52753996129). Publicación completada en GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 145](https://github.com/nisansi/aurea-tv/actions/runs/52755136310). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.133 programas y 1.982 programas futuros en el momento de validar.
+- Guía publicada: 29 canales con programación válida, 2.132 programas y 1.980 programas futuros en el momento de validar.
 - Centro deportivo: 50 eventos publicados.
 - Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
 - Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 80 programas añadidos.
 - Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 1 programa nuevo, 79 bloques de relleno eliminados, 0 errores en las fichas HTML y 4 marcadores de emisión detectados.
 - API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; sin programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
 - Teleonline y JoomBall: ambas fuentes respondieron; no añadieron programas nuevos en esta ejecución porque los eventos válidos ya estaban cubiertos o no había huecos sin solape.
-- Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario. El resumen dinámico muestra canales con datos sobre el catálogo total, porcentaje de cobertura y número de programas («Guía disponible · X/Y canales · Z programas»). Un desplegable enumera los canales sin programación y añade el diagnóstico de Movistar: «sin identificador de fuente», «canal mapeado, sin programación disponible» o «registros detectados, ninguno válido en esta ventana». En la copia local el estado se marca como potencialmente desactualizado y el diagnóstico se calcula sobre esa misma copia. Los diagnósticos de Movistar se guardan en `guide.health[].channel_diagnostics`.
-- PWA: Service Worker con caché de shell v16 para que las instalaciones existentes actualicen el nuevo HTML y el diagnóstico desplegable de cobertura.
+- Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario. El resumen dinámico muestra canales con datos sobre el catálogo total, porcentaje de cobertura y número de programas («Guía disponible · X/Y canales · Z programas»). Un desplegable enumera los canales sin programación y añade el diagnóstico de Movistar: «sin correspondencia de canal», «sin emisiones válidas en esta ventana» o «hay datos; revisar la fusión con la guía». Las fichas de canales vacíos ya no muestran los textos ambiguos «Sin emisiones anunciadas» o «Sin fuente verificada»: usan mensajes neutrales basados en la evidencia disponible, distinguiendo entre falta de correspondencia en Movistar, ausencia de emisiones válidas publicadas en esa ventana o falta de programación en la guía. No se interpreta la ausencia de horarios como prueba de que el canal esté inactivo.
+- PWA: Service Worker con caché de shell v17 para que las instalaciones existentes actualicen el nuevo HTML y el diagnóstico desplegable de cobertura.
 - Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. La restauración de caché, descarga, guardado e importación no bloquean la publicación si la fuente falla. En el run 126 la descarga se omitió por estar fuera de la franja diaria; todavía no cuenta como fuente importada en la guía.
-- Validación: 69 pruebas de integración correctas y 9 pruebas del motor XMLTV (78 en total); sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- Validación: 70 pruebas de integración correctas y 9 pruebas del motor XMLTV (79 en total); sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
 - La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
