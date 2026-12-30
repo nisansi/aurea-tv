@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -160,6 +161,10 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     if not re.search(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)", final_test):
         raise ValueError("La prueba interna del motor no valida los 56 canales")
     print(f"Prueba del motor EPG actualizada: {engine_test_path} ({count_replacements} aserciones migradas)")
+    for cache_dir in package_dir.rglob("__pycache__"):
+        shutil.rmtree(cache_dir, ignore_errors=True)
+    for bytecode_file in package_dir.rglob("*.pyc"):
+        bytecode_file.unlink(missing_ok=True)
 
     return {
         "catalog_channels": len(catalog),

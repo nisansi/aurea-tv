@@ -15,6 +15,9 @@ class PatchCatalogTests(unittest.TestCase):
         ]
         (root / "channels.json").write_text(json.dumps(base), encoding="utf-8")
         (root / "tests").mkdir()
+        cache_dir = root / "tests" / "__pycache__"
+        cache_dir.mkdir()
+        (cache_dir / "test_epg_engine.cpython-312.pyc").write_bytes(b"stale-bytecode")
         (root / "tests" / "test_epg_engine.py").write_text(
             "def test_catalog_has_exactly_50_unique_channels(self):\n"
             "    self.assertEqual(len(CATALOG), 50)\n"
@@ -47,6 +50,8 @@ class PatchCatalogTests(unittest.TestCase):
             self.assertNotIn("self.assertEqual(len(CATALOG), 50)", engine_test)
             self.assertIn("test_catalog_has_exactly_56_unique_channels", engine_test)
             self.assertIn("test_all_catalog_names_resolve_for_each_source", engine_test)
+            self.assertFalse((root / "tests" / "__pycache__").exists())
+            self.assertFalse((root / "tests" / "__pycache__" / "test_epg_engine.cpython-312.pyc").exists())
             engine_test = (root / "tests" / "test_epg_engine.py").read_text(encoding="utf-8")
             self.assertIn("self.assertEqual(len(CATALOG), 56)", engine_test)
             self.assertIn("test_catalog_has_exactly_56_unique_channels", engine_test)
