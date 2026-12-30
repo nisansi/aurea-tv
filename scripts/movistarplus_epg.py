@@ -555,9 +555,11 @@ def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, st
                              resolved_channels: dict[str, int], root: ET.Element,
                              window_start: int, window_end: int,
                              html_programmes: dict[int, list[dict]],
-                             now_ms: int | None = None) -> list[dict]:
-    """Explain per catalogue channel whether XMLTV IDs have current/upcoming events."""
+                             now_ms: int | None = None,
+                             html_errors: dict[str, str] | None = None) -> list[dict]:
+    """Explain current listings and per-channel errors across Movistar pages."""
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
+    html_errors = html_errors or {}
     by_index: dict[int, list[dict]] = {}
     for channel_id, index in resolved_channels.items():
         if not 0 <= index < len(catalog) or channel_id not in source_channels:
@@ -587,15 +589,36 @@ def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, st
             1 for item in html_programmes.get(index, [])
             if isinstance(item.get("end"), (int, float)) and item["end"] > now_ms
         )
+        html_source_ids = sorted(slug for slug, target in HTML_CHANNEL_MAP.items() if target == index)
+        landing_source_ids = sorted(
+            channel_id for channel_id, (target, _slug, _name) in LANDING_CHANNEL_MAP.items()
+            if target == index
+        )
+        failed_html = [
+            key for key in html_errors
+            if any(key.startswith(slug + ":") for slug in html_source_ids)
+        ]
+        failed_landing = [
+            "landing:" + channel_id for channel_id in landing_source_ids
+            if "landing:" + channel_id in html_errors
+        ]
+        source_errors = len(failed_html) + len(failed_landing)
+        has_mapping = bool(sources or html_source_ids or landing_source_ids)
+        has_data = bool(xmltv_valid + html_count)
         diagnostics.append({
             "channel": channel.get("name", f"index-{index}"),
             "source_ids": [item["id"] for item in sources],
+            "html_source_ids": html_source_ids,
+            "landing_source_ids": landing_source_ids,
             "xmltv_entries": sum(item["xmltv_entries"] for item in sources),
             "xmltv_valid_in_window": xmltv_valid,
             "html_valid_in_window": html_count,
+            "source_errors": source_errors,
             "status": (
-                "has_data" if xmltv_valid + html_count else
-                "mapped_but_empty" if sources else "no_source_mapping"
+                "partial_source_error" if has_data and source_errors else
+                "has_data" if has_data else
+                "source_error" if source_errors else
+                "mapped_but_empty" if has_mapping else "no_source_mapping"
             ),
         })
     return diagnostics
@@ -663,6 +686,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
     channel_diagnostics = build_channel_diagnostics(
         catalog, source_channels, resolved_channels, root,
         window_start, window_end, html_programmes, now_ms=now_ms,
+        html_errors=html_errors,
     )
     for index, items in html_programmes.items():
         programmes.setdefault(index, []).extend(items)

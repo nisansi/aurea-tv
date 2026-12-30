@@ -91,6 +91,8 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("mapped_but_empty", SAFE_LOAD)
         self.assertIn("source.channel_diagnostics", SAFE_LOAD)
         self.assertIn("source_error", SAFE_LOAD)
+        self.assertIn("partial_source_error", SAFE_LOAD)
+        self.assertIn("datos válidos, con errores parciales", SAFE_LOAD)
         self.assertIn("mapped_no_programmes", SAFE_LOAD)
         self.assertIn("has_valid_events", SAFE_LOAD)
         self.assertIn("sin diagnóstico individual disponible", SAFE_LOAD)

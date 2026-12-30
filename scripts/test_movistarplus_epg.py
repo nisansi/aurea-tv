@@ -64,6 +64,41 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(diagnostics[1]["html_valid_in_window"], 1)
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
 
+    def test_channel_diagnostics_report_failed_official_page_queries(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[44] = {"name": "DAZN 3", "aliases": []}
+        catalog[45] = {"name": "DAZN 4", "aliases": []}
+        root = ET.fromstring("<tv />")
+        diagnostics = build_channel_diagnostics(
+            catalog, {}, {}, root, 0, 9999999999999, {},
+            now_ms=int(datetime(2026, 12, 30, 12, tzinfo=timezone.utc).timestamp() * 1000),
+            html_errors={
+                "dazn3:2026-12-30": "HTTP 503",
+                "landing:dazn3": "Timeout",
+                "dazn4:2026-12-30": "HTTP 503",
+            },
+        )
+        by_name = {item["channel"]: item for item in diagnostics}
+        self.assertEqual(by_name["DAZN 3"]["status"], "source_error")
+        self.assertEqual(by_name["DAZN 3"]["source_errors"], 2)
+        self.assertEqual(by_name["DAZN 4"]["status"], "source_error")
+        self.assertEqual(by_name["DAZN 4"]["source_errors"], 1)
+
+    def test_channel_diagnostics_mark_partial_page_failures_without_losing_valid_data(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[44] = {"name": "DAZN 3", "aliases": []}
+        now_ms = int(datetime(2026, 12, 30, 12, tzinfo=timezone.utc).timestamp() * 1000)
+        end = now_ms + 60 * 60 * 1000
+        diagnostics = build_channel_diagnostics(
+            catalog, {}, {}, ET.fromstring("<tv />"), 0, end + 1000,
+            {44: [{"title": "Partido", "start": now_ms, "end": end}]},
+            now_ms=now_ms, html_errors={"dazn3:2026-12-31": "HTTP 502"},
+        )
+        dazn3 = next(item for item in diagnostics if item["channel"] == "DAZN 3")
+        self.assertEqual(dazn3["status"], "partial_source_error")
+        self.assertEqual(dazn3["html_valid_in_window"], 1)
+        self.assertEqual(dazn3["source_errors"], 1)
+
     def test_channel_diagnostics_ignore_expired_xmltv_and_html_events(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(16)]
         root = ET.fromstring(
