@@ -49,6 +49,29 @@ jobs:
       - name: Patch PWA refresh lifecycle
         run: python scripts/patch_pwa.py --package package
 
+      - name: Inspect base EPG parser interfaces
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          for filename in ("package/refresh.py", "package/epg_engine.py"):
+              path = Path(filename)
+              source = path.read_text(encoding="utf-8")
+              tree = ast.parse(source)
+              print(f"\\n===== {filename} =====")
+              for node in tree.body:
+                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                      segment = ast.get_source_segment(source, node) or ""
+                      if any(term in segment.lower() for term in ("parse_xmltv", "health", "xmltv", "source", "feed")):
+                          lines = segment.splitlines()
+                          print(f"--- {node.name} ({len(lines)} líneas) ---")
+                          print("\\n".join(lines[:180]))
+              if filename.endswith("refresh.py"):
+                  for number, line in enumerate(source.splitlines(), 1):
+                      if any(term in line.lower() for term in ("http", "xmltv", "source", "health", "feed")):
+                          print(f"{number}: {line[:240]}")
+          PY
+
       - name: Validate packaged JavaScript syntax
         run: |
           set -euo pipefail
