@@ -16,7 +16,7 @@ En cada ejecución:
 1. Extrae la aplicación y comprueba el ciclo de actualización de la PWA.
 2. Compila los módulos Python y ejecuta las pruebas del motor XMLTV y de las integraciones.
 3. Consulta las tres fuentes XMLTV primarias configuradas.
-4. Complementa la guía con Orange TV mediante sus segmentos EPG públicos y con el XMLTV diario de Movistar Plus publicado por [raulfdeztdo/epg](https://github.com/raulfdeztdo/epg).
+4. Complementa la guía con Orange TV mediante sus segmentos EPG públicos, con el XMLTV diario de Movistar Plus publicado por [raulfdeztdo/epg](https://github.com/raulfdeztdo/epg) y con las fichas oficiales de programación de Movistar.
 5. Consulta las fichas oficiales de los canales de Movistar para complementar las señales principales; Primera Federación conserva además su página específica de programación.
 6. Contrasta los datos con Teleonline y JoomBall España.
 7. Fusiona solo emisiones válidas que no solapen con las existentes; la programación primaria tiene prioridad.
@@ -27,7 +27,7 @@ Las integraciones complementarias son tolerantes a fallos: si una fuente no resp
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026 (run [52641926280](https://github.com/nisansi/aurea-tv/actions/runs/52641926280)):
+Ejecución correcta del 30-12-2026 (run [52642960132](https://github.com/nisansi/aurea-tv/actions/runs/52642960132)):
 
 - 50 canales en el catálogo.
 - 49 canales identificados por al menos una fuente primaria.
@@ -36,14 +36,13 @@ Ejecución correcta del 30-12-2026 (run [52641926280](https://github.com/nisansi
 - 17 emisiones en curso al generar la guía.
 - 50 logotipos disponibles.
 - Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 32 emisiones nuevas.
-- Movistar Plus: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 92 emisiones añadidas en esta ejecución. El diagnóstico individual clasifica 12 canales deportivos con datos, 15 asociados pero sin emisiones válidas y 10 sin asociación a una fuente en esta ventana.
-- Se consultan fichas oficiales de M+ LaLiga, DAZN LaLiga, Liga de Campeones y DAZN 1, además de la página de programación de Primera Federación. Se incorporan únicamente eventos con fecha, título y canal verificados; las señales secundarias que solo muestran relleno se descartan.
-- DAZN MotoGP: no hay una fuente pública actual que supere la comprobación de identidad; no se le asigna programación de DAZN 1.
-- Se retiraron 32 bloques de relleno o identificadores de canal, incluidos `LOOP` y `Próximo partido`; se validan y filtran antes de publicar.
+- Movistar Plus XMLTV y páginas oficiales: 40 identificadores reconocidos, 25 canales con programación útil, 92 emisiones nuevas y 32 bloques de relleno retirados. Las fichas oficiales aportaron programación adicional en varios canales deportivos.
+- API OTT de Movistar Plus: 27 canales asociados; 60 consultas correctas en esta ejecución. Se añadieron 0 emisiones porque las válidas ya estaban cubiertas y las señales secundarias devolvieron bloques que repetían el nombre del canal. Se conserva como respaldo para futuras jornadas.
+- El diagnóstico sigue distinguiendo canales con datos reales, canales asociados sin emisiones válidas y canales sin asociación a una fuente.
 - Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas.
 - JoomBall España: 13 canales asociados, 12 con datos; 0 emisiones nuevas.
 
-La cobertura permanece en 29 canales con emisiones reales. El diagnóstico distingue canales asociados pero sin emisiones válidas de aquellos sin asociación. Los bloques de relleno se eliminan también de la guía base. Las señales adicionales de LaLiga, HyperMotion, Champions y DAZN pueden carecer de emisiones propias en el periodo consultado o no disponer de una fuente pública fiable. No se rellenan con la programación de otros canales.
+No se copian horarios de un canal a otro. Las señales secundarias que solo devuelven títulos como el nombre del propio canal se mantienen sin programación inventada.
 
 ## Pruebas
 
