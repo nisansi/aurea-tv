@@ -59,6 +59,14 @@ def normalize_id(value: str) -> str:
     return "".join(ch for ch in normalize(value) if ch.isalnum())
 
 
+def normalize_channel_label(value: str) -> str:
+    """Normalize provider programme labels to detect channel-name placeholders."""
+    label = normalize(value).removesuffix(".es")
+    tokens = re.findall(r"[a-z0-9]+", label)
+    # Providers sometimes omit Spanish articles in the generic programme title.
+    return "".join(token for token in tokens if token not in {"de", "del", "la", "el", "los", "las"})
+
+
 # Normalized lookup for the exact provider IDs above; keep CHANNEL_MAP as source of truth.
 NORMALIZED_CHANNEL_MAP = {normalize_id(channel_id): index for channel_id, index in CHANNEL_MAP.items()}
 
@@ -215,11 +223,14 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
             continue
         title_key = normalize(title)
         display = channel_names.get(channel_id, "")
+        title_channel_key = normalize_channel_label(title)
+        display_channel_key = normalize_channel_label(display)
         if (
             title_key in FILLERS
             or title_key == normalize(display)
             or normalize_id(title) == normalize_id(display)
             or title_key == normalize(display.removesuffix(".es"))
+            or (title_channel_key and title_channel_key == display_channel_key)
         ):
             discarded["placeholder"] += 1
             continue
