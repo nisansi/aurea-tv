@@ -119,6 +119,9 @@ class OpenEpgTests(unittest.TestCase):
             self.assertEqual(len(health["channel_diagnostics"]), 50)
             self.assertTrue(health["request_ok"])
             self.assertTrue(health["coverage_ok"])
+            # Source coverage counts valid feed rows even when merge rejects overlaps.
+            self.assertEqual(health["channels_with_programmes"], 1)
+            self.assertEqual(health["parsed_programmes"], 2)
 
     def test_successful_empty_feed_is_not_misreported_as_connection_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
