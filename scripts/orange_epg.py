@@ -9,7 +9,10 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
-from scripts.epg_health import record_source_check
+try:
+    from scripts.epg_health import record_source_check
+except ModuleNotFoundError:
+    from epg_health import record_source_check
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
