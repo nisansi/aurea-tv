@@ -83,21 +83,84 @@ jobs:
       - name: Validate guide before publication
         run: |
           python - <<'PY'
-          import json, os
+          import json, os, time
           from pathlib import Path
+
           root = Path(os.environ["SITE_DIR"])
           guide = json.loads((root / "guide.json").read_text(encoding="utf-8"))
-          assert isinstance(guide.get("channels"), list) and guide["channels"], "Guide has no channels"
-          assert isinstance(guide.get("updated"), (int, float)), "Guide timestamp missing"
-          for channel in guide["channels"]:
+          channels = guide.get("channels")
+          assert isinstance(channels, list) and channels, "Guide has no channels"
+
+          updated = guide.get("updated")
+          assert isinstance(updated, (int, float)), "Guide timestamp missing"
+          updated_seconds = updated / 1000 if updated > 10_000_000_000 else updated
+          age_seconds = time.time() - updated_seconds
+          assert -300 <= age_seconds <= 6 * 60 * 60, (
+              f"Guide timestamp is not fresh: age={age_seconds / 3600:.2f} hours"
+          )
+
+          total_programmes = 0
+          upcoming_programmes = 0
+          latest_end = 0
+
+          for channel in channels:
               assert isinstance(channel.get("name"), str) and channel["name"]
-              assert isinstance(channel.get("shows"), list)
-              for show in channel["shows"]:
+              shows = channel.get("shows")
+              assert isinstance(shows, list)
+              previous = None
+              seen = set()
+
+              for show in sorted(shows, key=lambda item: item.get("start", 0)):
                   assert isinstance(show.get("title"), str) and show["title"].strip()
                   assert isinstance(show.get("start"), (int, float))
                   assert isinstance(show.get("end"), (int, float))
-                  assert show["start"] < show["end"]
-          print(f"Guide valid: {len(guide['channels'])} channels, {sum(len(c['shows']) for c in guide['channels'])} programmes")
+                  start, end = show["start"], show["end"]
+                  assert start < end, f"Invalid interval in {channel['name']}: {show['title']}"
+
+                  identity = (start, end, show["title"].strip().casefold())
+                  assert identity not in seen, (
+                      f"Duplicate programme in {channel['name']}: {show['title']}"
+                  )
+                  seen.add(identity)
+
+                  if previous is not None:
+                      assert start >= previous, (
+                          f"Overlapping programmes in {channel['name']}: {show['title']}"
+                      )
+                  previous = end
+
+                  total_programmes += 1
+                  latest_end = max(latest_end, end)
+                  if end > time.time():
+                      upcoming_programmes += 1
+
+          assert len(channels) >= 20, (
+              f"Guide coverage degraded: only {len(channels)} channels have programmes"
+          )
+          assert total_programmes >= 500, (
+              f"Guide appears incomplete: only {total_programmes} programmes"
+          )
+          assert upcoming_programmes >= 100, (
+              f"Guide has too few upcoming programmes: {upcoming_programmes}"
+          )
+          assert latest_end >= time.time() + 2 * 60 * 60, (
+              "Guide does not extend at least two hours into the future"
+          )
+
+          health = guide.get("health", [])
+          failed_sources = [
+              source.get("name", "unknown")
+              for source in health
+              if source.get("ok") is False
+          ]
+          if failed_sources:
+              print("WARNING: sources reported errors: " + ", ".join(failed_sources))
+
+          age_minutes = max(0, age_seconds) / 60
+          print(
+              f"Guide valid: {len(channels)} channels, {total_programmes} programmes, "
+              f"{upcoming_programmes} upcoming; updated {age_minutes:.0f} minutes ago"
+          )
           PY
 
       - uses: actions/configure-pages@v5
