@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.orange_epg import (CHANNEL_MAP, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
+from scripts.orange_epg import (CHANNEL_MAP, LOOKAHEAD_DAYS, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
 
 
 class OrangeEpgTests(unittest.TestCase):
