@@ -47,12 +47,12 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(stats["discarded"]["placeholder"], 1)
 
     def test_filters_no_broadcast_placeholder_titles(self):
-        xml = b'''<?xml version="1.0"?><tv>
+        xml = '''<?xml version="1.0"?><tv>
           <channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel>
           <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZN2.es"><title>Fuera de emisión</title></programme>
           <programme start="20261230140000 +0100" stop="20261230150000 +0100" channel="DAZN2.es"><title>Sin señal</title></programme>
           <programme start="20261230150000 +0100" stop="20261230160000 +0100" channel="DAZN2.es"><title>Partido de Premier League</title></programme>
-        </tv>'''
+        </tv>'''.encode("utf-8")
         rows, stats = parse_feed(xml, self.start, self.end)
         self.assertEqual(len(rows[43]), 1)
         self.assertEqual(rows[43][0]["title"], "Partido de Premier League")
