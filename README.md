@@ -28,7 +28,7 @@ En cada ejecución:
 9. En la primera ejecución programada posterior a las 20:00 de Madrid, descarga Open-EPG una vez al día, valida su estructura XMLTV y la integra solo con IDs y nombres coincidentes; filtra marcadores de no emisión y conserva los programas ya publicados ante solapes.
 10. Valida la guía antes de publicar únicamente el directorio web \\`dist/\\`.
 
-Las integraciones complementarias son tolerantes a fallos: si una fuente no responde o cambia su formato, se conserva la guía válida de las demás fuentes. No se crean programas ni horarios ficticios.
+Las integraciones complementarias son tolerantes a fallos: si una fuente no responde o cambia su formato, se conserva la guía válida de las demás fuentes. No se crean programas ni horarios ficticios. Las consultas HTTP de Orange, Movistar, Teleonline y JoomBall reintentan hasta tres veces los fallos de red transitorios y las respuestas 429/5xx con espera progresiva; los errores 4xx permanentes no se reintentan.
 
 ## Emisión en directo y caché PWA
 
