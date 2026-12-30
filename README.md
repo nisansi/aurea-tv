@@ -12,7 +12,7 @@ Repositorio de publicación de la PWA Áurea TV.
 
 El workflow **Deploy Áurea TV to GitHub Pages** se ejecuta al actualizar el ZIP, el workflow o los scripts de automatización; también está programado **cada hora, al minuto 17 UTC**, y admite ejecución manual.
 
-La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. El cron está configurado cada hora al minuto 17 UTC; todavía no aparece una ejecución con evento `schedule` en el historial consultado, así que la ejecución horaria automática sigue pendiente de confirmación.
+La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. La ejecución automática por cron ya está confirmada: el run 103 se lanzó con el evento `schedule` el 30-12-2026 a las 09:20 UTC y terminó correctamente. Esto verifica que GitHub Actions está disparando el proceso programado; no garantiza que futuras ejecuciones no sufran retrasos puntuales.
 
 En cada ejecución:
 1. Extrae la aplicación, aplica las mejoras de PWA y comprueba el ciclo de actualización.
@@ -37,23 +37,23 @@ La información «Ahora en emisión» depende de que Movistar publique ese marca
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 102](https://github.com/nisansi/aurea-tv/actions/runs/52662630736).
+Ejecución automática correcta del 30-12-2026: [run 103](https://github.com/nisansi/aurea-tv/actions/runs/52720066534). Se lanzó por `schedule` y publicó correctamente GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.071 programas y 1.977 programas futuros.
-- Movistar Plus XMLTV y fichas oficiales: 40 identificadores reconocidos, 25 canales con programación útil, 48 programas nuevos y 88 bloques de relleno retirados.
-- Fichas oficiales: los marcadores «Ahora en emisión» encontrados en esta ejecución solo llevaban al nombre del canal y a bloques de horarios genéricos; se descartaron y no se presentó ningún falso programa en directo.
-- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 88 programas nuevos. El catálogo remoto de Orange no respondió en esta ejecución; se usaron los identificadores previamente verificados y los nueve segmentos EPG sí se descargaron correctamente.
-- API OTT de Movistar: 27 canales asociados, 60 de 60 consultas correctas y 0 programas nuevos en esa ejecución; los eventos válidos ya estaban cubiertos o se solapaban con la guía existente.
-- Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
+- Guía publicada: 29 canales con programación válida, 2.123 programas y 1.973 programas futuros en el momento de la validación.
+- Evolución respecto al run 102: 52 programas más y 4 eventos deportivos más en la guía publicada.
+- Orange TV: 27 identificadores verificados, 15 canales con programación útil y 95 programas añadidos.
+- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 7 programas nuevos, 84 bloques de relleno eliminados y 0 errores en las fichas HTML.
+- Emisión detectada: 2 marcadores válidos «Ahora en emisión», mostrados en M+ LaLiga 1 y M+ Liga de Campeones 1 con el título y la hora de detección de Movistar. No se inventan horas de inicio.
+- API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; no añadió programas porque los eventos válidos ya estaban cubiertos o se solapaban con la guía existente.
+- Teleonline: 43 canales asociados, 27 con datos y 24 programas añadidos.
 - JoomBall España: 13 canales asociados, 12 con datos y 0 programas nuevos.
-- Centro deportivo: 46 eventos publicados; las 56 asociaciones evento-canal disponían de un programa de guía que cubría la hora de inicio exacta en esta ejecución. Los botones de seguimiento anuncian su estado con `aria-pressed` y una etiqueta accesible «Seguir» / «Dejar de seguir».
-- Publicación: artefacto Pages con nombre único por intento, para que un reintento no choque con artefactos del mismo run.
-- Interfaz: comprobación de escritorio y móvil (390 px) en Chromium; navegación, búsqueda, filtros, fichas, centro deportivo y cine sin errores de JavaScript ni desbordamiento horizontal.
-- PWA: caché v13 con aviso de copia potencialmente antigua; las pruebas cubren también el estado «En emisión» con un dato válido sintético. Los recordatorios siguen comprobándose aunque se pause la actualización de red en segundo plano.
-- Validación: 54 pruebas de integraciones correctas y 9 pruebas del motor XMLTV; sintaxis de todos los archivos JavaScript y de los 2 bloques inline correcta.
+- Centro deportivo: 50 eventos publicados, frente a los 46 del run 102.
+- PWA: caché v13 con aviso cuando se muestra una guía guardada potencialmente desactualizada; las actualizaciones de red se pausan en segundo plano y los recordatorios siguen comprobándose cuando el navegador ejecuta el temporizador.
+- Validación del run 103: 54 pruebas de integraciones y 9 pruebas del motor XMLTV correctas; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
-El catálogo conserva 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
+La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
 
 ## Actualizar la aplicación
 
