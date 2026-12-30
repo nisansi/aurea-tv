@@ -10,9 +10,9 @@ import argparse
 import concurrent.futures
 import json
 try:
-    from scripts.epg_health import record_source_check
+    from scripts.epg_health import record_source_check, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check
+    from epg_health import record_source_check, urlopen_with_retry
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -76,7 +76,7 @@ def request_json(url: str, timeout: int = 35) -> Any:
     request = urllib.request.Request(
         url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with urlopen_with_retry(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8-sig"))
 
 
