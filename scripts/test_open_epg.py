@@ -6,14 +6,18 @@ from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
-from scripts.open_epg import CHANNEL_MAP, augment, build_channel_diagnostics, parse_feed, parse_xmltv_time
+from scripts.open_epg import CHANNEL_MAP, LOOKAHEAD_DAYS, augment, build_channel_diagnostics, parse_feed, parse_xmltv_time
 
 
 class OpenEpgTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
         self.start = int(self.now.timestamp() * 1000)
-        self.end = int((self.now.timestamp() + 3 * 86400) * 1000)
+        self.end = int((self.now.timestamp() + LOOKAHEAD_DAYS * 86400) * 1000)
+
+    def test_daily_feed_is_filtered_for_a_seven_day_window(self):
+        self.assertEqual(LOOKAHEAD_DAYS, 7)
+        self.assertEqual(self.end - self.start, 7 * 86400 * 1000)
 
     def test_explicit_mappings_cover_named_spanish_sports_feeds(self):
         self.assertEqual(CHANNEL_MAP["DAZN1.es"], 42)

@@ -21,6 +21,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+LOOKAHEAD_DAYS = 7
+
 # IDs are listed in Open-EPG's public Spain channel index:
 # https://www.open-epg.com/merged/spain.xml.txt
 # Values are stable positions in channels.json; six secondary basketball signals are appended at indices 50–55.
@@ -315,7 +317,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
 
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
-    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
     incoming, parsed = parse_feed(load_xml(xml_path), window_start, window_end)
     channel_diagnostics = build_channel_diagnostics(
         catalog, parsed["mapped_ids"], incoming,
@@ -359,6 +361,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     health.append({
         "name": "Open-EPG Spain",
         "ok": True,
+        "window_days": LOOKAHEAD_DAYS,
         "request_ok": True,
         "coverage_ok": parsed["programme_rows"] > 0,
         "channels_with_programmes": parsed["channels_with_programmes"],
@@ -379,6 +382,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "channels_with_data_after_merge": channels_with_data,
         "new_channels": new_channels,
         "added_programmes": added,
+        "window_days": LOOKAHEAD_DAYS,
     }
 
 

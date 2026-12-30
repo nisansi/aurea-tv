@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 API_PROGRAM = "https://epg.orangetv.orange.es/epg/Smartphone_Android/1_PRO"
+LOOKAHEAD_DAYS = 7
 API_CHANNELS = (
     "https://pc.orangetv.orange.es/pc/api/rtv/v1/GetChannelList"
     "?bouquet_id=1&model_external_id=PC&filter_unsupported_channels=false&client=json"
@@ -297,10 +298,10 @@ def augment(package_dir: Path) -> dict:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
     today = now.date()
-    dates = [today + timedelta(days=i) for i in range(3)]
+    dates = [today + timedelta(days=i) for i in range(LOOKAHEAD_DAYS)]
     now_ms = int(now.timestamp() * 1000)
     window_start = now_ms - 6 * 60 * 60 * 1000
-    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
 
     try:
         remote_catalog = get_channel_catalog()
@@ -365,6 +366,7 @@ def augment(package_dir: Path) -> dict:
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
+        "window_days": LOOKAHEAD_DAYS,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
@@ -378,6 +380,7 @@ def augment(package_dir: Path) -> dict:
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
+        "window_days": LOOKAHEAD_DAYS,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,

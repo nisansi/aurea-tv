@@ -29,9 +29,11 @@ MOVISTAR_PAGE = "https://www.movistarplus.es/programacion-tv/{slug}/{day}"
 MADRID = ZoneInfo("Europe/Madrid")
 LIVE_MAX_AGE_MS = 90 * 60 * 1000
 LIVE_OVERTIME_GRACE_MS = 30 * 60 * 1000
+LOOKAHEAD_DAYS = 7
+HTML_LOOKAHEAD_DAYS = 3
 
 # Exact site_id values from the upstream Movistar Plus channel catalogue,
-# mapped to positions in Áurea's 50-channel channels.json.
+# mapped to positions in Áurea's 56-channel channels.json.
 CHANNEL_MAP = {
     "mliga": 13, "mlig1": 14, "mlig2": 15, "mlig3": 16,
     "mligs": 19, "mligs2": 20, "mligs3": 21,
@@ -509,7 +511,7 @@ def collect_html_channels(window_start: int, window_end: int) -> tuple[dict[int,
     jobs = [
         (slug, index, today + timedelta(days=offset))
         for slug, index in HTML_CHANNEL_MAP.items()
-        for offset in range(3)
+        for offset in range(HTML_LOOKAHEAD_DAYS)
     ]
 
     def fetch_one(job):
@@ -649,7 +651,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
     now = datetime.now(timezone.utc)
     now_ms = int(now.timestamp() * 1000)
     window_start = now_ms - 6 * 60 * 60 * 1000
-    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
 
     source_channels = {
         node.get("id"): " ".join((node.findtext("display-name") or "").split())
@@ -739,6 +741,8 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
     health.append({
         "name": "Movistar Plus EPG",
         "ok": True,
+        "window_days": LOOKAHEAD_DAYS,
+        "html_window_days": HTML_LOOKAHEAD_DAYS,
         "catalog_channels": mapped_found,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
@@ -760,6 +764,8 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "html_errors": html_errors,
         "currently_airing_channels": len(live_now),
         "html_channels_with_programmes": sum(1 for index in set(HTML_CHANNEL_MAP.values()) | {value[0] for value in LANDING_CHANNEL_MAP.values()} if index in programmes and programmes[index]),
+        "window_days": LOOKAHEAD_DAYS,
+        "html_window_days": HTML_LOOKAHEAD_DAYS,
         "channel_diagnostics": channel_diagnostics,
     }
 

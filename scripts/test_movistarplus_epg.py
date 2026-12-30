@@ -7,11 +7,15 @@ from datetime import date, datetime, timedelta, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, HTML_CHANNEL_NAMES, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time, augment,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, HTML_CHANNEL_NAMES, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, LOOKAHEAD_DAYS, HTML_LOOKAHEAD_DAYS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time, augment,
 )
 
 
 class MovistarPlusEpgTests(unittest.TestCase):
+    def test_xmltv_and_html_lookahead_windows_are_seven_and_three_days(self):
+        self.assertEqual(LOOKAHEAD_DAYS, 7)
+        self.assertEqual(HTML_LOOKAHEAD_DAYS, 3)
+
     def test_sports_channel_ids_match_aurea_catalog(self):
         self.assertEqual(CHANNEL_MAP["mliga"], 13)
         self.assertEqual(CHANNEL_MAP["mligs"], 19)

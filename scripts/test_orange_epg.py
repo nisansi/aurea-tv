@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.orange_epg import (CHANNEL_MAP, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
+from scripts.orange_epg import (CHANNEL_MAP, LOOKAHEAD_DAYS, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
 
 
 class OrangeEpgTests(unittest.TestCase):
@@ -47,15 +47,18 @@ class OrangeEpgTests(unittest.TestCase):
                 for source_id in CHANNEL_MAP
             ]
             with patch("scripts.orange_epg.get_channel_catalog", return_value=remote_catalog), \
-                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 8, 1)):
+                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 20, 1)):
                 stats = augment(root)
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
             health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
-            self.assertEqual(stats["segments_total"], 9)
+            self.assertEqual(LOOKAHEAD_DAYS, 7)
+            self.assertEqual(stats["segments_total"], 21)
+            self.assertEqual(stats["window_days"], 7)
             self.assertEqual(stats["segments_failed"], 1)
-            self.assertEqual(health["segments_ok"], 8)
+            self.assertEqual(health["segments_ok"], 20)
             self.assertEqual(health["segments_failed"], 1)
-            self.assertEqual(health["segments_total"], 9)
+            self.assertEqual(health["segments_total"], 21)
+            self.assertEqual(health["window_days"], 7)
 
     def test_unmapped_sports_channels_are_reported_but_never_auto_mapped(self):
         provider_catalog = [
