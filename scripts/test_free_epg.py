@@ -86,6 +86,39 @@ class FreeEpgTests(unittest.TestCase):
         }])
         self.assertEqual(stats["discarded"]["unmapped_channel"], 1)
 
+    def test_imports_only_four_verified_legacy_sports_channel_aliases(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[19] = {"name": "M+ LaLiga HyperMotion 1", "aliases": []}
+        catalog[20] = {"name": "M+ LaLiga HyperMotion 2", "aliases": []}
+        catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+        catalog[15] = {"name": "M+ LaLiga 3", "aliases": []}
+        channels = [
+            ("smartbank1", "ES - LaLiga SmartbankTV", 19, "LALIGA HYPERMOTION (T26/27): CE Sabadell - UD Las Palmas"),
+            ("smartbank2", "ES - LaLiga SmartbankTV 2", 20, "LALIGA HYPERMOTION (T26/27): Granada CF - UD Almería"),
+            ("laliga2", "ES - M+ LaLigaTV 2", 14, "LALIGA EA SPORTS (T26/27): Villarreal CF - Sevilla FC"),
+            ("laliga3", "ES - M+ LaLigaTV 3", 15, "LALIGA EA SPORTS (T26/27): Real Madrid - Getafe CF"),
+        ]
+        rows = ['<?xml version="1.0"?><tv>']
+        for channel_id, display, _index, _title in channels:
+            rows.append(f'<channel id="{channel_id}"><display-name>{display}</display-name></channel>')
+        for channel_id, _display, _index, title in channels:
+            start = datetime.fromtimestamp(self.start / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+            end = datetime.fromtimestamp(self.end / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+            rows.append(f'<programme channel="{channel_id}" start="{start}" stop="{end}"><title>{title}</title></programme>')
+        rows.append('</tv>')
+        incoming, diagnostics, stats = parse_feed(
+            "".join(rows).encode(), catalog, self.now_ms - 1, self.end + 1, now_ms=self.now_ms
+        )
+        self.assertEqual(set(incoming), {14, 15, 19, 20})
+        self.assertEqual(stats["source_channels_mapped"], 4)
+        self.assertEqual(stats["channels_with_programmes"], 4)
+        self.assertEqual(stats["verified_aliases_enabled"], 4)
+        self.assertEqual([incoming[index][0]["title"] for index in (19, 20, 14, 15)], [
+            item[3] for item in channels
+        ])
+        self.assertEqual(diagnostics[19]["source_ids"], ["smartbank1"])
+        self.assertEqual(diagnostics[20]["source_ids"], ["smartbank2"])
+
     def test_excludes_dazn_motogp_feed_rows_with_unrelated_general_schedule(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
         catalog[47] = {"name": "DAZN MotoGP", "aliases": []}

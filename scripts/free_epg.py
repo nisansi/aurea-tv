@@ -39,6 +39,14 @@ MAX_PROGRAMME_DURATION_MS = 24 * 60 * 60 * 1000
 EXCLUDED_CHANNEL_IDS = {
     "daznmotogp.es": "El feed entrega programación general no relacionada con MotoGP",
 }
+# Legacy XMLTV display names verified against actual 2026/27 match listings.
+# These aliases are deliberately explicit; similar channel names are not inferred.
+VERIFIED_NAME_ALIASES = {
+    "M+ LaLiga HyperMotion 1": ("LaLiga SmartbankTV",),
+    "M+ LaLiga HyperMotion 2": ("LaLiga SmartbankTV 2",),
+    "M+ LaLiga 2": ("M+ LaLigaTV 2",),
+    "M+ LaLiga 3": ("M+ LaLigaTV 3",),
+}
 PLACEHOLDERS = {
     "fueradeemision", "sinsenal", "sinprogramacion", "programacionnodisponible",
     "informaciondelcanal", "publicidad", "continuidad", "nop disponible",
@@ -68,6 +76,7 @@ def build_catalog_lookup(catalog: list[dict[str, Any]]) -> dict[str, set[int]]:
         candidates = [channel.get("name", "")]
         if isinstance(aliases, list):
             candidates.extend(alias for alias in aliases if isinstance(alias, str))
+        candidates.extend(VERIFIED_NAME_ALIASES.get(str(channel.get("name", "")), ()))
         for candidate in candidates:
             key = normalize_name(candidate)
             if key:
@@ -234,6 +243,7 @@ def parse_feed(
 
     stats = {
         "source_channels_mapped": len(mapped_ids),
+        "verified_aliases_enabled": sum(len(values) for values in VERIFIED_NAME_ALIASES.values()),
         "channels_with_programmes": sum(1 for events in incoming.values() if any(e["end"] > now_ms for e in events)),
         "parsed_programmes": parsed,
         "identity_mismatches": identity_mismatches,
@@ -312,6 +322,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "coverage_ok": bool(stats["channels_with_programmes"]),
         "channels_with_programmes": stats["channels_with_programmes"],
         "source_channels_mapped": stats["source_channels_mapped"],
+        "verified_aliases_enabled": stats["verified_aliases_enabled"],
         "parsed_programmes": stats["parsed_programmes"],
         "added_programmes": added_programmes,
         "identity_mismatches": stats["identity_mismatches"],
