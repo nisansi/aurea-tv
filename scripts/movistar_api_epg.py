@@ -207,6 +207,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
 
     programmes: dict[int, list[dict]] = {}
     raw_counts: dict[int, int] = {}
+    raw_title_samples: dict[int, list[str]] = {}
     valid_counts: dict[int, int] = {}
     added_counts: dict[int, int] = {}
     errors = {}
@@ -224,6 +225,11 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                 _, _, _, raw_events = future.result()
                 successful += 1
                 raw_counts[index] = raw_counts.get(index, 0) + len(raw_events)
+                samples = raw_title_samples.setdefault(index, [])
+                for raw in raw_events:
+                    raw_title = " ".join(str(raw.get("Titulo") or raw.get("title") or "").split())
+                    if raw_title and len(samples) < 3 and raw_title not in samples:
+                        samples.append(raw_title[:140])
                 for raw in raw_events:
                     event = parse_event(raw, name, window_start, window_end)
                     if event:
@@ -275,6 +281,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                 "channel": catalog[index]["name"],
                 "source_id": channel_id,
                 "raw_events": raw_counts.get(index, 0),
+                "sample_titles": raw_title_samples.get(index, []),
                 "valid_events": valid_counts.get(index, 0),
                 "added_events": added_counts.get(index, 0),
                 "status": ("has_valid_events" if valid_counts.get(index, 0) else "no_valid_events"),
