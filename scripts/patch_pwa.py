@@ -21,7 +21,9 @@ OLD_LOAD = "$('load').onclick=()=>$('file').click();"
 SAFE_LOAD = """function renderEpgCoverage(stale=false){
  const status=document.getElementById('epg-status');
  if(!status)return;
- const channels=Array.isArray(data.channels)?data.channels:[];
+ const guideChannels=Array.isArray(data.channels)?data.channels:[];
+ const guideByName=new Map(guideChannels.map(channel=>[channel.name,channel]));
+ const channels=(Array.isArray(catalog)?catalog:[]).map(item=>({...item,...(guideByName.get(item.name)||{shows:[]})}));
  const ready=channels.filter(channel=>Array.isArray(channel.shows)&&channel.shows.length);
  const missing=channels.filter(channel=>!Array.isArray(channel.shows)||!channel.shows.length);
  const programmeCount=ready.reduce((total,channel)=>total+channel.shows.length,0);
