@@ -163,14 +163,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .cache/free-epg
-          curl --fail --location --silent --show-error --retry 1 --max-time 120 https://www.free-epg.de/api/epg/es.xml.gz --output .cache/free-epg/es.xml.gz
-          gzip -t .cache/free-epg/es.xml.gz
+          curl --fail --location --silent --show-error --retry 1 --max-time 120 --compressed https://www.free-epg.de/api/epg/es.xml.gz --output .cache/free-epg/es.xml.gz
           python - <<'PY'
           import gzip
+          from pathlib import Path
           import xml.etree.ElementTree as ET
-          path = ".cache/free-epg/es.xml.gz"
-          with gzip.open(path, "rb") as stream:
-              root = ET.parse(stream).getroot()
+          raw = Path(".cache/free-epg/es.xml.gz").read_bytes()
+          if len(raw) > 30 * 1024 * 1024:
+              raise SystemExit("FreeEPG ha superado el límite de descarga comprimida")
+          payload = gzip.decompress(raw) if raw[:2] == b"\\x1f\\x8b" else raw
+          if len(payload) > 100 * 1024 * 1024:
+              raise SystemExit("FreeEPG ha superado el límite XML descomprimido")
+          root = ET.fromstring(payload)
           if root.tag.rsplit("}", 1)[-1] != "tv":
               raise SystemExit("FreeEPG no ha devuelto XMLTV")
           channels = sum(1 for node in root if node.tag.rsplit("}", 1)[-1] == "channel")
