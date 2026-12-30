@@ -7,6 +7,7 @@ from pathlib import Path
 
 OLD_TICK = "function tick(){reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
 SAFE_TICK = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
+LEGACY_SAFE_TICK = "function tick(){if(document.visibilityState!=='visible')return;reminders();let t=Date.now();if(t-last>=2*hr)refresh();else if(stamp!==hm(t)+day(t))preserve6()}"
 
 OLD_DECL = "let msg=demo?'Demo · ':'Actualizado ',manual=!!localFile;"
 SAFE_DECL = "let msg=demo?'Demo · ':'Actualizado ',manual=!!localFile,stale=false;"
@@ -45,6 +46,8 @@ SAFE_SW_FALLBACK = """catch{
 def _replace_once_or_safe(content: str, old: str, safe: str, label: str) -> str:
     if content.count(safe) == 1:
         return content
+    if label == "la función tick" and content.count(LEGACY_SAFE_TICK) == 1:
+        return content.replace(LEGACY_SAFE_TICK, safe, 1)
     count = content.count(old)
     if count != 1:
         raise ValueError(f"No se reconoce {label}; patrón antiguo encontrado: {count}")
