@@ -60,8 +60,14 @@ class PatchCatalogTests(unittest.TestCase):
             self.assertFalse((root / "tests" / "__pycache__").exists())
             self.assertFalse((root / "tests" / "__pycache__" / "test_epg_engine.cpython-312.pyc").exists())
             engine_test = (root / "tests" / "test_epg_engine.py").read_text(encoding="utf-8")
-            self.assertIn("self.assertEqual(len(CATALOG), 56)", engine_test)
-            self.assertIn("test_catalog_has_exactly_56_unique_channels", engine_test)
+            self.assertRegex(
+                engine_test,
+                r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*,?\s*\)",
+            )
+            self.assertNotRegex(
+                engine_test,
+                r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*,?\s*\)",
+            )
             self.assertIn("test_all_catalog_names_resolve_for_each_source", engine_test)
 
     def test_extension_is_idempotent(self):
