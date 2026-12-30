@@ -5,6 +5,7 @@ from scripts.patch_pwa import (
     OLD_SUCCESS, SAFE_SUCCESS, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_GRID, SAFE_GRID,
     OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
+    OLD_TEAM, SAFE_TEAM,
     patch_content, patch_index_content, patch_elite_content, patch_sw_content,
 )
 
@@ -42,6 +43,17 @@ class PwaPatchTests(unittest.TestCase):
     def test_patches_compact_channel_cards(self):
         self.assertEqual(patch_elite_content(OLD_GRID), SAFE_GRID)
         self.assertEqual(patch_elite_content(SAFE_GRID), SAFE_GRID)
+
+    def test_patches_team_follow_state_for_screen_readers(self):
+        from scripts.patch_pwa import patch_plus_content
+        result = patch_plus_content(OLD_TEAM)
+        self.assertEqual(result, SAFE_TEAM)
+        self.assertIn('aria-pressed="+on+', result)
+        self.assertIn('Dejar de seguir ', result)
+
+    def test_team_follow_accessibility_patch_is_idempotent(self):
+        from scripts.patch_pwa import patch_plus_content
+        self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
