@@ -40,18 +40,24 @@ class PwaPatchTests(unittest.TestCase):
 
     def test_index_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
-                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
+                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES]
         source = ";".join(safe)
         self.assertEqual(patch_index_content(source), source)
 
     def test_footer_lists_all_integrated_epg_sources(self):
-        result = patch_index_content(OLD_SOURCES)
-        self.assertEqual(result, SAFE_SOURCES)
+        safe_prefix = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+                       SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
+        source = ";".join(safe_prefix + [OLD_SOURCES])
+        expected = ";".join(safe_prefix + [SAFE_SOURCES])
+        result = patch_index_content(source)
+        self.assertEqual(result, expected)
         for provider in ("Orange TV", "Movistar Plus", "Teleonline", "JoomBall", "Open-EPG España"):
             self.assertIn(provider, result)
 
     def test_footer_source_patch_is_idempotent(self):
-        self.assertEqual(patch_index_content(SAFE_SOURCES), SAFE_SOURCES)
+        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES]
+        self.assertEqual(patch_index_content(";".join(safe)), ";".join(safe))
 
     def test_patches_compact_channel_cards(self):
         self.assertEqual(patch_elite_content(OLD_GRID), SAFE_GRID)
