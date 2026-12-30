@@ -166,16 +166,23 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .cache/free-epg
-          curl --fail --location --silent --show-error --retry 1 --max-time 120 --compressed https://www.free-epg.de/api/epg/es.xml.gz --output .cache/free-epg/es.xml.gz
+          curl --fail --location --silent --show-error --retry 1 --max-time 120 --max-filesize 31457280 --compressed https://www.free-epg.de/api/epg/es.xml.gz --output .cache/free-epg/es.xml.gz
           python - <<'PY'
           import gzip
+          import io
           from pathlib import Path
           import xml.etree.ElementTree as ET
+          MAX_COMPRESSED_BYTES = 30 * 1024 * 1024
+          MAX_XML_BYTES = 100 * 1024 * 1024
           raw = Path(".cache/free-epg/es.xml.gz").read_bytes()
-          if len(raw) > 30 * 1024 * 1024:
+          if len(raw) > MAX_COMPRESSED_BYTES:
               raise SystemExit("FreeEPG ha superado el límite de descarga comprimida")
-          payload = gzip.decompress(raw) if raw[:2] == bytes((31, 139)) else raw
-          if len(payload) > 100 * 1024 * 1024:
+          if raw[:2] == bytes((31, 139)):
+              with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                  payload = stream.read(MAX_XML_BYTES + 1)
+          else:
+              payload = raw
+          if len(payload) > MAX_XML_BYTES:
               raise SystemExit("FreeEPG ha superado el límite XML descomprimido")
           root = ET.fromstring(payload)
           if root.tag.rsplit("}", 1)[-1] != "tv":
@@ -248,14 +255,27 @@ jobs:
             exit 0
           fi
           mkdir -p .cache/open-epg
-          curl --fail --location --silent --show-error --retry 1 --max-time 120 https://www.open-epg.com/files/spain.xml.gz --output .cache/open-epg/spain.xml.gz
+          curl --fail --location --silent --show-error --retry 1 --max-time 120 --max-filesize 31457280 https://www.open-epg.com/files/spain.xml.gz --output .cache/open-epg/spain.xml.gz
           gzip -t .cache/open-epg/spain.xml.gz
           python - <<'PY'
           import gzip
+          import io
+          from pathlib import Path
           import xml.etree.ElementTree as ET
-          path = ".cache/open-epg/spain.xml.gz"
-          with gzip.open(path, "rb") as stream:
-              root = ET.parse(stream).getroot()
+          MAX_COMPRESSED_BYTES = 30 * 1024 * 1024
+          MAX_XML_BYTES = 100 * 1024 * 1024
+          path = Path(".cache/open-epg/spain.xml.gz")
+          raw = path.read_bytes()
+          if len(raw) > MAX_COMPRESSED_BYTES:
+              raise SystemExit("Open-EPG supera el límite de descarga comprimida")
+          if raw[:2] == bytes((31, 139)):
+              with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                  payload = stream.read(MAX_XML_BYTES + 1)
+          else:
+              payload = raw
+          if len(payload) > MAX_XML_BYTES:
+              raise SystemExit("Open-EPG supera el límite XML descomprimido")
+          root = ET.fromstring(payload)
           if root.tag.rsplit("}", 1)[-1] != "tv":
               raise SystemExit("Open-EPG no ha devuelto XMLTV (raíz inesperada)")
           channels = sum(1 for node in root if node.tag.rsplit("}", 1)[-1] == "channel")
