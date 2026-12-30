@@ -174,7 +174,7 @@ jobs:
           raw = Path(".cache/free-epg/es.xml.gz").read_bytes()
           if len(raw) > 30 * 1024 * 1024:
               raise SystemExit("FreeEPG ha superado el límite de descarga comprimida")
-          payload = gzip.decompress(raw) if raw[:2] == b"\\x1f\\x8b" else raw
+          payload = gzip.decompress(raw) if raw[:2] == bytes((31, 139)) else raw
           if len(payload) > 100 * 1024 * 1024:
               raise SystemExit("FreeEPG ha superado el límite XML descomprimido")
           root = ET.fromstring(payload)
