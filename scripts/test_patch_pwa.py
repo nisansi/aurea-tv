@@ -53,6 +53,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(result, expected)
         for provider in ("Orange TV", "Movistar Plus", "Teleonline", "JoomBall", "Open-EPG España"):
             self.assertIn(provider, result)
+        self.assertIn('href="https://www.open-epg.com/files/spain.xml.gz"', result)
 
     def test_footer_source_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
