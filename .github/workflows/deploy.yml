@@ -140,6 +140,7 @@ jobs:
       - name: Restore Open-EPG Spain daily guide
         if: github.event_name == 'schedule'
         id: open_epg_cache
+        continue-on-error: true
         uses: actions/cache/restore@v4
         with:
           path: .cache/open-epg/spain.xml.gz
