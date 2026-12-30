@@ -148,6 +148,7 @@ jobs:
       - name: Download Open-EPG Spain once daily after 20:00 Madrid
         if: github.event_name == 'schedule' && steps.open_epg_cache.outputs.cache-hit != 'true'
         id: download_open_epg
+        continue-on-error: true
         run: |
           set -euo pipefail
           hour="$(TZ=Europe/Madrid date +%H)"
@@ -158,11 +159,26 @@ jobs:
           mkdir -p .cache/open-epg
           curl --fail --location --silent --show-error --retry 1 --max-time 120 https://www.open-epg.com/files/spain.xml.gz --output .cache/open-epg/spain.xml.gz
           gzip -t .cache/open-epg/spain.xml.gz
+          python - <<'PY'
+          import gzip
+          import xml.etree.ElementTree as ET
+          path = ".cache/open-epg/spain.xml.gz"
+          with gzip.open(path, "rb") as stream:
+              root = ET.parse(stream).getroot()
+          if root.tag.rsplit("}", 1)[-1] != "tv":
+              raise SystemExit("Open-EPG no ha devuelto XMLTV (raíz inesperada)")
+          channels = sum(1 for node in root if node.tag.rsplit("}", 1)[-1] == "channel")
+          programmes = sum(1 for node in root if node.tag.rsplit("}", 1)[-1] == "programme")
+          print(f"Open-EPG XMLTV comprobado: {channels} canales, {programmes} programas")
+          if channels < 100 or programmes < 1000:
+              raise SystemExit("Open-EPG ha devuelto una guía incompleta; no se guardará en caché")
+          PY
           echo "downloaded=true" >> "$GITHUB_OUTPUT"
 
       - name: Cache the validated Open-EPG Spain guide for this Madrid day
         if: github.event_name == 'schedule' && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded == 'true'
         uses: actions/cache/save@v4
+        continue-on-error: true
         with:
           path: .cache/open-epg/spain.xml.gz
           key: ${{ steps.open_epg_day.outputs.key }}
