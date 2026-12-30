@@ -32,7 +32,16 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
  if(details&&list){
   const summary=details.querySelector('summary');
   if(summary)summary.textContent=missing.length?'Ver '+missing.length+' canales sin programación':'Todos los canales tienen programación';
-  list.textContent=missing.length?missing.map(channel=>channel.name).join(' · '):'No hay canales pendientes.';
+  const diagnostics=(Array.isArray(data.health)?data.health:[]).find(source=>source.name==='Movistar Plus EPG')?.channel_diagnostics||[];
+  const byName=new Map(diagnostics.map(item=>[item.channel,item]));
+  list.textContent=missing.length?missing.map(channel=>{
+   const diagnosis=byName.get(channel.name);
+   let reason='sin diagnóstico disponible';
+   if(diagnosis?.status==='no_source_mapping')reason='sin identificador de fuente';
+   else if(diagnosis?.status==='mapped_but_empty')reason=diagnosis.xmltv_entries?'fuente localizada, solo relleno o títulos no válidos':'fuente localizada, sin programación';
+   else if(diagnosis?.status==='has_data')reason='la fuente tiene datos, pero no se integraron';
+   return channel.name+' — '+reason;
+  }).join('\\n'):'No hay canales pendientes.';
  }
 }
 $('load').onclick=()=>$('file').click();"""
@@ -56,7 +65,7 @@ OLD_TEAM = """let team=n=>'<div class="side" style="--club:'+color6(n)+'"><butto
 SAFE_TEAM = """let team=n=>{let key='t:'+n,on=has(key);return '<div class="side" style="--club:'+color6(n)+'"><button data-star="'+attr(key)+'" aria-label="'+(on?'Dejar de seguir ':'Seguir ')+attr(n)+'" aria-pressed="'+on+'">'+crest(n)+'<span>'+esc(n)+'</span><small>'+(on?'★ Siguiendo':'☆ Seguir')+'</small></button></div>'};"""
 
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v15'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v16'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
