@@ -50,6 +50,31 @@ Se ha añadido un lector de respaldo para 26 identificadores explícitos de los 
 
 La integración descarga el XML comprimido solo en la ejecución programada posterior a las 20:00 de Madrid y reutiliza la copia mediante una caché diaria. Solo acepta IDs concretos cuando el `display-name` normalizado coincide con el propio ID; rechaza las asociaciones que cambien o sean ambiguas. Descarta los títulos que repiten el nombre del canal, bloques como «Fuera de emisión» o «Sin señal», intervalos inválidos y programas que solapan con la guía existente. No asigna el ID `MotoGP.es` a «DAZN MotoGP» porque esa identidad no está verificada. La descarga real todavía está pendiente de la primera ejecución programada en esa franja; la fuente no se cuenta como aportación hasta que importe programas válidos.
 
+## Auditoría de cobertura pendiente
+
+En la guía publicada del run 244 hay 21 canales deportivos sin emisiones vigentes o futuras. Se ha contrastado la cobertura individual de las nueve fuentes ya integradas y el índice público de Open-EPG España:
+
+- **9 de los 21** tienen un identificador en el índice de Open-EPG, pero la última guía importada todavía no ha aportado programas válidos para ellos: M+ LaLiga 4, M+ LaLiga HyperMotion 3 y M+ Liga de Campeones 2, 3, 4, 5, 8, 9 y 10.
+- **12 de los 21** no tienen un identificador específico compatible en ese índice: M+ LaLiga 5/6, HyperMotion 4/5, DAZN LaLiga 3/4/5, M+ Liga de Campeones 6/7, Primera Federación 2/3 y DAZN MotoGP.
+- El índice incluye `MotoGP.es`, pero no acredita que sea la señal «DAZN MotoGP». No se mezclan ambas identidades. El ID `DAZNMotoGP.es` de FreeEPG sigue excluido porque entregó programación general ajena a MotoGP.
+- El proyecto independiente [epg-dazn](https://github.com/exdelins/epg-dazn) confirma que no dispone de parrilla para DAZN F1, DAZN 1 de España ni LALIGA TV HYPERMOTION. No se incorpora como fuente porque no resuelve los huecos detectados.
+
+El índice público de Open-EPG se puede revisar en https://www.open-epg.com/merged/spain.xml.txt; ofrece IDs para algunas señales secundarias, pero la presencia de un canal en el índice no garantiza que tenga programas en la guía diaria. Open-EPG recomienda descargar una vez al día alrededor de las 20:00 CET y limita cada fichero a 20 descargas diarias. Por eso la descarga de producción se mantiene después de esa hora. **La primera importación real todavía no está verificada**; no se ha adelantado ni simulado esa descarga.
+
+No se han creado horarios ficticios ni asignaciones por parecido de nombre. Los 21 canales permanecen visibles en el diagnóstico individual para distinguir entre «sin correspondencia» y «mapeado sin emisiones válidas». La cifra de cobertura no aumenta por el mero hecho de encontrar un ID en un índice.
+
+## Validación de interfaz móvil y PWA
+
+Se ha ejecutado una comprobación de navegador Chromium sobre el artefacto publicado del run 244, con la guía real del despliegue y servicios externos aislados:
+
+- Perfiles: móvil 390×844 y 360×740, móvil apaisado 844×390, tablet 768×1024 y escritorio 1440×900.
+- Las cinco secciones principales se abren y cambian correctamente; no se observaron errores JavaScript ni desbordamiento horizontal del documento.
+- La navegación táctil alcanza 54 px de alto en móvil vertical y tablet, y 50 px en el perfil apaisado.
+- Los desplegables de cobertura y salud conservan desplazamiento interno; el panel de canales sin programación mantiene su límite de altura y puede recorrerse sin ensanchar la página.
+- Se comprobó el Service Worker v22: instalación de recursos, retirada de cachés anteriores y respuesta de respaldo offline de `guide.json` marcada con `X-Aurea-Stale: 1`.
+
+Esta comprobación emula tamaños de pantalla en Chromium; no sustituye pruebas físicas en un iPhone o Android real.
+
 ## Última comprobación
 
 Ejecución correcta del 30-12-2026: [run 244](https://github.com/nisansi/aurea-tv/actions/runs/52787742041). Publicación completada en GitHub Pages.
