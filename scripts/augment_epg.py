@@ -57,15 +57,20 @@ def fetch_feed(url: str, timeout: int = 120) -> bytes:
 
 
 def build_channel_diagnostics(catalog: list[dict], matches: dict[str, int],
-                              rows: dict[str, dict]) -> list[dict]:
+                              rows: dict[str, dict], now_ms: int | None = None) -> list[dict]:
     """Normalize provider XMLTV matches into one entry per catalogue channel."""
+    now_ms = int(datetime.now().timestamp() * 1000) if now_ms is None else now_ms
     ids_by_index: dict[int, list[str]] = {}
     valid_by_index: dict[int, int] = {}
     for channel_code, index in matches.items():
         if not isinstance(index, int) or not 0 <= index < len(catalog):
             continue
         ids_by_index.setdefault(index, []).append(str(channel_code))
-        valid_by_index[index] = valid_by_index.get(index, 0) + len(rows.get(channel_code, {}))
+        future_events = sum(
+            1 for programme in rows.get(channel_code, {}).values()
+            if isinstance(programme.get("end"), (int, float)) and programme["end"] > now_ms
+        )
+        valid_by_index[index] = valid_by_index.get(index, 0) + future_events
     diagnostics = []
     for index, channel in enumerate(catalog):
         ids = sorted(ids_by_index.get(index, []))
@@ -107,7 +112,7 @@ def augment(package_dir: Path) -> dict:
         try:
             xml = fetch_feed(url)
             matches, rows, _ = parse_xmltv(io.BytesIO(xml), 3, catalog, start_ms, end_ms)
-            channel_diagnostics = build_channel_diagnostics(catalog, matches, rows)
+            channel_diagnostics = build_channel_diagnostics(catalog, matches, rows, now_ms=now_ms)
             by_index: dict[int, list[dict]] = {}
             for channel_code, programmes in rows.items():
                 index = matches.get(channel_code)
