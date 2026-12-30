@@ -223,7 +223,7 @@ jobs:
           PY
 
       - name: Prepare Open-EPG cache day (Madrid)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         id: open_epg_day
         run: |
           echo "key=open-epg-spain-$(TZ=Europe/Madrid date +%F)" >> "$GITHUB_OUTPUT"
@@ -235,7 +235,7 @@ jobs:
           fi
 
       - name: Restore Open-EPG Spain daily guide
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         id: open_epg_cache
         continue-on-error: true
         uses: actions/cache/restore@v4
@@ -244,7 +244,7 @@ jobs:
           key: ${{ steps.open_epg_day.outputs.key }}
 
       - name: Download Open-EPG Spain once daily after 20:00 Madrid
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.open_epg_day.outputs.eligible == 'true' && steps.open_epg_cache.outputs.cache-hit != 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible == 'true' && steps.open_epg_cache.outputs.cache-hit != 'true'
         id: download_open_epg
         continue-on-error: true
         run: |
@@ -287,7 +287,7 @@ jobs:
           echo "downloaded=true" >> "$GITHUB_OUTPUT"
 
       - name: Cache the validated Open-EPG Spain guide for this Madrid day
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded == 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded == 'true'
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
@@ -295,12 +295,12 @@ jobs:
           key: ${{ steps.open_epg_day.outputs.key }}
 
       - name: Supplement guide from Open-EPG Spain (daily cached)
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true')
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true')
         continue-on-error: true
         run: python scripts/open_epg.py --package package --xml .cache/open-epg/spain.xml.gz
 
       - name: Record Open-EPG attempt when no daily feed was imported
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.open_epg_day.outputs.eligible == 'true' && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded != 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible == 'true' && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded != 'true'
         continue-on-error: true
         run: |
           python - <<'PY'
