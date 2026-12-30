@@ -46,6 +46,18 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Restore EPG source health history
+        id: epg_health_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/epg-health.json
+          key: aurea-epg-health-${{ github.run_id }}
+          restore-keys: |
+            aurea-epg-health-
+
+      - name: Apply previous EPG source health history
+        run: python scripts/epg_health.py restore --package package --history .cache/epg-health.json
+
       - name: Patch PWA refresh lifecycle
         run: python scripts/patch_pwa.py --package package
 
@@ -203,6 +215,18 @@ jobs:
           record_source_check(Path("package"), "Open-EPG Spain", False, reason)
           print(reason)
           PY
+
+      - name: Save EPG source health history
+        run: |
+          mkdir -p .cache
+          python scripts/epg_health.py save --package package --history .cache/epg-health.json
+
+      - name: Cache EPG source health history
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/epg-health.json
+          key: aurea-epg-health-${{ github.run_id }}
 
       - name: Validate guide before publication
         run: |
