@@ -25,7 +25,7 @@ class PwaPatchTests(unittest.TestCase):
     def test_upgrades_visibility_safe_two_hour_tick_to_hourly(self):
         from scripts.patch_pwa import patch_index_content
         source = ";".join([
-            LEGACY_SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS,
+            LEGACY_SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD,
             SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE
         ])
         result = patch_index_content(source)
