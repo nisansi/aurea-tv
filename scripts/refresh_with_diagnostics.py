@@ -11,7 +11,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from scripts.epg_health import record_source_check
+try:
+    from scripts.epg_health import record_source_check
+except ModuleNotFoundError:
+    from epg_health import record_source_check
 
 SOURCE_NAMES = {0: "EPG dobleM", 1: "EPGShare", 2: "TDTChannels"}
 READ_MARKER = "def read(n):"
