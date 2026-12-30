@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Merge the daily Open-EPG Spain XMLTV feed into Áurea's guide.
+
+Only explicitly verified Open-EPG channel IDs are mapped. Existing guide
+entries have priority, overlaps are not replaced, and placeholder titles are
+ignored. The workflow downloads and caches the feed at most once per Madrid day.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import re
+import unicodedata
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+# IDs are listed in Open-EPG's public Spain channel index:
+# https://www.open-epg.com/merged/spain.xml.txt
+# Values are stable positions in the packaged 50-channel channels.json.
+CHANNEL_MAP = {
+    "DAZN1.es": 42, "DAZN2.es": 43, "DAZN3.es": 44, "DAZN4.es": 45,
+    "DAZNBaloncesto.es": 48, "DAZNF1.es": 46, "DAZNFormula1.es": 46,
+    "DAZNLALIGA.es": 24, "DAZNLALIGA2.es": 25,
+    "LaLigaTVHypermotion.es": 19, "LaLigaTVHypermotion2.es": 20,
+    "LaLigaTVHypermotion3.es": 21,
+    "MPlusLaLiga2.es": 14, "MPlusLALIGA3.es": 15, "MPlusLALIGA4.es": 16,
+    "MovistarLaLiga.es": 13, "MPlusLALIGATV.es": 13,
+    "MPlusLigaDeCampeones.es": 29,
+    "MPlusLigaDeCampeones2.es": 30, "MPlusLigaDeCampeones3.es": 31,
+    "MPlusLigaDeCampeones4.es": 32, "MPlusLigaDeCampeones5.es": 33,
+    "MPlusLigaDeCampeones8.es": 36, "MPlusLigaDeCampeones9.es": 37,
+    "MPlusLigaDeCampeones10.es": 38,
+    "PrimeraFederacion.es": 39,
+}
+FILLERS = {
+    "loop", "disfruta de dazn en movistar plus", "sin programacion",
+    "programacion no disponible", "informacion del canal",
+    "proximo partido", "emision no disponible",
+}
+
+
+def normalize(value: str) -> str:
+    value = unicodedata.normalize("NFKD", " ".join((value or "").split()).casefold())
+    return "".join(ch for ch in value if not unicodedata.combining(ch))
+
+
+def normalize_id(value: str) -> str:
+    return "".join(ch for ch in normalize(value) if ch.isalnum())
+
+
+NORMALIZED_CHANNEL_MAP = {normalize_id(key): value for key, value in CHANNEL_MAP.items()}
+
+
+def parse_xmltv_time(value: str | None) -> int | None:
+    """Parse XMLTV timestamps with explicit UTC offsets; offset-less values are UTC."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    match = re.fullmatch(r"(\d{14})(?:\s*([+-]\d{4}|Z))?", value.strip())
+    if not match:
+        return None
+    stamp, offset = match.groups()
+    try:
+        if offset:
+            parsed = datetime.strptime(
+                f"{stamp} {'+0000' if offset == 'Z' else offset}", "%Y%m%d%H%M%S %z"
+            )
+        else:
+            parsed = datetime.strptime(stamp, "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+        return int(parsed.timestamp() * 1000)
+    except ValueError:
+        return None
+
+
+def local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def child_text(node: ET.Element, name: str) -> str:
+    for child in node:
+        if local_name(child.tag) == name:
+            return " ".join("".join(child.itertext()).split())
+    return ""
+
+
+def merge(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
+    result = [
+        dict(item) for item in existing
+        if isinstance(item.get("start"), (int, float))
+        and isinstance(item.get("end"), (int, float))
+        and item["start"] < item["end"] and str(item.get("title", "")).strip()
+    ]
+    added = 0
+    for candidate in sorted(incoming, key=lambda item: (item["start"], item["end"])):
+        key = normalize(candidate["title"])
+        if any(item["start"] == candidate["start"] and normalize(item["title"]) == key for item in result):
+            continue
+        if any(item["start"] < candidate["end"] and item["end"] > candidate["start"] for item in result):
+            continue
+        result.append(dict(candidate))
+        added += 1
+    result.sort(key=lambda item: (item["start"], item["end"]))
+    return result, added
+
+
+def load_xml(path: Path) -> bytes:
+    raw = path.read_bytes()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    if not raw.lstrip().startswith(b"<?xml") and b"<tv" not in raw[:4096]:
+        raise ValueError("La descarga no es un XMLTV reconocible")
+    return raw
+
+
+def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int, list[dict]], dict[str, Any]]:
+    root = ET.fromstring(xml)
+    if local_name(root.tag) != "tv":
+        raise ValueError("El documento no contiene la raíz XMLTV <tv>")
+
+    channel_names: dict[str, str] = {}
+    for node in root:
+        if local_name(node.tag) == "channel":
+            channel_id = str(node.attrib.get("id", "")).strip()
+            if channel_id:
+                channel_names[channel_id] = child_text(node, "display-name")
+
+    mapped = {
+        channel_id: NORMALIZED_CHANNEL_MAP[normalize_id(channel_id)]
+        for channel_id in channel_names
+        if normalize_id(channel_id) in NORMALIZED_CHANNEL_MAP
+    }
+    programmes: dict[int, dict[tuple[int, str], dict]] = {}
+    discarded = {"placeholder": 0, "invalid": 0, "outside_window": 0}
+
+    for node in root:
+        if local_name(node.tag) != "programme":
+            continue
+        channel_id = str(node.attrib.get("channel", "")).strip()
+        index = mapped.get(channel_id)
+        if index is None:
+            continue
+        title = child_text(node, "title")
+        start = parse_xmltv_time(node.attrib.get("start"))
+        end = parse_xmltv_time(node.attrib.get("stop"))
+        if not title or start is None or end is None or start >= end or end - start > 18 * 60 * 60 * 1000:
+            discarded["invalid"] += 1
+            continue
+        title_key = normalize(title)
+        display = channel_names.get(channel_id, "")
+        if (
+            title_key in FILLERS
+            or title_key == normalize(display)
+            or normalize_id(title) == normalize_id(display)
+            or title_key == normalize(display.removesuffix(".es"))
+        ):
+            discarded["placeholder"] += 1
+            continue
+        if end <= window_start or start >= window_end:
+            discarded["outside_window"] += 1
+            continue
+
+        item: dict[str, Any] = {"start": start, "end": end, "title": title}
+        description = child_text(node, "desc")
+        if description:
+            item["description"] = description[:850]
+        categories = [
+            " ".join("".join(child.itertext()).split())
+            for child in node if local_name(child.tag) == "category"
+        ]
+        categories = [label for label in categories if label]
+        if categories:
+            item["genre"] = " | ".join(categories[:3])[:65]
+        programmes.setdefault(index, {}).setdefault((start, title_key), item)
+
+    rows = {index: list(items.values()) for index, items in programmes.items()}
+    stats = {
+        "mapped_source_channels": len(mapped),
+        "channels_with_programmes": len(rows),
+        "programme_rows": sum(len(items) for items in rows.values()),
+        "discarded": discarded,
+        "mapped_ids": sorted(mapped),
+    }
+    return rows, stats
+
+
+def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> dict:
+    package_dir = package_dir.resolve()
+    guide_path = package_dir / "dist" / "guide.json"
+    catalog_path = package_dir / "channels.json"
+    guide = json.loads(guide_path.read_text(encoding="utf-8"))
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+    incoming, parsed = parse_feed(load_xml(xml_path), window_start, window_end)
+
+    by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
+    added = 0
+    channels_with_data = 0
+    new_channels = 0
+    matched = set()
+
+    for index, items in incoming.items():
+        if index >= len(catalog) or not items:
+            continue
+        name = catalog[index].get("name")
+        if not name:
+            continue
+        current = by_name.get(name)
+        if current is None:
+            current = {"name": name, "source": 6, "updated": int(now.timestamp() * 1000), "shows": []}
+            guide.setdefault("channels", []).append(current)
+            by_name[name] = current
+            new_channels += 1
+        merged, count = merge(current.get("shows", []), items)
+        current["shows"] = merged
+        if count:
+            current["updated"] = int(now.timestamp() * 1000)
+            added += count
+        if merged:
+            channels_with_data += 1
+            matched.add(index)
+
+    guide["channels"].sort(key=lambda channel: next(
+        (i for i, item in enumerate(catalog) if item.get("name") == channel.get("name")), 999
+    ))
+    guide["matched"] = sorted(set(guide.get("matched", [])) | matched)
+    health = guide.setdefault("health", [])
+    health[:] = [item for item in health if item.get("name") != "Open-EPG Spain"]
+    health.append({
+        "name": "Open-EPG Spain",
+        "ok": parsed["mapped_source_channels"] > 0,
+        "channels_with_programmes": channels_with_data,
+        "added_programmes": added,
+        "source_channels_mapped": parsed["mapped_source_channels"],
+        "parsed_programmes": parsed["programme_rows"],
+        "discarded": parsed["discarded"],
+    })
+
+    tmp = guide_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(guide_path)
+    return {
+        **parsed,
+        "channels_with_data_after_merge": channels_with_data,
+        "new_channels": new_channels,
+        "added_programmes": added,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--package", type=Path, required=True)
+    parser.add_argument("--xml", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        stats = augment(args.package, args.xml)
+    except Exception as exc:
+        print(f"Open-EPG Spain no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
+        return 0
+    print("Open-EPG Spain:", json.dumps(stats, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
