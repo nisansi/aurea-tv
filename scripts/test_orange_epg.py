@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from scripts.orange_epg import CHANNEL_MAP, merge_programmes, parse_datetime, parse_programme
+from scripts.orange_epg import CHANNEL_MAP, build_channel_diagnostics, merge_programmes, parse_datetime, parse_programme
 
 
 class OrangeEpgTests(unittest.TestCase):
@@ -11,6 +11,18 @@ class OrangeEpgTests(unittest.TestCase):
         self.assertEqual(CHANNEL_MAP["1023"], 29)
         self.assertEqual(CHANNEL_MAP["1096"], 38)
 
+    def test_channel_diagnostics_distinguish_mapped_empty_and_unmapped(self):
+        catalog = [{"name": f"Channel {i}"} for i in range(50)]
+        catalog[13] = {"name": "M+ LaLiga 1"}
+        catalog[14] = {"name": "M+ LaLiga 2"}
+        diagnostics = build_channel_diagnostics(
+            catalog, {"11013", "11026"}, {13: [{"title": "Partido real"}]},
+        )
+        by_name = {item["channel"]: item for item in diagnostics}
+        self.assertEqual(by_name["M+ LaLiga 1"]["status"], "has_valid_events")
+        self.assertEqual(by_name["M+ LaLiga 2"]["status"], "mapped_no_programmes")
+        self.assertEqual(by_name["Channel 15"]["status"], "no_source_mapping")
+        self.assertEqual(len(diagnostics), 50)
     def test_parse_datetime_accepts_utc_iso(self):
         expected = int(datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp() * 1000)
         self.assertEqual(parse_datetime("2026-12-30T00:00:00Z"), expected)
