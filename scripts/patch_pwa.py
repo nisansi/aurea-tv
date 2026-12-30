@@ -50,7 +50,9 @@ OLD_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,l
 SAFE_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,liveNow:d.live_now||{},logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
 
 OLD_RENDER = "let cur=shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
-SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<90*60000,cur=liveActive?{title:liveNow.title}:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),diagnosis=(Array.isArray(data.health)?data.health:[]).find(source=>source.name==='Movistar Plus EPG')?.channel_diagnostics?.find(item=>item.channel===name),note=!shows.length?(diagnosis?.status==='no_source_mapping'?'Sin correspondencia en Movistar':diagnosis?.status==='mapped_but_empty'?'Movistar no publica emisiones válidas en esta ventana':'Sin programación disponible en la guía'):'Sin emisión programada ahora',search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
+SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<90*60000,cur=liveActive?{title:liveNow.title}:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
+OLD_NOTE = "let note=!shows.length?data.matched?.includes(i)?'Sin emisiones anunciadas':'Sin fuente verificada':'Sin emisión programada ahora';"
+SAFE_NOTE = "let diagnosis=(Array.isArray(data.health)?data.health:[]).find(source=>source.name==='Movistar Plus EPG')?.channel_diagnostics?.find(item=>item.channel===name),note=!shows.length?(diagnosis?.status==='no_source_mapping'?'Sin correspondencia en Movistar':diagnosis?.status==='mapped_but_empty'?'Movistar no publica emisiones válidas en esta ventana':'Sin programación disponible en la guía'):'Sin emisión programada ahora';"
 OLD_SEARCH = "if(search&&!items.length)return '';"
 SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
 OLD_BLOCK = "let block=(p,live)=>p?"
@@ -98,6 +100,7 @@ def patch_index_content(content: str) -> str:
         (OLD_LOAD, SAFE_LOAD, "el diagnóstico desplegable de cobertura EPG"),
         (OLD_DATA, SAFE_DATA, "el almacenamiento del estado de emisión"),
         (OLD_RENDER, SAFE_RENDER, "la selección del programa actual"),
+        (OLD_NOTE, SAFE_NOTE, "el mensaje de canal sin programación"),
         (OLD_SEARCH, SAFE_SEARCH, "el filtro del programa en emisión"),
         (OLD_BLOCK, SAFE_BLOCK, "la tarjeta del programa en emisión"),
         (OLD_SOURCES, SAFE_SOURCES, "el listado visible de fuentes EPG"),
