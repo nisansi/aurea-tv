@@ -122,7 +122,7 @@ def load_xml(path: Path) -> bytes:
     raw = path.read_bytes()
     if len(raw) > MAX_COMPRESSED_BYTES:
         raise ValueError("Open-EPG supera el límite de descarga comprimida")
-    if raw[:2] == b"\\x1f\\x8b":
+    if raw[:2] == bytes((31, 139)):
         import io
         with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
             payload = stream.read(MAX_XML_BYTES + 1)
