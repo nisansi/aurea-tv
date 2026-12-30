@@ -5,7 +5,7 @@ from scripts.patch_pwa import (
     OLD_SUCCESS, SAFE_SUCCESS, OLD_LOAD, SAFE_LOAD, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER, OLD_NOTE, SAFE_NOTE,
     OLD_CATCH_CACHE, SAFE_CATCH_CACHE,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_SOURCES, SAFE_SOURCES, OLD_GRID, SAFE_GRID,
-    OLD_SW_CACHE, PREVIOUS_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
+    OLD_SW_CACHE, PREVIOUS_SW_CACHE, PREVIOUS_SW_CACHE_V20, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
     OLD_TEAM, SAFE_TEAM,
     patch_content, patch_index_content, patch_elite_content, patch_sw_content,
 )
@@ -73,6 +73,11 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("respuesta parcial", SAFE_LOAD)
         self.assertIn("error de consulta", SAFE_LOAD)
         self.assertIn("request_errors_count", SAFE_LOAD)
+        self.assertIn("source_channels_mapped", SAFE_LOAD)
+        self.assertIn("programas analizados", SAFE_LOAD)
+        self.assertIn("programas añadidos", SAFE_LOAD)
+        self.assertIn("alias verificados", SAFE_LOAD)
+        self.assertIn("IDs excluidos por identidad", SAFE_LOAD)
         self.assertIn("segmentos fallidos", SAFE_LOAD)
         self.assertIn("consultas de páginas fallidas", SAFE_LOAD)
         self.assertIn("sin programación válida en esta fuente", SAFE_LOAD)
@@ -139,8 +144,9 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
-        from scripts.patch_pwa import PREVIOUS_SW_CACHE
-        self.assertIn("aurea-shell-v20", SAFE_SW_CACHE)
+        from scripts.patch_pwa import PREVIOUS_SW_CACHE, PREVIOUS_SW_CACHE_V20
+        self.assertIn("aurea-shell-v21", SAFE_SW_CACHE)
+        self.assertIn("aurea-shell-v20", PREVIOUS_SW_CACHE_V20)
         self.assertIn("aurea-shell-v19", PREVIOUS_SW_CACHE)
 
     def test_service_worker_upgrades_existing_v19_shell_cache(self):
@@ -148,6 +154,12 @@ class PwaPatchTests(unittest.TestCase):
         result = patch_sw_content(source)
         self.assertIn(SAFE_SW_CACHE, result)
         self.assertNotIn(PREVIOUS_SW_CACHE, result)
+
+    def test_service_worker_upgrades_existing_v20_shell_cache(self):
+        source = PREVIOUS_SW_CACHE_V20 + ";try{fetch()}" + SAFE_SW_FALLBACK
+        result = patch_sw_content(source)
+        self.assertIn(SAFE_SW_CACHE, result)
+        self.assertNotIn(PREVIOUS_SW_CACHE_V20, result)
 
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
