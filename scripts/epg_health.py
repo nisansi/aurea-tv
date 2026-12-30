@@ -1,15 +1,29 @@
-"""Consistent per-source EPG attempt and success timestamps."""
+"""Consistent per-source EPG health timestamps and persistent run history."""
 from __future__ import annotations
 
+import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+
+HISTORY_FIELDS = ("last_attempt_at", "last_checked_at", "last_success_at", "last_error")
+
+
+def _guide_path(package_dir: Path) -> Path:
+    return Path(package_dir).resolve() / "dist" / "guide.json"
+
+
+def _write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temporary.replace(path)
 
 
 def record_source_check(package_dir: Path, source_name: str, ok: bool,
                         error: str | None = None, now_ms: int | None = None) -> None:
     """Persist truthful attempt/success timestamps without erasing prior success."""
-    guide_path = Path(package_dir).resolve() / "dist" / "guide.json"
+    guide_path = _guide_path(package_dir)
     if not guide_path.is_file():
         return
     guide = json.loads(guide_path.read_text(encoding="utf-8"))
@@ -32,6 +46,65 @@ def record_source_check(package_dir: Path, source_name: str, ok: bool,
             entry["last_success_at"] = previous_success
         entry["last_error"] = str(error or "La fuente no devolvió datos válidos")[:500]
 
-    temporary = guide_path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    temporary.replace(guide_path)
+    _write_json(guide_path, guide)
+
+
+def restore_source_history(package_dir: Path, history_path: Path) -> int:
+    """Restore only timestamp metadata; never overwrite current run statistics."""
+    guide_path = _guide_path(package_dir)
+    if not guide_path.is_file() or not Path(history_path).is_file():
+        return 0
+    guide = json.loads(guide_path.read_text(encoding="utf-8"))
+    history = json.loads(Path(history_path).read_text(encoding="utf-8")).get("sources", {})
+    if not isinstance(history, dict):
+        return 0
+    health = guide.setdefault("health", [])
+    restored = 0
+    for name, saved in history.items():
+        if not isinstance(saved, dict):
+            continue
+        entry = next((item for item in health if item.get("name") == name), None)
+        if entry is None:
+            entry = {"name": name}
+            health.append(entry)
+        for field in HISTORY_FIELDS:
+            if field in saved:
+                entry[field] = saved[field]
+        restored += 1
+    _write_json(guide_path, guide)
+    return restored
+
+
+def save_source_history(package_dir: Path, history_path: Path) -> int:
+    """Persist source health timestamps so later workflow runs retain last success."""
+    guide_path = _guide_path(package_dir)
+    guide = json.loads(guide_path.read_text(encoding="utf-8"))
+    sources = {}
+    for entry in guide.get("health", []):
+        name = entry.get("name")
+        if not name:
+            continue
+        saved = {field: entry[field] for field in HISTORY_FIELDS if field in entry}
+        if saved:
+            sources[name] = saved
+    _write_json(Path(history_path), {"sources": sources})
+    return len(sources)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=("restore", "save"))
+    parser.add_argument("--package", type=Path, required=True)
+    parser.add_argument("--history", type=Path, required=True)
+    args = parser.parse_args()
+    if args.action == "restore":
+        count = restore_source_history(args.package, args.history)
+        print(f"Historial EPG restaurado: {count} fuentes.")
+    else:
+        count = save_source_history(args.package, args.history)
+        print(f"Historial EPG guardado: {count} fuentes.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
