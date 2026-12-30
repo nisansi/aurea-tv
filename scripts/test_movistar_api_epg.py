@@ -91,6 +91,38 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(stats["channels_skipped_as_already_covered"], ["M+ LaLiga 1"])
             self.assertEqual(calls, ["MLIG1", "MLIG1", "MLIG1"])
 
+    def test_augment_diagnostics_exclude_recently_expired_api_events(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            import pathlib
+            root = pathlib.Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+            catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": []}), encoding="utf-8"
+            )
+            now = datetime.now(MADRID)
+            start = int((now - timedelta(hours=2)).timestamp() * 1000)
+            end = int((now - timedelta(hours=1)).timestamp() * 1000)
+
+            def fake_fetch(channel_id, day):
+                return [{"Titulo": "Partido ya terminado", "FechaHoraInicio": start,
+                         "FechaHoraFin": end}]
+
+            augment(
+                root,
+                channels_payload=[{"CodCadenaTv": "MLIG1", "Nombre": "M+ LALIGA 2"}],
+                fetcher=fake_fetch,
+            )
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in guide["health"] if item["name"] == "Movistar OTT API EPG")
+            diagnostic = next(item for item in health["channel_diagnostics"] if item["channel"] == "M+ LaLiga 2")
+            self.assertEqual(diagnostic["valid_events"], 0)
+            self.assertEqual(diagnostic["status"], "mapped_no_programmes")
+            self.assertEqual(health["channels_with_programmes"], 0)
+            self.assertEqual(guide.get("matched", []), [])
+
     def test_augment_merges_only_mapped_api_events(self):
         with tempfile.TemporaryDirectory() as tmp:
             import pathlib

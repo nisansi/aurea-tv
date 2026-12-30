@@ -218,7 +218,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         active = [show for show in current.get("shows", [])
                   if isinstance(show.get("start"), (int, float))
                   and isinstance(show.get("end"), (int, float))
-                  and show["start"] < window_end and show["end"] > window_start]
+                  and show["start"] < window_end and show["end"] > now_ms]
         if len(active) >= 10:
             skipped_covered[index] = source
         else:
@@ -257,7 +257,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                     event = parse_event(raw, name, window_start, window_end)
                     if event:
                         programmes.setdefault(index, []).append(event)
-                        valid_counts[index] = valid_counts.get(index, 0) + 1
+                        if event["end"] > now_ms:
+                            valid_counts[index] = valid_counts.get(index, 0) + 1
             except Exception as exc:
                 errors[f"{channel_id}:{day.date().isoformat()}"] = f"{type(exc).__name__}: {exc}"
 
@@ -280,7 +281,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         if count:
             current["updated"] = int(now.timestamp() * 1000)
             added += count
-        if merged:
+        if any(isinstance(show.get("end"), (int, float)) and show["end"] > now_ms for show in merged):
             channels_with_data += 1
             matched.add(index)
 

@@ -49,17 +49,40 @@ class MovistarPlusEpgTests(unittest.TestCase):
             '<tv><programme channel="xml-a" start="20261229040000 +0000" '
             'stop="20261229060000 +0000"><title>Real match</title></programme></tv>'
         )
+        now_ms = int(datetime(2026, 12, 29, 5, tzinfo=timezone.utc).timestamp() * 1000)
+        html_end = int(datetime(2026, 12, 29, 7, tzinfo=timezone.utc).timestamp() * 1000)
         diagnostics = build_channel_diagnostics(
             catalog,
             {"xml-a": "Provider A", "xml-b": "Provider B"},
             {"xml-a": 13, "xml-b": 14},
-            root, 0, 9999999999999, {14: [{"title": "HTML match"}]},
+            root, 0, 9999999999999, {14: [{"title": "HTML match", "end": html_end}]},
+            now_ms=now_ms,
         )
         self.assertEqual(diagnostics[0]["status"], "has_data")
         self.assertEqual(diagnostics[0]["xmltv_valid_in_window"], 1)
         self.assertEqual(diagnostics[1]["status"], "has_data")
         self.assertEqual(diagnostics[1]["html_valid_in_window"], 1)
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
+
+    def test_channel_diagnostics_ignore_expired_xmltv_and_html_events(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(16)]
+        root = ET.fromstring(
+            '<tv><programme channel="xml-a" start="20261229010000 +0000" '
+            'stop="20261229020000 +0000"><title>Expired XML event</title></programme>'
+            '<programme channel="xml-b" start="20261229010000 +0000" '
+            'stop="20261229020000 +0000"><title>Expired XML event</title></programme></tv>'
+        )
+        now_ms = int(datetime(2026, 12, 29, 5, tzinfo=timezone.utc).timestamp() * 1000)
+        html_end = int(datetime(2026, 12, 29, 4, tzinfo=timezone.utc).timestamp() * 1000)
+        diagnostics = build_channel_diagnostics(
+            catalog, {"xml-a": "Provider A", "xml-b": "Provider B"},
+            {"xml-a": 13, "xml-b": 14}, root, 0, 9999999999999,
+            {14: [{"title": "Expired HTML event", "end": html_end}]}, now_ms=now_ms,
+        )
+        self.assertEqual(diagnostics[0]["status"], "mapped_but_empty")
+        self.assertEqual(diagnostics[0]["xmltv_valid_in_window"], 0)
+        self.assertEqual(diagnostics[1]["status"], "mapped_but_empty")
+        self.assertEqual(diagnostics[1]["html_valid_in_window"], 0)
 
     def test_augment_persists_channel_diagnostics_in_guide_health(self):
         now = datetime.now(timezone.utc)

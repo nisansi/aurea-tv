@@ -16,10 +16,16 @@ class OrangeEpgTests(unittest.TestCase):
         catalog[13] = {"name": "M+ LaLiga 1"}
         catalog[14] = {"name": "M+ LaLiga 2"}
         diagnostics = build_channel_diagnostics(
-            catalog, {"11013", "11026"}, {13: [{"title": "Partido real"}]},
+            catalog, {"11013", "11026"},
+            {
+                13: [{"title": "Partido real", "end": 150_000}],
+                14: [{"title": "Partido ya terminado", "end": 90_000}],
+            },
+            now_ms=100_000,
         )
         by_name = {item["channel"]: item for item in diagnostics}
         self.assertEqual(by_name["M+ LaLiga 1"]["status"], "has_valid_events")
+        self.assertEqual(by_name["M+ LaLiga 1"]["valid_events"], 1)
         self.assertEqual(by_name["M+ LaLiga 2"]["status"], "mapped_no_programmes")
         self.assertEqual(by_name["Channel 15"]["status"], "no_source_mapping")
         self.assertEqual(len(diagnostics), 50)

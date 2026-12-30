@@ -164,8 +164,10 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
 
 
 def build_channel_diagnostics(catalog: list[dict], available_ids: set[str],
-                              programmes: dict[int, list[dict]]) -> list[dict]:
-    """Report Orange's mapping and usable schedule state for every catalogue entry."""
+                              programmes: dict[int, list[dict]],
+                              now_ms: int | None = None) -> list[dict]:
+    """Report Orange's mapping and current/upcoming schedule state per channel."""
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     ids_by_index: dict[int, list[str]] = {}
     for source_id, index in CHANNEL_MAP.items():
         if source_id in available_ids:
@@ -173,7 +175,10 @@ def build_channel_diagnostics(catalog: list[dict], available_ids: set[str],
     result = []
     for index, channel in enumerate(catalog):
         ids = sorted(ids_by_index.get(index, []))
-        valid = len(programmes.get(index, []))
+        valid = sum(
+            1 for item in programmes.get(index, [])
+            if isinstance(item.get("end"), (int, float)) and item["end"] > now_ms
+        )
         result.append({
             "channel": channel.get("name", f"channel-{index}"),
             "source_ids": ids,
@@ -247,7 +252,7 @@ def augment(package_dir: Path) -> dict:
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
-        "channel_diagnostics": build_channel_diagnostics(catalog, known_available, programmes),
+        "channel_diagnostics": build_channel_diagnostics(catalog, known_available, programmes, now_ms=now_ms),
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

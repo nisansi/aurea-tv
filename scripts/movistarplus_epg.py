@@ -550,18 +550,21 @@ def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[d
 def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, str],
                              resolved_channels: dict[str, int], root: ET.Element,
                              window_start: int, window_end: int,
-                             html_programmes: dict[int, list[dict]]) -> list[dict]:
-    """Explain per catalogue channel whether XMLTV IDs exist and carry usable events."""
+                             html_programmes: dict[int, list[dict]],
+                             now_ms: int | None = None) -> list[dict]:
+    """Explain per catalogue channel whether XMLTV IDs have current/upcoming events."""
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     by_index: dict[int, list[dict]] = {}
     for channel_id, index in resolved_channels.items():
         if not 0 <= index < len(catalog) or channel_id not in source_channels:
             continue
         channel_name = source_channels[channel_id]
         nodes = root.findall(f'programme[@channel="{channel_id}"]')
-        valid = sum(
-            1 for node in nodes
-            if parse_programme(node, channel_name, window_start, window_end) is not None
-        )
+        valid = 0
+        for node in nodes:
+            event = parse_programme(node, channel_name, window_start, window_end)
+            if event is not None and event["end"] > now_ms:
+                valid += 1
         by_index.setdefault(index, []).append({
             "id": channel_id,
             "display_name": channel_name,
@@ -576,7 +579,10 @@ def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, st
         channel = catalog[index]
         sources = by_index.get(index, [])
         xmltv_valid = sum(item["valid_in_window"] for item in sources)
-        html_count = len(html_programmes.get(index, []))
+        html_count = sum(
+            1 for item in html_programmes.get(index, [])
+            if isinstance(item.get("end"), (int, float)) and item["end"] > now_ms
+        )
         diagnostics.append({
             "channel": channel.get("name", f"index-{index}"),
             "source_ids": [item["id"] for item in sources],
@@ -652,7 +658,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         html_programmes.setdefault(index, []).extend(items)
     channel_diagnostics = build_channel_diagnostics(
         catalog, source_channels, resolved_channels, root,
-        window_start, window_end, html_programmes,
+        window_start, window_end, html_programmes, now_ms=now_ms,
     )
     for index, items in html_programmes.items():
         programmes.setdefault(index, []).extend(items)
