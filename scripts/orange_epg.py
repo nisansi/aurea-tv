@@ -190,7 +190,7 @@ def parse_programme(
     duration = end - start
     if duration >= 3 * 60 * 60 * 1000 and (
         description.casefold() == title.casefold()
-        or description_key in {"informaciondelcanal", "channelinformation"}
+        or description_key in {"informaciondelcanal", "informacioncanal", "channelinformation"}
     ):
         return None
     result = {"start": start, "end": end, "title": title}
