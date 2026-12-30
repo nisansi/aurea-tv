@@ -18,6 +18,13 @@ class FreeEpgTests(unittest.TestCase):
         self.catalog[16] = {"name": "M+ LaLiga 4", "aliases": ["Movistar LaLiga 4"]}
         self.catalog[30] = {"name": "M+ Liga de Campeones 2", "aliases": []}
 
+    def test_strips_only_explicit_spanish_feed_prefix(self):
+        from scripts.free_epg import normalize_name
+        self.assertEqual(normalize_name("ES - DAZN 3"), normalize_name("DAZN 3"))
+        self.assertEqual(normalize_name("ESP: M+ Liga de Campeones 2"), normalize_name("M+ Liga de Campeones 2"))
+        self.assertNotEqual(normalize_name("US - DAZN 3"), normalize_name("DAZN 3"))
+        self.assertNotEqual(normalize_name("ES DAZN 3"), normalize_name("DAZN 3"))
+
     def test_build_catalog_lookup_keeps_ambiguous_aliases(self):
         catalog = [
             {"name": "Channel A", "aliases": ["Shared name"]},

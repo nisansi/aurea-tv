@@ -42,7 +42,11 @@ PLACEHOLDERS = {
 
 
 def normalize_name(value: str) -> str:
-    value = re.sub(r"\s+(?:HD|SD)$", "", " ".join((value or "").split()), flags=re.I)
+    value = " ".join((value or "").split())
+    # FreeEPG labels Spanish stations as "ES - <display-name>".
+    # Strip only this exact provider country prefix, never channel-name words.
+    value = re.sub(r"^(?:ES|ESP)\s*[-:|]\s*", "", value, flags=re.I)
+    value = re.sub(r"\s+(?:HD|SD)$", "", value, flags=re.I)
     value = unicodedata.normalize("NFKD", value).casefold()
     return "".join(char for char in value if not unicodedata.combining(char) and char.isalnum())
 
