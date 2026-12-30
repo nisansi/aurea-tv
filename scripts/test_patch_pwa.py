@@ -63,6 +63,11 @@ class PwaPatchTests(unittest.TestCase):
 
     def test_footer_shows_live_guide_coverage(self):
         self.assertIn('id="epg-status"', SAFE_SOURCES)
+        self.assertIn('id="epg-source-health"', SAFE_SOURCES)
+        self.assertIn('id="epg-source-list"', SAFE_SOURCES)
+        self.assertIn("last_checked_at", SAFE_LOAD)
+        self.assertIn("last_success_at", SAFE_LOAD)
+        self.assertIn("last_error", SAFE_LOAD)
         self.assertIn('aria-live="polite"', SAFE_SOURCES)
         self.assertIn("renderEpgCoverage(stale)", SAFE_SUCCESS)
         self.assertIn("ready.length+'/'+total+' canales ('+percentage+'%)", SAFE_LOAD)
@@ -113,7 +118,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
-        self.assertIn("aurea-shell-v18", SAFE_SW_CACHE)
+        self.assertIn("aurea-shell-v19", SAFE_SW_CACHE)
 
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
