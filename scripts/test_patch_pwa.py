@@ -17,6 +17,10 @@ class PwaPatchTests(unittest.TestCase):
     def test_is_idempotent_for_safe_tick(self):
         self.assertEqual(patch_content(SAFE_TICK), SAFE_TICK)
 
+    def test_reminders_are_checked_before_background_refresh_guard(self):
+        self.assertLess(SAFE_TICK.index("reminders()"), SAFE_TICK.index("document.visibilityState"))
+        self.assertIn("if(document.visibilityState!=='visible')return", SAFE_TICK)
+
     def test_upgrades_visibility_safe_two_hour_tick_to_hourly(self):
         from scripts.patch_pwa import patch_index_content
         source = ";".join([
