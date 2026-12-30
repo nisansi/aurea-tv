@@ -24,11 +24,13 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
  const guideChannels=Array.isArray(data.channels)?data.channels:[];
  const guideByName=new Map(guideChannels.map(channel=>[channel.name,channel]));
  const channels=(Array.isArray(catalog)?catalog:[]).map(item=>({...item,...(guideByName.get(item.name)||{shows:[]})}));
- const ready=channels.filter(channel=>Array.isArray(channel.shows)&&channel.shows.length);
- const missing=channels.filter(channel=>!Array.isArray(channel.shows)||!channel.shows.length);
- const programmeCount=ready.reduce((total,channel)=>total+channel.shows.length,0);
+ const now=Date.now();
+ const validShow=show=>show&&Number.isFinite(show.start)&&Number.isFinite(show.end)&&show.start<show.end&&show.end>now;
+ const ready=channels.filter(channel=>Array.isArray(channel.shows)&&channel.shows.some(validShow));
+ const missing=channels.filter(channel=>!Array.isArray(channel.shows)||!channel.shows.some(validShow));
+ const programmeCount=channels.reduce((total,channel)=>total+(Array.isArray(channel.shows)?channel.shows.filter(validShow).length:0),0);
  const total=channels.length,percentage=total?Math.round(ready.length*100/total):0;
- status.textContent=(stale?'Copia local · ':'Guía disponible · ')+ready.length+'/'+total+' canales ('+percentage+'%) · '+programmeCount+' programas';
+ status.textContent=(stale?'Copia local · ':'Guía disponible · ')+ready.length+'/'+total+' canales ('+percentage+'%) · '+programmeCount+' emisiones vigentes/futuras';
  const details=document.getElementById('epg-coverage');
  const list=document.getElementById('epg-missing');
  if(details&&list){

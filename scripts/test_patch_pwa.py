@@ -71,6 +71,9 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', SAFE_SOURCES)
         self.assertIn("renderEpgCoverage(stale)", SAFE_SUCCESS)
         self.assertIn("ready.length+'/'+total+' canales ('+percentage+'%)", SAFE_LOAD)
+        self.assertIn("const validShow=show=>", SAFE_LOAD)
+        self.assertIn("show.end>now", SAFE_LOAD)
+        self.assertIn("emisiones vigentes/futuras", SAFE_LOAD)
         self.assertIn("missing.map(channel=>{", SAFE_LOAD)
         self.assertIn("Copia local · ", SAFE_LOAD)
 
