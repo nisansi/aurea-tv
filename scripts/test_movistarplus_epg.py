@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time, augment,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, HTML_CHANNEL_NAMES, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time, augment,
 )
 
 
@@ -318,6 +318,21 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(HTML_CHANNEL_MAP["chap1"], 30)
         self.assertEqual(HTML_CHANNEL_MAP["chap3"], 32)
         self.assertEqual(HTML_CHANNEL_MAP["chap9"], 38)
+        self.assertEqual(HTML_CHANNEL_MAP["dazn3"], 44)
+        self.assertEqual(HTML_CHANNEL_MAP["dazn4"], 45)
+        self.assertEqual(HTML_CHANNEL_NAMES["dazn3"], "DAZN 3")
+        self.assertEqual(HTML_CHANNEL_NAMES["dazn4"], "DAZN 4")
+
+    def test_parse_official_dazn_schedule_discards_promo_and_keeps_match(self):
+        html = """
+        <h1>Programación de DAZN 3 hoy</h1>
+        <div id="ele-1"><ul><li class="title">Disfruta de DAZN en Movistar Plus</li><li class="time">18:30</li></ul></div>
+        <div id="ele-2"><ul><li class="title">Premier League: Hull City - Liverpool</li><li class="time">20:20</li></ul></div>
+        """
+        day = date(2026, 12, 30)
+        events = parse_movistar_page(html, day, "DAZN 3", 0, 9999999999999)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["title"], "Premier League: Hull City - Liverpool")
 
     def test_parse_official_primera_federacion_page(self):
         html = """
