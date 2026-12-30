@@ -142,6 +142,10 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
 
     count_pattern = re.compile(r"(assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*)50(\s*\))")
     engine_test, count_replacements = count_pattern.subn(r"\g<1>56\2", engine_test)
+    engine_test = engine_test.replace(
+        "self.assertEqual(len({c['name'] for c in CATALOG}), 50)",
+        "self.assertEqual(len({c['name'] for c in CATALOG}), 56)",
+    )
     if count_replacements == 0 and not re.search(
         r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)",
         engine_test,
@@ -158,7 +162,12 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     final_test = engine_test_path.read_text(encoding="utf-8")
     old_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*\)")
     new_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)")
-    if old_assertion.search(final_test) or not new_assertion.search(final_test):
+    if (
+        old_assertion.search(final_test)
+        or not new_assertion.search(final_test)
+        or "self.assertEqual(len({c['name'] for c in CATALOG}), 50)" in final_test
+        or "self.assertEqual(len({c['name'] for c in CATALOG}), 56)" not in final_test
+    ):
         raise ValueError("La prueba interna del motor no quedó actualizada a 56 canales")
     for line_number, line in enumerate(final_test.splitlines(), start=1):
         if "CATALOG" in line or "test_catalog_has_exactly" in line:

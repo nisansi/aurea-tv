@@ -23,6 +23,7 @@ class PatchCatalogTests(unittest.TestCase):
             "    self.assertEqual(\n"
             "        len(CATALOG),\n"
             "        50,\n"
+            "    self.assertEqual(len({c['name'] for c in CATALOG}), 50)\n"
             "    )\n"
             "def test_all_50_catalog_names_resolve_for_each_source(self):\n",
             encoding="utf-8",
@@ -52,6 +53,8 @@ class PatchCatalogTests(unittest.TestCase):
             self.assertIn("len(CATALOG)", engine_test)
             self.assertIn("56,", engine_test)
             self.assertNotIn("50,", engine_test)
+            self.assertIn("self.assertEqual(len({c['name'] for c in CATALOG}), 56)", engine_test)
+            self.assertNotIn("self.assertEqual(len({c['name'] for c in CATALOG}), 50)", engine_test)
             self.assertIn("test_catalog_has_exactly_56_unique_channels", engine_test)
             self.assertIn("test_all_catalog_names_resolve_for_each_source", engine_test)
             self.assertFalse((root / "tests" / "__pycache__").exists())
