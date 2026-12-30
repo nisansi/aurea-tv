@@ -284,7 +284,41 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         (i for i, item in enumerate(catalog) if item["name"] == ch.get("name")), 999
     ))
     guide["matched"] = sorted(set(guide.get("matched", [])) | matched)
-    temp = guide_path.with_suffix(".json.tmp")
+    channel_diagnostics = []
+    for index, channel in enumerate(catalog):
+        selected_source = selected.get(index)
+        if selected_source is None:
+            channel_diagnostics.append({
+                "channel": channel.get("name", f"channel-{index}"),
+                "source_ids": [], "raw_events": 0, "valid_events": 0,
+                "status": "no_source_mapping",
+            })
+            continue
+        channel_id, _source_name = selected_source
+        had_errors = any(key.startswith(channel_id + ":") for key in errors)
+        channel_diagnostics.append({
+            "channel": channel.get("name", f"channel-{index}"),
+            "source_ids": [channel_id],
+            "raw_events": raw_counts.get(index, 0),
+            "valid_events": valid_counts.get(index, 0),
+            "status": (
+                "skipped_covered" if index in skipped_covered else
+                "has_valid_events" if valid_counts.get(index, 0) else
+                "source_error" if had_errors and not raw_counts.get(index, 0) else
+                "mapped_no_programmes"
+            ),
+        })
+    health = guide.setdefault("health", [])
+    health[:] = [item for item in health if item.get("name") != "Movistar OTT API EPG"]
+    health.append({
+        "name": "Movistar OTT API EPG",
+        "ok": successful > 0,
+        "requests_ok": successful,
+        "requests_total": len(jobs),
+        "channels_with_programmes": channels_with_data,
+        "added_programmes": added,
+        "channel_diagnostics": channel_diagnostics,
+    })    temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     temp.replace(guide_path)
 
@@ -295,7 +329,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added,
         "errors": errors,
-        "channel_diagnostics": [
+        "channel_diagnostics": channel_diagnostics,
+        "debug_channel_diagnostics": [
             {
                 "channel": catalog[index]["name"],
                 "source_id": channel_id,
