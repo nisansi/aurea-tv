@@ -61,6 +61,9 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
     Number.isFinite(source.requests_ok)?source.requests_ok>0:
     Number.isFinite(source.segments_ok)?source.segments_ok>0:source.ok!==false;
    if(Number.isFinite(source.requests_ok)&&Number.isFinite(source.requests_total))parts.push('consultas: '+source.requests_ok+'/'+source.requests_total);
+   const partialErrors=(Number.isFinite(source.request_errors_count)&&source.request_errors_count>0)||
+    (Number.isFinite(source.segments_failed)&&source.segments_failed>0)||
+    (Number.isFinite(source.html_errors)&&source.html_errors>0);
    if(Number.isFinite(source.request_errors_count)&&source.request_errors_count>0)parts.push('consultas fallidas: '+source.request_errors_count);
    if(Number.isFinite(source.segments_ok))parts.push('segmentos: '+source.segments_ok+(Number.isFinite(source.segments_total)?'/'+source.segments_total:''));
    if(Number.isFinite(source.segments_failed)&&source.segments_failed>0)parts.push('segmentos fallidos: '+source.segments_failed);
@@ -69,7 +72,7 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
    if(Number.isFinite(source.channels_with_programmes))parts.push('canales con programación: '+source.channels_with_programmes);
    if(source.coverage_ok===false)parts.push('sin programación válida en esta fuente');
    if(source.last_error)parts.push('error: '+source.last_error);
-   return source.name+': '+(requestOk?'consulta correcta':'error de consulta')+' · '+parts.join(' · ');
+   return source.name+': '+(requestOk?(partialErrors?'respuesta parcial':'consulta correcta'):'error de consulta')+' · '+parts.join(' · ');
   }).join('\\n')||'No hay diagnósticos de fuentes disponibles.';
  }
 }
@@ -96,7 +99,8 @@ OLD_TEAM = """let team=n=>'<div class="side" style="--club:'+color6(n)+'"><butto
 SAFE_TEAM = """let team=n=>{let key='t:'+n,on=has(key);return '<div class="side" style="--club:'+color6(n)+'"><button data-star="'+attr(key)+'" aria-label="'+(on?'Dejar de seguir ':'Seguir ')+attr(n)+'" aria-pressed="'+on+'">'+crest(n)+'<span>'+esc(n)+'</span><small>'+(on?'★ Siguiendo':'☆ Seguir')+'</small></button></div>'};"""
 
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v19'"
+PREVIOUS_SW_CACHE = "const CACHE='aurea-shell-v19'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v20'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
@@ -149,7 +153,14 @@ def patch_plus_content(content: str) -> str:
 
 
 def patch_sw_content(content: str) -> str:
-    content = _replace_once_or_safe(content, OLD_SW_CACHE, SAFE_SW_CACHE, "la versión de caché del Service Worker")
+    if content.count(SAFE_SW_CACHE) == 1:
+        pass
+    elif content.count(PREVIOUS_SW_CACHE) == 1:
+        content = content.replace(PREVIOUS_SW_CACHE, SAFE_SW_CACHE, 1)
+    else:
+        content = _replace_once_or_safe(
+            content, OLD_SW_CACHE, SAFE_SW_CACHE, "la versión de caché del Service Worker"
+        )
     content = _replace_once_or_safe(content, OLD_SW_FALLBACK, SAFE_SW_FALLBACK, "el fallback de caché del Service Worker")
     return content
 

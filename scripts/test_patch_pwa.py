@@ -70,6 +70,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("last_error", SAFE_LOAD)
         self.assertIn("source.request_ok", SAFE_LOAD)
         self.assertIn("consulta correcta", SAFE_LOAD)
+        self.assertIn("respuesta parcial", SAFE_LOAD)
         self.assertIn("error de consulta", SAFE_LOAD)
         self.assertIn("request_errors_count", SAFE_LOAD)
         self.assertIn("segmentos fallidos", SAFE_LOAD)
@@ -136,7 +137,15 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
-        self.assertIn("aurea-shell-v19", SAFE_SW_CACHE)
+        from scripts.patch_pwa import PREVIOUS_SW_CACHE
+        self.assertIn("aurea-shell-v20", SAFE_SW_CACHE)
+        self.assertIn("aurea-shell-v19", PREVIOUS_SW_CACHE)
+
+    def test_service_worker_upgrades_existing_v19_shell_cache(self):
+        source = PREVIOUS_SW_CACHE + ";try{fetch()}" + SAFE_SW_FALLBACK
+        result = patch_sw_content(source)
+        self.assertIn(SAFE_SW_CACHE, result)
+        self.assertNotIn(PREVIOUS_SW_CACHE, result)
 
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
