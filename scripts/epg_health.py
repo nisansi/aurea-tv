@@ -67,9 +67,21 @@ def restore_source_history(package_dir: Path, history_path: Path) -> int:
         if entry is None:
             entry = {"name": name}
             health.append(entry)
-        for field in HISTORY_FIELDS:
-            if field in saved:
-                entry[field] = saved[field]
+        current_attempt = entry.get("last_attempt_at")
+        saved_attempt = saved.get("last_attempt_at")
+        for field in ("last_attempt_at", "last_checked_at", "last_success_at"):
+            previous = entry.get(field)
+            candidate = saved.get(field)
+            if isinstance(candidate, (int, float)) and (
+                not isinstance(previous, (int, float)) or candidate > previous
+            ):
+                entry[field] = candidate
+        if "last_error" in saved and (
+            not isinstance(current_attempt, (int, float))
+            or not isinstance(saved_attempt, (int, float))
+            or saved_attempt > current_attempt
+        ):
+            entry["last_error"] = saved["last_error"]
         restored += 1
     _write_json(guide_path, guide)
     return restored
