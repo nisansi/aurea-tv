@@ -71,11 +71,12 @@ class OrangeEpgTests(unittest.TestCase):
                 stats = augment(root)
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
             health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
-            self.assertEqual(stats["segments_total"], 9)
+            self.assertEqual(stats["segments_total"], 21)
+        self.assertEqual(LOOKAHEAD_DAYS, 7)
             self.assertEqual(stats["segments_failed"], 1)
             self.assertEqual(health["segments_ok"], 8)
             self.assertEqual(health["segments_failed"], 1)
-            self.assertEqual(health["segments_total"], 9)
+            self.assertEqual(health["segments_total"], 21)
 
     def test_unmapped_sports_channels_are_reported_but_never_auto_mapped(self):
         provider_catalog = [

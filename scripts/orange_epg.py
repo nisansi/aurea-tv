@@ -25,6 +25,7 @@ API_CHANNELS = (
     "?bouquet_id=1&model_external_id=PC&filter_unsupported_channels=false&client=json"
 )
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0 Safari/537.36"
+LOOKAHEAD_DAYS = 7
 
 # Orange TV site_id values cross-checked against the provider's public channel
 # catalogue. Indices are positions in Áurea's 50-channel channels.json.
@@ -301,10 +302,10 @@ def augment(package_dir: Path) -> dict:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
     today = now.date()
-    dates = [today + timedelta(days=i) for i in range(3)]
+    dates = [today + timedelta(days=i) for i in range(LOOKAHEAD_DAYS)]
     now_ms = int(now.timestamp() * 1000)
     window_start = now_ms - 6 * 60 * 60 * 1000
-    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
 
     try:
         remote_catalog = get_channel_catalog()
