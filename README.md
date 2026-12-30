@@ -47,7 +47,7 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 Ejecución correcta del 30-12-2026: [run 138](https://github.com/nisansi/aurea-tv/actions/runs/52753996129). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.133 programas y 1.988 programas futuros en el momento de validar.
+- Guía publicada: 29 canales con programación válida, 2.133 programas y 1.982 programas futuros en el momento de validar.
 - Centro deportivo: 50 eventos publicados.
 - Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
 - Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 80 programas añadidos.
