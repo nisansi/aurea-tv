@@ -15,6 +15,8 @@ OLD_FETCH = "window.readNativeGuide?await window.readNativeGuide():await (await 
 SAFE_FETCH = "window.readNativeGuide?await window.readNativeGuide():await (async()=>{const response=await fetch(window.GUIDE_URL||'./guide.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});stale=response.headers.get('X-Aurea-Stale')==='1';return response.json()})();"
 OLD_SUCCESS = "apply(d);save(cache,JSON.stringify(d));if(manual)msg='Importado ';"
 SAFE_SUCCESS = "apply(d);save(cache,JSON.stringify(d));let epgStatus=document.getElementById('epg-status');if(epgStatus){let cs=Array.isArray(d.channels)?d.channels:[],channelCount=cs.filter(c=>Array.isArray(c.shows)&&c.shows.length).length,programmeCount=cs.reduce((n,c)=>n+(Array.isArray(c.shows)?c.shows.length:0),0);epgStatus.textContent=(stale?'Copia local · ':'Guía disponible · ')+channelCount+' canales · '+programmeCount+' programas'}if(stale)msg='Copia guardada · puede estar desactualizada · ';else if(manual)msg='Importado ';"
+OLD_CATCH_CACHE = "try{let cached=JSON.parse(get(cache));if(!data.updated||cached.updated>data.updated)apply(cached)}catch{}"
+SAFE_CATCH_CACHE = "try{let cached=JSON.parse(get(cache));if(!data.updated||cached.updated>data.updated){apply(cached);let epgStatus=document.getElementById('epg-status');if(epgStatus){let cs=Array.isArray(cached.channels)?cached.channels:[],channelCount=cs.filter(c=>Array.isArray(c.shows)&&c.shows.length).length,programmeCount=cs.reduce((n,c)=>n+(Array.isArray(c.shows)?c.shows.length:0),0);epgStatus.textContent='Copia local · '+channelCount+' canales · '+programmeCount+' programas'}}}catch{}"
 
 OLD_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
 SAFE_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,liveNow:d.live_now||{},logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
@@ -70,6 +72,7 @@ def patch_index_content(content: str) -> str:
         (OLD_SEARCH, SAFE_SEARCH, "el filtro del programa en emisión"),
         (OLD_BLOCK, SAFE_BLOCK, "la tarjeta del programa en emisión"),
         (OLD_SOURCES, SAFE_SOURCES, "el listado visible de fuentes EPG"),
+        (OLD_CATCH_CACHE, SAFE_CATCH_CACHE, "el resumen de guía desde caché local"),
     ]
     for old, safe, label in patches:
         content = _replace_once_or_safe(content, old, safe, label)
