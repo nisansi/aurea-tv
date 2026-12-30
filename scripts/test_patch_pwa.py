@@ -74,6 +74,12 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("missing.map(channel=>{", SAFE_LOAD)
         self.assertIn("Copia local · ", SAFE_LOAD)
 
+    def test_coverage_counts_the_full_catalog_not_only_channels_present_in_guide(self):
+        self.assertIn("guideChannels=Array.isArray(data.channels)?data.channels:[]", SAFE_LOAD)
+        self.assertIn("new Map(guideChannels.map(channel=>[channel.name,channel]))", SAFE_LOAD)
+        self.assertIn("(Array.isArray(catalog)?catalog:[]).map(item=>", SAFE_LOAD)
+        self.assertNotIn("const channels=Array.isArray(data.channels)?data.channels:[]", SAFE_LOAD)
+
     def test_coverage_panel_lists_missing_channels_and_percentage(self):
         self.assertIn('id="epg-coverage"', SAFE_SOURCES)
         self.assertIn('id="epg-missing"', SAFE_SOURCES)
