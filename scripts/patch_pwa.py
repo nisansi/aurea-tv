@@ -35,7 +35,7 @@ OLD_TEAM = """let team=n=>'<div class="side" style="--club:'+color6(n)+'"><butto
 SAFE_TEAM = """let team=n=>{let key='t:'+n,on=has(key);return '<div class="side" style="--club:'+color6(n)+'"><button data-star="'+attr(key)+'" aria-label="'+(on?'Dejar de seguir ':'Seguir ')+attr(n)+'" aria-pressed="'+on+'">'+crest(n)+'<span>'+esc(n)+'</span><small>'+(on?'★ Siguiendo':'☆ Seguir')+'</small></button></div>'};"""
 
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v13'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v14'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
