@@ -41,11 +41,9 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertNotIn(normalize("Nombre duplicado"), lookup)
 
 
-    def test_unverified_dazn_motogp_schedule_slug_is_not_imported(self):
-        # The public search route redirects to a generic listing from the
-        # scraper's request context; keep the channel unmapped until identity
-        # validation succeeds on a stable official page.
-        self.assertNotIn("dazmot", HTML_CHANNEL_MAP)
+    def test_official_dazn_motogp_schedule_slug_is_mapped_to_exact_catalog_channel(self):
+        self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
+        self.assertEqual(HTML_CHANNEL_NAMES["dazmot"], "DAZN MotoGP")
 
     def test_channel_diagnostics_distinguish_empty_from_unmapped(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(16)]
@@ -365,6 +363,8 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(HTML_CHANNEL_MAP["dazn4"], 45)
         self.assertEqual(HTML_CHANNEL_NAMES["dazn3"], "DAZN 3")
         self.assertEqual(HTML_CHANNEL_NAMES["dazn4"], "DAZN 4")
+        self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
+        self.assertEqual(HTML_CHANNEL_NAMES["dazmot"], "DAZN MotoGP")
 
     def test_parse_official_dazn_schedule_discards_promo_and_keeps_match(self):
         html = """
