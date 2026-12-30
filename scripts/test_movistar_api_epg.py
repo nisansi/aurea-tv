@@ -15,6 +15,14 @@ class MovistarApiEpgTests(unittest.TestCase):
         self.assertEqual(channel_index("DAZN LALIGA 4"), 27)
         self.assertEqual(channel_index("M+ LIGA DE CAMPEONES 10"), 38)
         self.assertEqual(channel_index("DAZN MOTOGP"), 47)
+        self.assertEqual(
+            [channel_index(name) for name in (
+                "DAZN BALONCESTO 2", "DAZN BALONCESTO 3",
+                "M+ BALONCESTO 2", "M+ BALONCESTO 3",
+                "M+ BALONCESTO 4", "M+ BALONCESTO 5",
+            )],
+            [50, 51, 52, 53, 54, 55],
+        )
         self.assertEqual(channel_index("Canal desconocido"), None)
 
     def test_parse_epoch_milliseconds_and_seconds(self):

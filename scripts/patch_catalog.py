@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Append verified secondary basketball channels to the extracted Áurea package.
+
+The source ZIP can remain on its 50-channel base: every Pages deployment applies
+this idempotent extension before EPG ingestion and static validation. Original
+channel positions are never reordered.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+CHANNEL_EXTENSIONS: list[dict[str, Any]] = [
+    {"category": "Deportes", "sub": "Baloncesto", "name": "DAZN Baloncesto 2", "ids": [], "aliases": []},
+    {"category": "Deportes", "sub": "Baloncesto", "name": "DAZN Baloncesto 3", "ids": [], "aliases": []},
+    {"category": "Deportes", "sub": "Baloncesto", "name": "M+ Baloncesto 2", "ids": [], "aliases": []},
+    {"category": "Deportes", "sub": "Baloncesto", "name": "M+ Baloncesto 3", "ids": [], "aliases": []},
+    {"category": "Deportes", "sub": "Baloncesto", "name": "M+ Baloncesto 4", "ids": [], "aliases": []},
+    {"category": "Deportes", "sub": "Baloncesto", "name": "M+ Baloncesto 5", "ids": [], "aliases": []},
+]
+
+
+def extract_catalog_array(source: str) -> tuple[int, int, list[dict[str, Any]]]:
+    """Find and parse the JSON-compatible const catalog array without a fragile regex."""
+    marker = "const catalog"
+    marker_pos = source.find(marker)
+    if marker_pos < 0:
+        raise ValueError("No se encontró la declaración const catalog en dist/index.html")
+    equals_pos = source.find("=", marker_pos + len(marker))
+    if equals_pos < 0:
+        raise ValueError("La declaración const catalog no contiene '='")
+    start = equals_pos + 1
+    while start < len(source) and source[start].isspace():
+        start += 1
+    if start >= len(source) or source[start] != "[":
+        raise ValueError("La declaración const catalog no contiene un array")
+
+    depth = 0
+    quote = None
+    escaped = False
+    end = None
+    for pos in range(start, len(source)):
+        char = source[pos]
+        if quote is not None:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in ("'", '"'):
+            quote = char
+        elif char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+            if depth == 0:
+                end = pos + 1
+                break
+
+    if end is None:
+        raise ValueError("El array const catalog no tiene cierre")
+    try:
+        catalog = json.loads(source[start:end])
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"El catálogo incrustado no es JSON válido: {exc}") from exc
+    if not isinstance(catalog, list) or not all(isinstance(item, dict) for item in catalog):
+        raise ValueError("El catálogo incrustado no es una lista de objetos")
+    return start, end, catalog
+
+
+def validate_names(catalog: list[dict[str, Any]], label: str) -> list[str]:
+    names = [str(item.get("name") or "").strip() for item in catalog]
+    if any(not name for name in names):
+        raise ValueError(f"{label} contiene nombres de canal vacíos")
+    if len(names) != len(set(names)):
+        raise ValueError(f"{label} contiene nombres de canal duplicados")
+    return names
+
+
+def extend_catalog(package_dir: Path) -> dict[str, Any]:
+    package_dir = package_dir.resolve()
+    catalog_path = package_dir / "channels.json"
+    index_path = package_dir / "dist" / "index.html"
+    if not catalog_path.is_file() or not index_path.is_file():
+        raise FileNotFoundError("El paquete debe contener channels.json y dist/index.html")
+
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    if not isinstance(catalog, list) or not all(isinstance(item, dict) for item in catalog):
+        raise ValueError("channels.json no contiene una lista de canales válida")
+    names = validate_names(catalog, "channels.json")
+
+    index_html = index_path.read_text(encoding="utf-8")
+    array_start, array_end, embedded_catalog = extract_catalog_array(index_html)
+    embedded_names = validate_names(embedded_catalog, "const catalog")
+    if embedded_names != names:
+        raise ValueError("channels.json y const catalog no tienen el mismo orden de canales")
+
+    added = []
+    for extension in CHANNEL_EXTENSIONS:
+        name = extension["name"]
+        if name in names:
+            continue
+        catalog.append(dict(extension))
+        embedded_catalog.append(dict(extension))
+        names.append(name)
+        added.append(name)
+
+    if validate_names(catalog, "channels.json") != validate_names(embedded_catalog, "const catalog"):
+        raise ValueError("La extensión ha desincronizado los catálogos")
+
+    catalog_json = json.dumps(embedded_catalog, ensure_ascii=False, separators=(",", ":"))
+    updated_html = index_html[:array_start] + catalog_json + index_html[array_end:]
+    if updated_html != index_html:
+        temp_html = index_path.with_suffix(".html.tmp")
+        temp_html.write_text(updated_html, encoding="utf-8")
+        temp_html.replace(index_path)
+
+    temp_catalog = catalog_path.with_suffix(".json.tmp")
+    temp_catalog.write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temp_catalog.replace(catalog_path)
+
+    return {
+        "catalog_channels": len(catalog),
+        "added_channels": len(added),
+        "added_names": added,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--package", type=Path, required=True)
+    args = parser.parse_args()
+    stats = extend_catalog(args.package)
+    print("Catálogo ampliado:", json.dumps(stats, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

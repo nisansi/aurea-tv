@@ -21,6 +21,8 @@ EXPECTED_CHANNELS = [
     "M+ Liga de Campeones 9", "M+ Liga de Campeones 10", "Primera Federación 1",
     "Primera Federación 2", "Primera Federación 3", "DAZN 1", "DAZN 2", "DAZN 3",
     "DAZN 4", "DAZN F1", "DAZN MotoGP", "DAZN ACB", "M+ Baloncesto",
+    "DAZN Baloncesto 2", "DAZN Baloncesto 3",
+    "M+ Baloncesto 2", "M+ Baloncesto 3", "M+ Baloncesto 4", "M+ Baloncesto 5",
 ]
 
 

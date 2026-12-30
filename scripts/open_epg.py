@@ -23,7 +23,7 @@ from typing import Any
 
 # IDs are listed in Open-EPG's public Spain channel index:
 # https://www.open-epg.com/merged/spain.xml.txt
-# Values are stable positions in the packaged 50-channel channels.json.
+# Values are stable positions in channels.json; six secondary basketball signals are appended at indices 50–55.
 CHANNEL_MAP = {
     "DAZN1.es": 42, "DAZN2.es": 43, "DAZN3.es": 44, "DAZN4.es": 45,
     "DAZNBaloncesto.es": 48, "DAZNF1.es": 46, "DAZNFormula1.es": 46,
@@ -38,6 +38,8 @@ CHANNEL_MAP = {
     "MPlusLigaDeCampeones8.es": 36, "MPlusLigaDeCampeones9.es": 37,
     "MPlusLigaDeCampeones10.es": 38,
     "PrimeraFederacion.es": 39,
+    "DAZNBaloncesto2.es": 50, "DAZNBaloncesto3.es": 51,
+    "MPlusBaloncesto3.es": 53, "MPlusBaloncesto4.es": 54, "MPlusBaloncesto5.es": 55,
 }
 FILLERS = {
     "loop", "dazn", "disfruta de dazn en movistar plus",

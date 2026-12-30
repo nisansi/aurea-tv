@@ -18,6 +18,10 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(CHANNEL_MAP["daznli"], 24)
         self.assertEqual(CHANNEL_MAP["chapio"], 29)
         self.assertEqual(CHANNEL_MAP["mvf1"], 46)
+        self.assertEqual(
+            [CHANNEL_MAP[key] for key in ("dazb2", "dazb3", "mbalc2", "mbalc3", "mbalc4", "mbalc5")],
+            [50, 51, 52, 53, 54, 55],
+        )
 
     def test_parse_xmltv_timezone(self):
         self.assertEqual(parse_xmltv_time("20261229040000 +0000"), 1798516800000)

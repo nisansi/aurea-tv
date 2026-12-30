@@ -15,7 +15,7 @@ class ChannelMapValidationTests(unittest.TestCase):
                 encoding="utf-8",
             )
             counts = validate(root)
-            self.assertEqual(len(EXPECTED_CHANNELS), 50)
+            self.assertEqual(len(EXPECTED_CHANNELS), 56)
             self.assertGreaterEqual(counts["Open-EPG Spain"], 20)
 
     def test_catalogue_reordering_is_rejected(self):

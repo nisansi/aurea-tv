@@ -38,6 +38,9 @@ CHANNEL_MAP = {
     "daznli": 24, "daznl2": 25,
     "chapio": 29, "chap1": 30, "chap2": 31, "chap3": 32, "chap4": 33,
     "m1sd": 42, "m2sd": 43, "dazn3": 44, "dazn4": 45, "mvf1": 46,
+    # Separate basketball channels; do not merge these into DAZN ACB or M+ Baloncesto.
+    "dazb2": 50, "dazb3": 51,
+    "mbalc2": 52, "mbalc3": 53, "mbalc4": 54, "mbalc5": 55,
 }
 # Official Movistar schedule slugs: chap3 is channel 4, chap4 is channel 5,
 # and chap13 is channel 14. The sequence is 1-based.
