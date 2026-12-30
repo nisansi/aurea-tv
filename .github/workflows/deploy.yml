@@ -190,6 +190,20 @@ jobs:
         continue-on-error: true
         run: python scripts/open_epg.py --package package --xml .cache/open-epg/spain.xml.gz
 
+      - name: Record Open-EPG attempt when no daily feed was imported
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded != 'true'
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
+          from scripts.epg_health import record_source_check
+          reason = "No se importó Open-EPG: la descarga no se ejecutó por la franja horaria o no superó la validación."
+          record_source_check(Path("package"), "Open-EPG Spain", False, reason)
+          print(reason)
+          PY
+
       - name: Validate guide before publication
         run: |
           python - <<'PY'
