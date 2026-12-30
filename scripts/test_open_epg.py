@@ -25,10 +25,24 @@ class OpenEpgTests(unittest.TestCase):
         catalog = [{"name": f"Channel {i}"} for i in range(50)]
         catalog[43] = {"name": "DAZN 2"}
         catalog[14] = {"name": "M+ LaLiga 2"}
-        diagnostics = build_channel_diagnostics(catalog, ["DAZN2.es"], {43: [{"title": "Match"}]})
+        diagnostics = build_channel_diagnostics(
+            catalog, ["DAZN2.es"],
+            {43: [{"title": "Match", "end": self.start + 3_600_000}]},
+            now_ms=self.start,
+        )
         self.assertEqual(diagnostics[43]["status"], "has_valid_events")
         self.assertEqual(diagnostics[14]["status"], "no_source_mapping")
         self.assertEqual(len(diagnostics), 50)
+
+    def test_channel_diagnostics_ignore_only_expired_events(self):
+        catalog = [{"name": "DAZN 2"}]
+        diagnostics = build_channel_diagnostics(
+            catalog, ["DAZN2.es"],
+            {0: [{"title": "Expired", "end": self.start - 1}]},
+            now_ms=self.start,
+        )
+        self.assertEqual(diagnostics[0]["valid_events"], 0)
+        self.assertEqual(diagnostics[0]["status"], "mapped_no_programmes")
 
     def test_xmltv_timezone_offsets_are_respected(self):
         value = parse_xmltv_time("20261230130000 +0100")
