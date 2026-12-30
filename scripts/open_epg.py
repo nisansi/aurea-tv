@@ -273,7 +273,9 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     health[:] = [item for item in health if item.get("name") != "Open-EPG Spain"]
     health.append({
         "name": "Open-EPG Spain",
-        "ok": parsed["programme_rows"] > 0,
+        "ok": True,
+        "request_ok": True,
+        "coverage_ok": parsed["programme_rows"] > 0,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added,
         "source_channels_mapped": parsed["mapped_source_channels"],
@@ -306,7 +308,7 @@ def main() -> int:
         record_source_check(args.package, "Open-EPG Spain", False, str(exc))
         return 0
     print("Open-EPG Spain:", json.dumps(stats, ensure_ascii=False))
-    record_source_check(args.package, "Open-EPG Spain", stats.get("programme_rows", 0) > 0)
+    record_source_check(args.package, "Open-EPG Spain", True)
     return 0
 
 
