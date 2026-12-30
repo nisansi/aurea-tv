@@ -8,9 +8,13 @@ class MergeProgrammesTests(unittest.TestCase):
     def test_channel_diagnostics_cover_mapped_empty_and_unmapped_channels(self):
         catalog = [{"name": f"Channel {i}"} for i in range(3)]
         matches = {"mapped-with-program": 0, "mapped-empty": 1}
-        rows = {"mapped-with-program": {"event-1": {"title": "Match"}}}
-        diagnostics = build_channel_diagnostics(catalog, matches, rows)
+        rows = {"mapped-with-program": {
+            "event-1": {"title": "Match", "end": 150_000},
+            "event-2": {"title": "Expired", "end": 90_000},
+        }}
+        diagnostics = build_channel_diagnostics(catalog, matches, rows, now_ms=100_000)
         self.assertEqual(diagnostics[0]["status"], "has_valid_events")
+        self.assertEqual(diagnostics[0]["valid_events"], 1)
         self.assertEqual(diagnostics[1]["status"], "mapped_no_programmes")
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
 
