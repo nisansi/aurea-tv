@@ -11,6 +11,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from scripts.epg_health import record_source_check
+
 SOURCE_NAMES = {0: "EPG dobleM", 1: "EPGShare", 2: "TDTChannels"}
 READ_MARKER = "def read(n):"
 PARSE_LINE = "    match, rows, channel_icons = parse_xmltv(stream, n, catalog, int(start), int(end))"
@@ -83,11 +85,12 @@ def attach_diagnostics(guide_path: Path, diagnostics_by_source: dict[int, list[d
     for source_index, source_name in SOURCE_NAMES.items():
         entry = next((item for item in health if item.get("name") == source_name), None)
         if entry is None:
-            continue
+            entry = {"name": source_name, "ok": False}
+            health.append(entry)
 
         diagnostics = diagnostics_by_source.get(source_index)
         if diagnostics is None:
-            status = "source_error" if entry.get("ok") is False else "no_source_mapping"
+            status = "source_error" if entry.get("ok") is False else "diagnostics_missing"
             diagnostics = [{
                 "channel": channel.get("name", f"channel-{index}"),
                 "source_ids": [],
@@ -101,6 +104,14 @@ def attach_diagnostics(guide_path: Path, diagnostics_by_source: dict[int, list[d
     temporary = guide_path.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     temporary.replace(guide_path)
+    for source_name in SOURCE_NAMES.values():
+        entry = next(item for item in health if item.get("name") == source_name)
+        record_source_check(
+            guide_path.parent.parent,
+            source_name,
+            bool(entry.get("ok")),
+            entry.get("error") or entry.get("last_error"),
+        )
     return summary
 
 
@@ -141,7 +152,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--package", type=Path, required=True)
     args = parser.parse_args()
-    summary = run_refresh(args.package)
+    try:
+        summary = run_refresh(args.package)
+    except Exception as exc:
+        for source_name in SOURCE_NAMES.values():
+            record_source_check(args.package, source_name, False, str(exc))
+        raise
     for name, count in summary.items():
         print(f"{name}: {count} canales con emisiones válidas según su XMLTV.")
     print(f"Diagnósticos individuales guardados para las {len(SOURCE_NAMES)} fuentes primarias.")
