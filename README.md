@@ -52,12 +52,13 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 
 ## Auditoría de cobertura pendiente
 
-En la guía publicada del run 244 hay 21 canales deportivos sin emisiones vigentes o futuras. Se ha contrastado la cobertura individual de las nueve fuentes ya integradas y el índice público de Open-EPG España:
+En la guía publicada del run 247 hay 21 canales deportivos sin emisiones vigentes o futuras. Se ha contrastado la cobertura individual de las nueve fuentes ya integradas, el índice público de Open-EPG España y páginas de programación por canal de TV Comunicazion:
 
 - **9 de los 21** tienen un identificador en el índice público de Open-EPG que permite consultarlos: M+ LaLiga 4, M+ LaLiga HyperMotion 3 y M+ Liga de Campeones 2, 3, 4, 5, 8, 9 y 10. Que exista el ID no confirma que el feed diario publique programas para ellos; la primera descarga real sigue pendiente.
 - **12 de los 21** no tienen un identificador específico compatible en ese índice: M+ LaLiga 5/6, HyperMotion 4/5, DAZN LaLiga 3/4/5, M+ Liga de Campeones 6/7, Primera Federación 2/3 y DAZN MotoGP.
 - El índice incluye `MotoGP.es`, pero no acredita que sea la señal «DAZN MotoGP». No se mezclan ambas identidades. El ID `DAZNMotoGP.es` de FreeEPG sigue excluido porque entregó programación general ajena a MotoGP.
 - El proyecto independiente [epg-dazn](https://github.com/exdelins/epg-dazn) confirma que no dispone de parrilla para DAZN F1, DAZN 1 de España ni LALIGA TV HYPERMOTION. No se incorpora como fuente porque no resuelve los huecos detectados.
+- También se inspeccionaron fichas individuales de [M+ LaLiga 4](https://tv.comunicazion.eu/es/canal/m-plus-laliga-4/), [HyperMotion 3](https://tv.comunicazion.eu/es/canal/laliga-tv-hypermotion-3/), [M+ Liga de Campeones 2](https://tv.comunicazion.eu/es/canal/m-plus-liga-de-campeones-2/) y [DAZN LaLiga 6](https://tv.comunicazion.eu/es/canal/dazn-laliga-6/). Las fichas solo ofrecían bloques con el propio nombre del canal y «Programa por determinar», no emisiones reales. En cambio, la ficha de [DAZN 3](https://tv.comunicazion.eu/es/canal/dazn-3/) sí contenía una emisión de Premier League; ese canal del catálogo ya es distinto de DAZN LaLiga 3/4/5 y no sirve para rellenarlas.
 
 El índice público de Open-EPG se puede revisar en https://www.open-epg.com/merged/spain.xml.txt; ofrece IDs para algunas señales secundarias, pero la presencia de un canal en el índice no garantiza que tenga programas en la guía diaria. Open-EPG recomienda descargar una vez al día alrededor de las 20:00 CET y limita cada fichero a 20 descargas diarias. Por eso la descarga de producción se mantiene después de esa hora. **La primera importación real todavía no está verificada**; no se ha adelantado ni simulado esa descarga.
 
@@ -65,22 +66,23 @@ No se han creado horarios ficticios ni asignaciones por parecido de nombre. Los 
 
 ## Validación de interfaz móvil y PWA
 
-Se ha ejecutado una comprobación de navegador Chromium sobre el artefacto publicado del run 244, con la guía real del despliegue y servicios externos aislados:
+Se ha ejecutado una comprobación de navegador Chromium sobre el artefacto del run 244, con la guía real del despliegue y servicios externos aislados. El run 247 añade además una prueba estática obligatoria en CI para evitar regresiones del paquete PWA:
 
 - Perfiles: móvil 390×844 y 360×740, móvil apaisado 844×390, tablet 768×1024 y escritorio 1440×900.
 - Las cinco secciones principales se abren y cambian correctamente; no se observaron errores JavaScript ni desbordamiento horizontal del documento.
 - La navegación táctil alcanza 54 px de alto en móvil vertical y tablet, y 50 px en el perfil apaisado.
 - Los desplegables de cobertura y salud conservan desplazamiento interno; el panel de canales sin programación mantiene su límite de altura y puede recorrerse sin ensanchar la página.
 - Se comprobó el Service Worker v22: instalación de recursos, retirada de cachés anteriores y respuesta de respaldo offline de `guide.json` marcada con `X-Aurea-Stale: 1`.
+- La nueva prueba del paquete validó 14 referencias locales, 19 recursos precargados por el Service Worker, 3 iconos del manifiesto, 5 reglas de accesibilidad/adaptación móvil y los 2 paneles EPG con scroll interno.
 
 Esta comprobación emula tamaños de pantalla en Chromium; no sustituye pruebas físicas en un iPhone o Android real.
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 244](https://github.com/nisansi/aurea-tv/actions/runs/52787742041). Publicación completada en GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 247](https://github.com/nisansi/aurea-tv/actions/runs/52790228755). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 de los 50 canales del catálogo tienen al menos una emisión en curso o futura (58 %). Hay 2.323 registros de programa en total y 2.118 emisiones vigentes o futuras en la validación del run 244. FreeEPG añadió 191 programas a canales que ya tenían programación; la cobertura global sigue en 29 canales.
+- Guía publicada: 29 de los 50 canales del catálogo tienen al menos una emisión en curso o futura (58 %). Hay 2.323 registros de programa en total y 2.115 emisiones vigentes o futuras en la validación del run 247. FreeEPG añadió 191 programas a canales que ya tenían programación; la cobertura global sigue en 29 canales.
 - Centro deportivo: 50 eventos publicados.
 - Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
 - **EPG dobleM:** 50 diagnósticos individuales; 29 canales con emisiones válidas, 20 con correspondencia pero sin emisiones válidas en la ventana y 1 sin correspondencia.
@@ -90,12 +92,12 @@ Ejecución correcta del 30-12-2026: [run 244](https://github.com/nisansi/aurea-t
 - Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 0 programas nuevos, 75 bloques de relleno eliminados, 0 errores de consulta en las páginas HTML y 4 marcadores de emisión detectados.
 - API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas, 0 fallidas; 5 canales con datos válidos y 0 programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
 - Teleonline y JoomBall: ambas fuentes respondieron correctamente; 27 y 12 canales, respectivamente, con datos válidos; no añadieron programas nuevos porque los eventos válidos ya estaban cubiertos o no había huecos sin solape.
-- FreeEPG España: 36 identificadores asociados, 27 canales con emisiones válidas, 1.855 programas analizados y 191 programas nuevos; cuatro alias deportivos legacy verificados y 0 discrepancias de identidad. Se eliminan los títulos genéricos de HyperMotion y se excluye el ID de DAZN MotoGP por ofrecer programación general en vez de contenido de MotoGP.
+- FreeEPG España: 36 identificadores asociados, 27 canales con emisiones válidas, 1.854 programas analizados y 191 programas nuevos; cuatro alias deportivos legacy verificados y 0 discrepancias de identidad. Se eliminan los títulos genéricos de HyperMotion y se excluye el ID de DAZN MotoGP por ofrecer programación general en vez de contenido de MotoGP.
 - Diagnóstico de cobertura: el desplegable cruza ahora los resultados individuales de **EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, API OTT de Movistar, Teleonline, JoomBall y FreeEPG España**. Ocho fuentes aportan 50 entradas por canal; Movistar Plus aporta 37 diagnósticos de su catálogo deportivo. Se distinguen «sin correspondencia», «mapeado sin emisiones válidas», «datos válidos», «error al consultar», «error parcial con datos válidos» y «consulta omitida por cobertura existente». El estado de consulta de cada fuente se muestra por separado de su cobertura: una fuente puede responder correctamente sin aportar programas nuevos. La ficha individual de un canal vacío mantiene un estado neutral y no interpreta la falta de horarios como prueba de inactividad.
 - PWA: Service Worker con caché de shell v22; las instalaciones existentes renuevan el shell y los desplegables de fuentes/canales usan desplazamiento interno en móvil. El panel muestra cobertura, actividad de fuentes, programas analizados y añadidos, alias verificados e IDs excluidos.
 - Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. Esta ejecución fue por push, fuera del flujo diario programado; no descargó Open-EPG ni la cuenta como fuente importada.
-- Validación: 112 pruebas de integración/scripts y 9 pruebas del motor XMLTV (121 en total); incluyen prefijo regional de FreeEPG, alias verificados y sus colisiones, rótulos genéricos, exclusión de DAZN MotoGP, solapes, panel móvil y cobertura vigente. Sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
-- Última ejecución publicada: [run 244](https://github.com/nisansi/aurea-tv/actions/runs/52787742041).
+- Validación: 112 pruebas de integración/scripts y 9 pruebas del motor XMLTV (121 en total); incluyen prefijo regional de FreeEPG, alias verificados y sus colisiones, rótulos genéricos, exclusión de DAZN MotoGP, solapes, panel móvil y cobertura vigente. Además, el paso PWA de CI pasó con 14 referencias locales, 19 recursos de caché, 3 iconos, 5 comprobaciones móviles/accesibles y 2 paneles EPG; sintaxis JS correcta, guía validada y publicación completada.
+- Última ejecución publicada: [run 247](https://github.com/nisansi/aurea-tv/actions/runs/52790228755).
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
 
