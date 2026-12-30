@@ -59,7 +59,26 @@ def normalize_id(value: str) -> str:
     return "".join(ch for ch in normalize(value) if ch.isalnum())
 
 
-NORMALIZED_CHANNEL_MAP = {normalize_id(key): value for key, value in CHANNEL_MAP.items()}
+# Open-EPG's public Spain index uses these explicit ID/display-name pairs.
+# They are not string-derived aliases: each exact pair is verified in the provider index.
+VERIFIED_DISPLAY_NAMES = {
+    "MPlusLaLiga2.es": "M+ LaLiga 2.es",
+    "MPlusLALIGA3.es": "M+ LALIGA 3.es",
+    "MPlusLALIGA4.es": "M+ LALIGA 4.es",
+    "MPlusLALIGATV.es": "M+ LALIGA.es",
+    "MPlusLigaDeCampeones.es": "M+ Liga de Campeones.es",
+    "MPlusLigaDeCampeones2.es": "M+ Liga de Campeones 2.es",
+    "MPlusLigaDeCampeones3.es": "M+ Liga de Campeones 3.es",
+    "MPlusLigaDeCampeones4.es": "M+ Liga de Campeones 4.es",
+    "MPlusLigaDeCampeones5.es": "M+ Liga de Campeones 5.es",
+    "MPlusLigaDeCampeones8.es": "M+ Liga de Campeones 8.es",
+    "MPlusLigaDeCampeones9.es": "M+ Liga de Campeones 9.es",
+    "MPlusLigaDeCampeones10.es": "M+ Liga de Campeones 10.es",
+}
+NORMALIZED_VERIFIED_DISPLAY_NAMES = {
+    normalize_id(channel_id): normalize_id(display_name)
+    for channel_id, display_name in VERIFIED_DISPLAY_NAMES.items()
+}
 
 
 def parse_xmltv_time(value: str | None) -> int | None:
@@ -155,9 +174,16 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
         index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
         if index is None:
             continue
-        # The public index uses IDs and display names that normalize to the same
-        # identity (e.g. DAZN2.es / DAZN 2.es). Refuse a changed or reused ID.
-        if not display_name or normalize_id(channel_id) != normalize_id(display_name):
+        # Most IDs must match their display-name after normalization.
+        # The provider's public Spain index documents a small set of explicit
+        # M+ aliases whose labels cannot be derived safely from their IDs.
+        expected_display = NORMALIZED_VERIFIED_DISPLAY_NAMES.get(normalize_id(channel_id))
+        display_key = normalize_id(display_name)
+        identity_ok = bool(display_name) and (
+            normalize_id(channel_id) == display_key
+            or (expected_display is not None and display_key == expected_display)
+        )
+        if not identity_ok:
             identity_mismatches += 1
             identity_mismatch_channels.append({
                 "source_id": channel_id,

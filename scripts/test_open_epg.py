@@ -117,6 +117,35 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(len(rows[43]), 1)
         self.assertEqual(stats["identity_mismatches"], 0)
 
+    def test_accepts_all_explicit_m_plus_id_display_name_pairs(self):
+        pairs = [
+            ("MPlusLaLiga2.es", "M+ LaLiga 2.es"),
+            ("MPlusLALIGA3.es", "M+ LALIGA 3.es"),
+            ("MPlusLALIGA4.es", "M+ LALIGA 4.es"),
+            ("MPlusLALIGATV.es", "M+ LALIGA.es"),
+            ("MPlusLigaDeCampeones.es", "M+ Liga de Campeones.es"),
+            ("MPlusLigaDeCampeones2.es", "M+ Liga de Campeones 2.es"),
+            ("MPlusLigaDeCampeones3.es", "M+ Liga de Campeones 3.es"),
+            ("MPlusLigaDeCampeones4.es", "M+ Liga de Campeones 4.es"),
+            ("MPlusLigaDeCampeones5.es", "M+ Liga de Campeones 5.es"),
+            ("MPlusLigaDeCampeones8.es", "M+ Liga de Campeones 8.es"),
+            ("MPlusLigaDeCampeones9.es", "M+ Liga de Campeones 9.es"),
+            ("MPlusLigaDeCampeones10.es", "M+ Liga de Campeones 10.es"),
+        ]
+        channels = "".join(
+            f'<channel id="{channel_id}"><display-name>{display_name}</display-name></channel>'
+            for channel_id, display_name in pairs
+        )
+        rows, stats = parse_feed(
+            f'<?xml version="1.0"?><tv>{channels}</tv>'.encode(),
+            self.start, self.end,
+        )
+        self.assertEqual(rows, {})
+        self.assertEqual(stats["mapped_source_channels"], 12)
+        self.assertEqual(stats["identity_mismatches"], 0)
+        self.assertEqual(stats["identity_mismatch_channels"], [])
+
+
     def test_does_not_add_overlapping_or_duplicate_programmes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
