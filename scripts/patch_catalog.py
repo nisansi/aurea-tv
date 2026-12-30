@@ -126,10 +126,36 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     )
     temp_catalog.replace(catalog_path)
 
+    # Keep the package's own engine regression test aligned with the extended catalogue.
+    engine_test_path = package_dir / "tests" / "test_epg_engine.py"
+    if not engine_test_path.is_file():
+        raise FileNotFoundError("No se encontró tests/test_epg_engine.py en el paquete")
+    engine_test = engine_test_path.read_text(encoding="utf-8")
+    old_count_assertion = "self.assertEqual(len(CATALOG), 50)"
+    new_count_assertion = "self.assertEqual(len(CATALOG), 56)"
+    if old_count_assertion in engine_test:
+        if engine_test.count(old_count_assertion) != 1:
+            raise ValueError("La prueba de catálogo contiene varias aserciones antiguas de longitud")
+        engine_test = engine_test.replace(old_count_assertion, new_count_assertion)
+    elif new_count_assertion not in engine_test:
+        raise ValueError("La prueba del motor EPG no contiene la aserción esperada de 50/56 canales")
+    engine_test = engine_test.replace(
+        "def test_catalog_has_exactly_50_unique_channels(self):",
+        "def test_catalog_has_exactly_56_unique_channels(self):",
+    )
+    engine_test = engine_test.replace(
+        "def test_all_50_catalog_names_resolve_for_each_source(self):",
+        "def test_all_catalog_names_resolve_for_each_source(self):",
+    )
+    test_temp = engine_test_path.with_suffix(".py.tmp")
+    test_temp.write_text(engine_test, encoding="utf-8")
+    test_temp.replace(engine_test_path)
+
     return {
         "catalog_channels": len(catalog),
         "added_channels": len(added),
         "added_names": added,
+        "engine_catalog_test_updated": True,
     }
 
 
