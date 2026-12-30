@@ -731,8 +731,10 @@ def main() -> int:
     try:
         stats = augment(args.package)
         print("Movistar Plus EPG:", json.dumps(stats, ensure_ascii=False))
+        record_source_check(args.package, "Movistar Plus EPG", True)
     except Exception as exc:
         print(f"Movistar Plus EPG no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
+        record_source_check(args.package, "Movistar Plus EPG", False, str(exc))
     return 0
 
 
