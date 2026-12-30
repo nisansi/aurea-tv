@@ -8,7 +8,7 @@ on:
       - '.github/workflows/deploy.yml'
       - 'scripts/**'
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
