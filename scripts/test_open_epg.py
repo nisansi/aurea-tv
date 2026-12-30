@@ -35,14 +35,15 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(len(diagnostics), 50)
 
     def test_channel_diagnostics_ignore_only_expired_events(self):
-        catalog = [{"name": "DAZN 2"}]
+        catalog = [{"name": f"Channel {i}"} for i in range(50)]
+        catalog[43] = {"name": "DAZN 2"}
         diagnostics = build_channel_diagnostics(
             catalog, ["DAZN2.es"],
-            {0: [{"title": "Expired", "end": self.start - 1}]},
+            {43: [{"title": "Expired", "end": self.start - 1}]},
             now_ms=self.start,
         )
-        self.assertEqual(diagnostics[0]["valid_events"], 0)
-        self.assertEqual(diagnostics[0]["status"], "mapped_no_programmes")
+        self.assertEqual(diagnostics[43]["valid_events"], 0)
+        self.assertEqual(diagnostics[43]["status"], "mapped_no_programmes")
 
     def test_xmltv_timezone_offsets_are_respected(self):
         value = parse_xmltv_time("20261230130000 +0100")
