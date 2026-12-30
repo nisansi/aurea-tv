@@ -83,6 +83,7 @@ NORMALIZED_VERIFIED_DISPLAY_NAMES = {
     normalize_id(channel_id): normalize_id(display_name)
     for channel_id, display_name in VERIFIED_DISPLAY_NAMES.items()
 }
+NORMALIZED_CHANNEL_MAP = {normalize_id(key): value for key, value in CHANNEL_MAP.items()}
 
 
 def parse_xmltv_time(value: str | None) -> int | None:
