@@ -33,17 +33,17 @@ Ejecución correcta del 30-12-2026 (run [52641416918](https://github.com/nisansi
 - 49 canales identificados por al menos una fuente primaria.
 - 29 canales con programación en el periodo consultado.
 - 2.136 emisiones válidas en la guía publicada.
-- 20 emisiones en curso al generar la guía.
+- 17 emisiones en curso al generar la guía.
 - 50 logotipos disponibles.
 - Orange TV: 27 identificadores contrastados, 12 canales con programación útil y 80 emisiones nuevas.
 - Movistar Plus XMLTV: 40 identificadores de canal reconocidos mediante IDs verificados y coincidencias exactas con nombres/alias únicos del catálogo; 25 canales con programación útil y 35 emisiones nuevas. El diagnóstico individual clasifica 12 canales deportivos con datos, 15 asociados pero sin emisiones válidas y 10 sin asociación a una fuente en esta ventana.
 - Páginas oficiales de programación de Movistar: se consultan en paralelo Primera Federación y las señales adicionales de Champions; solo se fusionan eventos identificados correctamente. En esta ventana solo Primera Federación aportó emisiones HTML válidas; las fichas secundarias se filtraron al contener bloques de relleno o no mostrar eventos identificables.
-- DAZN MotoGP: la petición automatizada no superó la comprobación de identidad del canal y se descartó; no se le asignó programación de DAZN 1.
-- Se retiraron 2 bloques de relleno `LOOP` de Primera Federación.
+- DAZN MotoGP: no hay una fuente pública actual que supere la comprobación de identidad; no se le asigna programación de DAZN 1.
+- Se retiraron 32 bloques de relleno o identificadores de canal, incluidos `LOOP` y `Próximo partido`; se validan y filtran antes de publicar.
 - Teleonline: 43 canales asociados, 27 con datos; 0 emisiones nuevas.
 - JoomBall España: 13 canales asociados, 12 con datos; 0 emisiones nuevas.
 
-La cobertura permanece en 29 canales con emisiones reales. El diagnóstico diferencia los canales asociados con bloques de relleno (que se descartan) de aquellos sin ID de fuente. Las señales adicionales de LaLiga, HyperMotion, Champions y DAZN pueden carecer de emisiones propias en el periodo consultado o no disponer de una fuente pública fiable. No se rellenan con la programación de otros canales.
+La cobertura permanece en 29 canales con emisiones reales. El diagnóstico distingue canales asociados pero sin emisiones válidas de aquellos sin asociación. Los bloques de relleno se eliminan también de la guía base. Las señales adicionales de LaLiga, HyperMotion, Champions y DAZN pueden carecer de emisiones propias en el periodo consultado o no disponer de una fuente pública fiable. No se rellenan con la programación de otros canales.
 
 ## Pruebas
 
