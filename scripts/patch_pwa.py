@@ -57,10 +57,16 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
   const format=value=>Number.isFinite(value)?new Date(value).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'sin dato';
   sourceList.textContent=(Array.isArray(data.health)?data.health:[]).map(source=>{
    const parts=['última consulta: '+format(source.last_checked_at),'último éxito: '+format(source.last_success_at)];
+   const requestOk=typeof source.request_ok==='boolean'?source.request_ok:
+    Number.isFinite(source.requests_ok)?source.requests_ok>0:
+    Number.isFinite(source.segments_ok)?source.segments_ok>0:source.ok!==false;
    if(Number.isFinite(source.requests_ok)&&Number.isFinite(source.requests_total))parts.push('consultas: '+source.requests_ok+'/'+source.requests_total);
    if(Number.isFinite(source.segments_ok))parts.push('segmentos: '+source.segments_ok);
+   if(Number.isFinite(source.count))parts.push('canales con datos: '+source.count);
+   if(Number.isFinite(source.channels_with_programmes))parts.push('canales con programación: '+source.channels_with_programmes);
+   if(source.coverage_ok===false)parts.push('sin programación válida en esta fuente');
    if(source.last_error)parts.push('error: '+source.last_error);
-   return source.name+': '+(source.ok?'respuesta correcta':'error')+' · '+parts.join(' · ');
+   return source.name+': '+(requestOk?'consulta correcta':'error de consulta')+' · '+parts.join(' · ');
   }).join('\\n')||'No hay diagnósticos de fuentes disponibles.';
  }
 }
