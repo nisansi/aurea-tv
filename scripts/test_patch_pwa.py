@@ -3,7 +3,7 @@ import unittest
 from scripts.patch_pwa import (
     OLD_TICK, SAFE_TICK, LEGACY_SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
     OLD_SUCCESS, SAFE_SUCCESS, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
-    OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_GRID, SAFE_GRID,
+    OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_SOURCES, SAFE_SOURCES, OLD_GRID, SAFE_GRID,
     OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
     OLD_TEAM, SAFE_TEAM,
     patch_content, patch_index_content, patch_elite_content, patch_sw_content,
@@ -25,7 +25,7 @@ class PwaPatchTests(unittest.TestCase):
         from scripts.patch_pwa import patch_index_content
         source = ";".join([
             LEGACY_SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS,
-            SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK
+            SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES
         ])
         result = patch_index_content(source)
         self.assertIn(SAFE_TICK, result)
@@ -33,9 +33,9 @@ class PwaPatchTests(unittest.TestCase):
 
     def test_patches_index_for_stale_and_live_state(self):
         old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_DATA,
-               OLD_RENDER, OLD_SEARCH, OLD_BLOCK]
+               OLD_RENDER, OLD_SEARCH, OLD_BLOCK, OLD_SOURCES]
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
-                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
+                SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES]
         self.assertEqual(patch_index_content(";".join(old)), ";".join(safe))
 
     def test_index_patch_is_idempotent(self):
@@ -43,6 +43,15 @@ class PwaPatchTests(unittest.TestCase):
                 SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK]
         source = ";".join(safe)
         self.assertEqual(patch_index_content(source), source)
+
+    def test_footer_lists_all_integrated_epg_sources(self):
+        result = patch_index_content(OLD_SOURCES)
+        self.assertEqual(result, SAFE_SOURCES)
+        for provider in ("Orange TV", "Movistar Plus", "Teleonline", "JoomBall", "Open-EPG España"):
+            self.assertIn(provider, result)
+
+    def test_footer_source_patch_is_idempotent(self):
+        self.assertEqual(patch_index_content(SAFE_SOURCES), SAFE_SOURCES)
 
     def test_patches_compact_channel_cards(self):
         self.assertEqual(patch_elite_content(OLD_GRID), SAFE_GRID)
