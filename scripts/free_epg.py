@@ -168,7 +168,7 @@ def parse_feed(
                 diagnostic["programme_rows"] += 1
                 title_node = next((child for child in node if local_name(child.tag) == "title"), None)
                 sample_title = " ".join("".join(title_node.itertext()).split()) if title_node is not None else ""
-                if sample_title and len(diagnostic["sample_titles"]) < 3 and sample_title not in diagnostic["sample_titles"]:
+                if sample_title and len(diagnostic["sample_titles"]) < 10 and sample_title not in diagnostic["sample_titles"]:
                     diagnostic["sample_titles"].append(sample_title[:120])
                 start = parse_xmltv_time(node.attrib.get("start"))
                 end = parse_xmltv_time(node.attrib.get("stop"))
