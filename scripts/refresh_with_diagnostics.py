@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import runpy
 import sys
 import time
 from collections import defaultdict
@@ -116,27 +115,17 @@ def run_refresh(package_dir: Path) -> dict[str, int]:
     original_cwd = Path.cwd()
     original_argv = sys.argv[:]
     sys.path.insert(0, str(package_dir))
+    namespace = {
+        "__name__": "__main__",
+        "__file__": str(refresh_path),
+        "__package__": None,
+        "__builtins__": __builtins__,
+        "_aurea_build_channel_diagnostics": build_channel_diagnostics,
+    }
     try:
         os.chdir(package_dir)
         sys.argv = [str(refresh_path)]
-        namespace = runpy.run_path(
-            str(refresh_path),
-            run_name="__main__",
-            init_globals={"_aurea_build_channel_diagnostics": build_channel_diagnostics},
-        ) if source == refresh_path.read_text(encoding="utf-8") else None
-
-        # Execute the instrumented source in the normal refresh.py namespace.
-        if namespace is None:
-            exec(compile(source, str(refresh_path), "exec"), {
-                "__name__": "__main__",
-                "__file__": str(refresh_path),
-                "__package__": None,
-                "__builtins__": __builtins__,
-                "_aurea_build_channel_diagnostics": build_channel_diagnostics,
-            })
-            # exec uses the explicit namespace; recover its diagnostics below.
-            # The namespace is populated by the exec globals dictionary.
-            raise RuntimeError("Internal namespace capture failed")
+        exec(compile(source, str(refresh_path), "exec"), namespace)
     finally:
         os.chdir(original_cwd)
         sys.argv = original_argv
@@ -148,15 +137,14 @@ def run_refresh(package_dir: Path) -> dict[str, int]:
     diagnostics = namespace.get("_AUREA_BASE_DIAGNOSTICS", {})
     return attach_diagnostics(guide_path, diagnostics)
 
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--package", type=Path, required=True)
     args = parser.parse_args()
     summary = run_refresh(args.package)
     for name, count in summary.items():
-        print(f"{name}: diagnóstico individual de {count}/{len(summary)} fuentes con datos.")
-    print("Diagnósticos por canal guardados en guide.json.")
+        print(f"{name}: {count} canales con emisiones válidas según su XMLTV.")
+    print(f"Diagnósticos individuales guardados para las {len(SOURCE_NAMES)} fuentes primarias.")
     return 0
 
 
