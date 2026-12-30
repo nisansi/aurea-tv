@@ -303,7 +303,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                 "sample_titles": raw_title_samples.get(index, []),
                 "valid_events": valid_counts.get(index, 0),
                 "added_events": added_counts.get(index, 0),
-                "status": ("has_valid_events" if valid_counts.get(index, 0) else "no_valid_events"),
+                "status": ("skipped_covered" if index in skipped_covered else
+                           ("has_valid_events" if valid_counts.get(index, 0) else "no_valid_events")),
             }
             for index, (channel_id, _name) in sorted(selected.items())
         ],
