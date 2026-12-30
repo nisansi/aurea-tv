@@ -126,11 +126,19 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
             if channel_id:
                 channel_names[channel_id] = child_text(node, "display-name")
 
-    mapped = {
-        channel_id: NORMALIZED_CHANNEL_MAP[normalize_id(channel_id)]
-        for channel_id in channel_names
-        if normalize_id(channel_id) in NORMALIZED_CHANNEL_MAP
-    }
+    mapped: dict[str, int] = {}
+    identity_mismatches = 0
+    for channel_id, display_name in channel_names.items():
+        index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
+        if index is None:
+            continue
+        # The public index uses IDs and display names that normalize to the same
+        # identity (e.g. DAZN2.es / DAZN 2.es). Refuse a changed or reused ID.
+        if not display_name or normalize_id(channel_id) != normalize_id(display_name):
+            identity_mismatches += 1
+            continue
+        mapped[channel_id] = index
+
     programmes: dict[int, dict[tuple[int, str], dict]] = {}
     discarded = {"placeholder": 0, "invalid": 0, "outside_window": 0}
 
@@ -177,6 +185,7 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
     rows = {index: list(items.values()) for index, items in programmes.items()}
     stats = {
         "mapped_source_channels": len(mapped),
+        "identity_mismatches": identity_mismatches,
         "channels_with_programmes": len(rows),
         "programme_rows": sum(len(items) for items in rows.values()),
         "discarded": discarded,
@@ -232,10 +241,11 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     health[:] = [item for item in health if item.get("name") != "Open-EPG Spain"]
     health.append({
         "name": "Open-EPG Spain",
-        "ok": parsed["mapped_source_channels"] > 0,
+        "ok": parsed["programme_rows"] > 0,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added,
         "source_channels_mapped": parsed["mapped_source_channels"],
+        "identity_mismatches": parsed["identity_mismatches"],
         "parsed_programmes": parsed["programme_rows"],
         "discarded": parsed["discarded"],
     })
