@@ -45,6 +45,7 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
     if(diagnosis.status==='partial_source_error')return source.name+': datos válidos, con errores parciales ('+(diagnosis.source_errors||0)+')';
     if(diagnosis.status==='excluded_unverified_source')return source.name+': asociación excluida por datos incoherentes';
     if(diagnosis.status==='no_source_mapping')return source.name+': sin correspondencia';
+    if(diagnosis.status==='identity_mismatch')return source.name+': ID rechazado porque el rótulo no coincide';
     if(['mapped_but_empty','mapped_no_programmes','no_valid_events'].includes(diagnosis.status))return source.name+': mapeado, sin emisiones válidas';
     if(['has_valid_events','has_data'].includes(diagnosis.status)){let n=diagnosis.valid_events??diagnosis.xmltv_valid_in_window??diagnosis.html_valid_in_window??0;return source.name+': datos válidos ('+n+')'}
     if(diagnosis.status==='skipped_covered')return source.name+': consulta omitida por cobertura existente';
@@ -76,6 +77,11 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
    if(Number.isFinite(source.added_programmes))parts.push('programas añadidos: '+source.added_programmes);
    if(Number.isFinite(source.verified_aliases_enabled))parts.push('alias verificados: '+source.verified_aliases_enabled);
    if(Number.isFinite(source.identity_mismatches)&&source.identity_mismatches>0)parts.push('conflictos de identidad: '+source.identity_mismatches);
+   const identityMismatchChannels=(Array.isArray(source.identity_mismatch_channels)?source.identity_mismatch_channels:[]).filter(item=>item&&item.source_id);
+   if(identityMismatchChannels.length){
+    const summary=identityMismatchChannels.slice(0,8).map(item=>item.source_id+' ('+(item.display_name||'sin rótulo')+')').join(' / ');
+    parts.push('IDs rechazados por identidad: '+summary+(identityMismatchChannels.length>8?' · +'+(identityMismatchChannels.length-8)+' más':''));
+   }
    const excludedCount=source.excluded_channel_ids&&typeof source.excluded_channel_ids==='object'?Object.keys(source.excluded_channel_ids).length:0;
    if(excludedCount)parts.push('IDs excluidos por identidad: '+excludedCount);
    const unmatched=(Array.isArray(source.unmatched_sports_channels)?source.unmatched_sports_channels:[]).filter(item=>item&&item.source_id&&Number(item.current_or_upcoming_rows)>0&&!/^ES\\s*[-:]\\s*LALIGA\\s*-/i.test(item.display_name||''));

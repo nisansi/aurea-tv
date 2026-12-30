@@ -95,6 +95,16 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(rows, {})
         self.assertEqual(stats["mapped_source_channels"], 0)
         self.assertEqual(stats["identity_mismatches"], 1)
+        self.assertEqual(stats["identity_mismatch_channels"], [
+            {"source_id": "DAZN2.es", "display_name": "DAZN 3.es"}
+        ])
+        diagnostics = build_channel_diagnostics(
+            [{"name": f"Channel {i}"} for i in range(50)],
+            [], {}, now_ms=self.start,
+            identity_mismatch_channels=stats["identity_mismatch_channels"],
+        )
+        self.assertEqual(diagnostics[43]["status"], "identity_mismatch")
+        self.assertEqual(diagnostics[43]["identity_mismatch_ids"], ["DAZN2.es"])
 
     def test_accepts_matching_id_and_display_name(self):
         xml = b'''<?xml version="1.0"?><tv>

@@ -150,6 +150,7 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
 
     mapped: dict[str, int] = {}
     identity_mismatches = 0
+    identity_mismatch_channels: list[dict[str, str]] = []
     for channel_id, display_name in channel_names.items():
         index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
         if index is None:
@@ -158,6 +159,10 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
         # identity (e.g. DAZN2.es / DAZN 2.es). Refuse a changed or reused ID.
         if not display_name or normalize_id(channel_id) != normalize_id(display_name):
             identity_mismatches += 1
+            identity_mismatch_channels.append({
+                "source_id": channel_id,
+                "display_name": display_name,
+            })
             continue
         mapped[channel_id] = index
 
@@ -208,6 +213,7 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
     stats = {
         "mapped_source_channels": len(mapped),
         "identity_mismatches": identity_mismatches,
+        "identity_mismatch_channels": identity_mismatch_channels,
         "channels_with_programmes": len(rows),
         "programme_rows": sum(len(items) for items in rows.values()),
         "discarded": discarded,
@@ -217,7 +223,8 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
 
 
 def build_channel_diagnostics(catalog: list[dict], mapped_ids: list[str],
-                              incoming: dict[int, list[dict]], now_ms: int | None = None) -> list[dict]:
+                              incoming: dict[int, list[dict]], now_ms: int | None = None,
+                              identity_mismatch_channels: list[dict[str, str]] | None = None) -> list[dict]:
     """Report Open-EPG mapping and usable listings across the full catalogue."""
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     ids_by_index: dict[int, list[str]] = {}
@@ -225,9 +232,16 @@ def build_channel_diagnostics(catalog: list[dict], mapped_ids: list[str],
         index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
         if index is not None:
             ids_by_index.setdefault(index, []).append(channel_id)
+    rejected_by_index: dict[int, list[str]] = {}
+    for item in identity_mismatch_channels or []:
+        channel_id = str(item.get("source_id", ""))
+        index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
+        if index is not None:
+            rejected_by_index.setdefault(index, []).append(channel_id)
     result = []
     for index, channel in enumerate(catalog):
         ids = sorted(ids_by_index.get(index, []))
+        rejected_ids = sorted(rejected_by_index.get(index, []))
         valid = sum(
             1 for programme in incoming.get(index, [])
             if isinstance(programme.get("end"), (int, float)) and programme["end"] > now_ms
@@ -235,10 +249,12 @@ def build_channel_diagnostics(catalog: list[dict], mapped_ids: list[str],
         result.append({
             "channel": channel.get("name", f"channel-{index}"),
             "source_ids": ids,
+            "identity_mismatch_ids": rejected_ids,
             "valid_events": valid,
             "status": (
                 "has_valid_events" if valid else
-                "mapped_no_programmes" if ids else "no_source_mapping"
+                "mapped_no_programmes" if ids else
+                "identity_mismatch" if rejected_ids else "no_source_mapping"
             ),
         })
     return result
@@ -255,7 +271,9 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
     incoming, parsed = parse_feed(load_xml(xml_path), window_start, window_end)
     channel_diagnostics = build_channel_diagnostics(
-        catalog, parsed["mapped_ids"], incoming, now_ms=int(now.timestamp() * 1000)
+        catalog, parsed["mapped_ids"], incoming,
+        now_ms=int(now.timestamp() * 1000),
+        identity_mismatch_channels=parsed["identity_mismatch_channels"],
     )
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
@@ -300,6 +318,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "added_programmes": added,
         "source_channels_mapped": parsed["mapped_source_channels"],
         "identity_mismatches": parsed["identity_mismatches"],
+        "identity_mismatch_channels": parsed["identity_mismatch_channels"],
         "parsed_programmes": parsed["programme_rows"],
         "discarded": parsed["discarded"],
         "channel_diagnostics": channel_diagnostics,
