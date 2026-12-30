@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Supplement Áurea's guide from Movistar's public OTT EPG JSON endpoint.
+
+The endpoint and response fields follow the public iptv-org Movistar scraper.
+Only exact, unambiguous channel mappings and valid, non-placeholder events are
+merged. Existing guide entries retain priority.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import unicodedata
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+API_BASE = "https://ottcache.dof6.com/movistarplus/webplayer/OTT"
+DEMARCATION = "18"
+MADRID = ZoneInfo("Europe/Madrid")
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
+HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+    "Referer": "https://www.movistarplus.es/programacion-tv",
+}
+
+# Explicit aliases for the public Movistar channel names that differ from
+# Áurea's display names. Values are catalogue indexes in channels.json.
+CHANNEL_NAME_MAP = {
+    "M+ LALIGA": 13,
+    "M+ LALIGA 2": 14,
+    "M+ LALIGA 3": 15,
+    "M+ LALIGA 4": 16,
+    "M+ LALIGA 5": 17,
+    "M+ LALIGA 6": 18,
+    "LALIGA TV HYPERMOTION": 19,
+    "LALIGA TV HYPERMOTION 2": 20,
+    "LALIGA TV HYPERMOTION 3": 21,
+    "LALIGA TV HYPERMOTION 4": 22,
+    "LALIGA TV HYPERMOTION 5": 23,
+    "DAZN LALIGA": 24,
+    "DAZN LALIGA 2": 25,
+    "DAZN LALIGA 3": 26,
+    "DAZN LALIGA 4": 27,
+    "DAZN LALIGA 5": 28,
+    "M+ LIGA DE CAMPEONES": 29,
+    **{f"M+ LIGA DE CAMPEONES {i}": 29 + i for i in range(2, 11)},
+    "PRIMERA FEDERACIÓN": 39,
+    "DAZN 1": 42,
+    "DAZN 2": 43,
+    "DAZN 3": 44,
+    "DAZN 4": 45,
+    "DAZN F1": 46,
+    "DAZN MOTOGP": 47,
+    "DAZN BALONCESTO": 48,
+    "M+ BALONCESTO": 49,
+}
+
+FILLERS = {
+    "loop", "disfruta de dazn en movistar plus", "sin programación",
+    "sin programacion", "programación no disponible",
+    "programacion no disponible",
+}
+
+
+def normalize(value: str) -> str:
+    value = " ".join((value or "").split()).casefold()
+    value = unicodedata.normalize("NFKD", value)
+    return "".join(ch for ch in value if not unicodedata.combining(ch))
+
+
+def channel_index(name: str) -> int | None:
+    key = normalize(name)
+    for label, index in CHANNEL_NAME_MAP.items():
+        if normalize(label) == key:
+            return index
+    return None
+
+
+def parse_epoch_ms(value) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    # Movistar returns Unix milliseconds. Also tolerate seconds explicitly.
+    if number < 100_000_000_000:
+        number *= 1000
+    if number < 0:
+        return None
+    return int(number)
+
+
+def parse_event(item: dict, channel_name: str, window_start: int, window_end: int) -> dict | None:
+    title = " ".join(str(item.get("Titulo") or item.get("title") or "").split())
+    if not title:
+        return None
+    normalized = normalize(title)
+    if normalized == normalize(channel_name) or normalized in FILLERS:
+        return None
+    if normalized.startswith("disfruta de dazn"):
+        return None
+
+    start = parse_epoch_ms(item.get("FechaHoraInicio", item.get("start")))
+    end = parse_epoch_ms(item.get("FechaHoraFin", item.get("stop")))
+    if start is None or end is None or start >= end:
+        return None
+    if end - start > 24 * 60 * 60 * 1000:
+        return None
+    if end <= window_start or start >= window_end:
+        return None
+
+    event = {"start": start, "end": end, "title": title}
+    description = " ".join(str(item.get("Resena") or item.get("description") or "").split())
+    if description:
+        event["description"] = description[:850]
+    return event
+
+
+def request_json(url: str):
+    request = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=25) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def fetch_channel_catalog() -> list[dict]:
+    query = urllib.parse.urlencode({
+        "mdrm": "true", "tlsstream": "true",
+        "demarcation": DEMARCATION, "version": "8",
+    })
+    payload = request_json(f"{API_BASE}/contents/channels?{query}")
+    if isinstance(payload, dict):
+        payload = payload.get("data") or payload.get("channels") or payload.get("response")
+    if not isinstance(payload, list):
+        raise ValueError("El catálogo OTT de Movistar no devolvió una lista de canales")
+    return payload
+
+
+def fetch_channel_day(channel_id: str, day: datetime):
+    query = urllib.parse.urlencode({
+        "from": day.strftime("%Y-%m-%dT00:00:00"),
+        "span": "1",
+        "channel": channel_id,
+        "version": "8",
+        "mdrm": "true",
+        "tlsstream": "true",
+        "demarcation": DEMARCATION,
+    })
+    payload = request_json(f"{API_BASE}/epg?{query}")
+    if isinstance(payload, dict):
+        payload = payload.get("data") or payload.get("programs") or payload.get("programmes") or [payload]
+    if not isinstance(payload, list):
+        raise ValueError("Respuesta EPG no válida")
+    return payload
+
+
+def merge(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
+    result = [dict(x) for x in existing if x.get("title") and x.get("start", 0) < x.get("end", 0)]
+    added = 0
+    for event in sorted(incoming, key=lambda x: (x["start"], x["end"], x["title"])):
+        if any(x["start"] == event["start"] and normalize(x["title"]) == normalize(event["title"]) for x in result):
+            continue
+        if any(x["start"] < event["end"] and x["end"] > event["start"] for x in result):
+            continue
+        result.append(dict(event))
+        added += 1
+    result.sort(key=lambda x: (x["start"], x["end"]))
+    return result, added
+
+
+def augment(package_dir: Path, channels_payload: list[dict] | None = None,
+            fetcher=fetch_channel_day) -> dict:
+    package_dir = package_dir.resolve()
+    guide_path = package_dir / "dist" / "guide.json"
+    catalog_path = package_dir / "channels.json"
+    guide = json.loads(guide_path.read_text(encoding="utf-8"))
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+
+    channels = channels_payload if channels_payload is not None else fetch_channel_catalog()
+    selected = {}
+    unmatched = []
+    for channel in channels:
+        name = " ".join(str(channel.get("Nombre") or channel.get("name") or "").split())
+        channel_id = str(channel.get("CodCadenaTv") or channel.get("site_id") or "").strip()
+        index = channel_index(name)
+        if not channel_id or index is None:
+            continue
+        if index < len(catalog) and catalog[index].get("name"):
+            selected.setdefault(index, (channel_id, name))
+
+    now = datetime.now(MADRID)
+    start_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
+    window_end = int((now + timedelta(days=3)).timestamp() * 1000)
+    jobs = [(index, channel_id, name, start_day + timedelta(days=offset))
+            for index, (channel_id, name) in selected.items()
+            for offset in range(3)]
+
+    programmes: dict[int, list[dict]] = {}
+    errors = {}
+    successful = 0
+
+    def run(job):
+        index, channel_id, name, day = job
+        return index, channel_id, name, fetcher(channel_id, day)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {pool.submit(run, job): job for job in jobs}
+        for future in as_completed(futures):
+            index, channel_id, name, day = futures[future]
+            try:
+                _, _, _, raw_events = future.result()
+                successful += 1
+                for raw in raw_events:
+                    event = parse_event(raw, name, window_start, window_end)
+                    if event:
+                        programmes.setdefault(index, []).append(event)
+            except Exception as exc:
+                errors[f"{channel_id}:{day.date().isoformat()}"] = f"{type(exc).__name__}: {exc}"
+
+    by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
+    added = 0
+    channels_with_data = 0
+    matched = set()
+    for index, events in programmes.items():
+        if index >= len(catalog) or not events:
+            continue
+        name = catalog[index]["name"]
+        current = by_name.get(name)
+        if current is None:
+            current = {"name": name, "source": 5, "updated": int(now.timestamp() * 1000), "shows": []}
+            guide.setdefault("channels", []).append(current)
+            by_name[name] = current
+        merged, count = merge(current.get("shows", []), events)
+        current["shows"] = merged
+        if count:
+            current["updated"] = int(now.timestamp() * 1000)
+            added += count
+        if merged:
+            channels_with_data += 1
+            matched.add(index)
+
+    guide["channels"].sort(key=lambda ch: next(
+        (i for i, item in enumerate(catalog) if item["name"] == ch.get("name")), 999
+    ))
+    guide["matched"] = sorted(set(guide.get("matched", [])) | matched)
+    temp = guide_path.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temp.replace(guide_path)
+
+    return {
+        "api_channels_matched": len(selected),
+        "requests_ok": successful,
+        "requests_total": len(jobs),
+        "channels_with_programmes": channels_with_data,
+        "added_programmes": added,
+        "errors": errors,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--package", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        stats = augment(args.package)
+        print("Movistar OTT API EPG:", json.dumps(stats, ensure_ascii=False))
+    except Exception as exc:
+        print(f"Movistar OTT API no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
