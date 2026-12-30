@@ -140,7 +140,7 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     elif new_test_name not in engine_test:
         raise ValueError("No se encontró el test de longitud del catálogo de 50/56 canales")
 
-    count_pattern = re.compile(r"(assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*)50(\s*\))")
+    count_pattern = re.compile(r"(assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*)50(\s*,?\s*\))")
     engine_test, count_replacements = count_pattern.subn(r"\g<1>56\2", engine_test)
     engine_test = engine_test.replace(
         "self.assertEqual(len({c['name'] for c in CATALOG}), 50)",

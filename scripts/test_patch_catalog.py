@@ -19,13 +19,13 @@ class PatchCatalogTests(unittest.TestCase):
         cache_dir.mkdir()
         (cache_dir / "test_epg_engine.cpython-312.pyc").write_bytes(b"stale-bytecode")
         (root / "tests" / "test_epg_engine.py").write_text(
-            "def test_catalog_has_exactly_50_unique_channels(self):\n"
-            "    self.assertEqual(\n"
-            "        len(CATALOG),\n"
-            "        50,\n"
-            "    self.assertEqual(len({c['name'] for c in CATALOG}), 50)\n"
-            "    )\n"
-            "def test_all_50_catalog_names_resolve_for_each_source(self):\n",
+            "def test_catalog_has_exactly_50_unique_channels(self):\\n"
+            "    self.assertEqual(\\n"
+            "        len(CATALOG),\\n"
+            "        50,\\n"
+            "    )\\n"
+            "    self.assertEqual(len({c['name'] for c in CATALOG}), 50)\\n"
+            "def test_all_50_catalog_names_resolve_for_each_source(self):\\n",
             encoding="utf-8",
         )
         (root / "dist" / "index.html").write_text(
