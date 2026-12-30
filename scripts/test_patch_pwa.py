@@ -75,6 +75,10 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("Math.round(ready.length*100/total)", SAFE_LOAD)
         self.assertIn("missing.map(channel=>channel.name)", SAFE_LOAD)
         self.assertIn("Todos los canales tienen programación", SAFE_LOAD)
+        self.assertIn("channel_diagnostics", SAFE_LOAD)
+        self.assertIn("no_source_mapping", SAFE_LOAD)
+        self.assertIn("mapped_but_empty", SAFE_LOAD)
+        self.assertIn("solo relleno o títulos no válidos", SAFE_LOAD)
 
     def test_footer_source_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
@@ -97,7 +101,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
-        self.assertIn("aurea-shell-v15", SAFE_SW_CACHE)
+        self.assertIn("aurea-shell-v16", SAFE_SW_CACHE)
 
     def test_service_worker_marks_cached_guide_as_stale(self):
         source = OLD_SW_CACHE + ";try{fetch()}" + OLD_SW_FALLBACK
