@@ -17,10 +17,10 @@ En cada ejecución:
 2. Compila los módulos Python y ejecuta las pruebas del motor XMLTV y de las integraciones.
 3. Consulta las tres fuentes XMLTV primarias configuradas.
 4. Complementa la guía con Orange TV mediante sus segmentos EPG públicos y con el XMLTV diario de Movistar Plus publicado por [raulfdeztdo/epg](https://github.com/raulfdeztdo/epg).
-5. Para Primera Federación, consulta también su página oficial de programación de Movistar Plus.
+5. Consulta las fichas oficiales de los canales de Movistar para complementar las señales principales; Primera Federación conserva además su página específica de programación.
 6. Contrasta los datos con Teleonline y JoomBall España.
 7. Fusiona solo emisiones válidas que no solapen con las existentes; la programación primaria tiene prioridad.
-8. Descarta los bloques genéricos que repiten el nombre del canal, promociones y rellenos como `LOOP`.
+8. Descarta los bloques genéricos que repiten el nombre del canal, promociones, `LOOP` y marcadores como `Próximo partido`.
 9. Valida la guía antes de publicar únicamente el directorio web `dist/`.
 
 Las integraciones complementarias son tolerantes a fallos: si una fuente no responde o cambia su formato, se conserva la guía válida de las demás fuentes. No se crean programas ni horarios ficticios.
