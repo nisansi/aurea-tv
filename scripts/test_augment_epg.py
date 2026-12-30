@@ -1,9 +1,19 @@
 import unittest
 
-from scripts.augment_epg import merge_programmes
+from scripts.augment_epg import build_channel_diagnostics, merge_programmes
 
 
 class MergeProgrammesTests(unittest.TestCase):
+
+    def test_channel_diagnostics_cover_mapped_empty_and_unmapped_channels(self):
+        catalog = [{"name": f"Channel {i}"} for i in range(3)]
+        matches = {"mapped-with-program": 0, "mapped-empty": 1}
+        rows = {"mapped-with-program": {"event-1": {"title": "Match"}}}
+        diagnostics = build_channel_diagnostics(catalog, matches, rows)
+        self.assertEqual(diagnostics[0]["status"], "has_valid_events")
+        self.assertEqual(diagnostics[1]["status"], "mapped_no_programmes")
+        self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
+
     def test_keeps_existing_on_overlap_and_adds_gap(self):
         existing = [{"start": 100, "end": 200, "title": "Original"}]
         incoming = [
