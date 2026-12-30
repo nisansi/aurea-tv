@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, parse_channel_landing_page, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -50,6 +50,14 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(diagnostics[1]["status"], "has_data")
         self.assertEqual(diagnostics[1]["html_valid_in_window"], 1)
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
+
+    def test_filters_upcoming_match_channel_placeholder(self):
+        node = ET.fromstring(
+            '<programme channel="mligs" start="20261230040000 +0000" stop="20261230080000 +0000">'
+            '<title>Próximo partido - LALIGA TV HYPERMOTION</title></programme>'
+        )
+        self.assertTrue(is_placeholder_title("Próximo partido - LALIGA TV HYPERMOTION", "M+ LaLiga HyperMotion 1"))
+        self.assertIsNone(parse_programme(node, "LALIGA TV HYPERMOTION", 0, 9999999999999))
 
     def test_filters_channel_name_placeholder(self):
         node = ET.fromstring(
