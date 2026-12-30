@@ -1,7 +1,7 @@
 import unittest
 
 from scripts.patch_pwa import (
-    OLD_TICK, SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
+    OLD_TICK, SAFE_TICK, LEGACY_SAFE_TICK, OLD_DECL, SAFE_DECL, OLD_FETCH, SAFE_FETCH,
     OLD_SUCCESS, SAFE_SUCCESS, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_GRID, SAFE_GRID,
     OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
@@ -15,6 +15,16 @@ class PwaPatchTests(unittest.TestCase):
 
     def test_is_idempotent_for_safe_tick(self):
         self.assertEqual(patch_content(SAFE_TICK), SAFE_TICK)
+
+    def test_upgrades_visibility_safe_two_hour_tick_to_hourly(self):
+        from scripts.patch_pwa import patch_index_content
+        source = ";".join([
+            LEGACY_SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS,
+            SAFE_DATA, SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK
+        ])
+        result = patch_index_content(source)
+        self.assertIn(SAFE_TICK, result)
+        self.assertNotIn(LEGACY_SAFE_TICK, result)
 
     def test_patches_index_for_stale_and_live_state(self):
         old = [OLD_TICK, OLD_DECL, OLD_FETCH, OLD_SUCCESS, OLD_DATA,
