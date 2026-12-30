@@ -19,7 +19,7 @@ OLD_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,l
 SAFE_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,liveNow:d.live_now||{},logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
 
 OLD_RENDER = "let cur=shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
-SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<2*hr,cur=liveActive?null:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
+SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<2*hr,cur=liveActive?{title:liveNow.title}:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
 OLD_SEARCH = "if(search&&!items.length)return '';"
 SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
 OLD_BLOCK = "let block=(p,live)=>p?"
