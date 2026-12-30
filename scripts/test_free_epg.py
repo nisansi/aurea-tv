@@ -63,6 +63,25 @@ class FreeEpgTests(unittest.TestCase):
         self.assertEqual(stats["discarded"]["placeholder"], 2)
         self.assertEqual(stats["discarded"]["unmapped_channel"], 1)
 
+    def test_excludes_dazn_motogp_feed_rows_with_unrelated_general_schedule(self):
+        catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+        catalog[47] = {"name": "DAZN MotoGP", "aliases": []}
+        xml = b'''<?xml version="1.0"?><tv>
+          <channel id="DAZNMotoGP.es"><display-name>ES - DAZN MotoGP</display-name></channel>
+          <programme channel="DAZNMotoGP.es" start="20261230130000 +0000" stop="20261230140000 +0000"><title>Informativo territorial 2</title></programme>
+          <programme channel="DAZNMotoGP.es" start="20261230140000 +0000" stop="20261230150000 +0000"><title>Directo al grano</title></programme>
+        </tv>'''
+        incoming, diagnostics, stats = parse_feed(
+            xml, catalog, self.now_ms - 1, self.end + 1, now_ms=self.now_ms
+        )
+        self.assertNotIn(47, incoming)
+        self.assertEqual(stats["excluded_channel_ids"], {
+            "DAZNMotoGP.es": "El feed entrega programación general no relacionada con MotoGP"
+        })
+        self.assertEqual(stats["discarded"]["excluded_channel"], 2)
+        self.assertEqual(diagnostics[47]["status"], "excluded_unverified_source")
+        self.assertEqual(diagnostics[47]["source_ids"], ["DAZNMotoGP.es"])
+
     def test_ambiguous_display_name_is_not_imported(self):
         catalog = [
             {"name": "Channel A", "aliases": ["Shared channel"]},

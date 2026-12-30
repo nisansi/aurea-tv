@@ -34,6 +34,11 @@ USER_AGENT = "AureaTV-EPG/1.0 (+https://github.com/nisansi/aurea-tv)"
 MAX_COMPRESSED_BYTES = 30 * 1024 * 1024
 MAX_XML_BYTES = 100 * 1024 * 1024
 MAX_PROGRAMME_DURATION_MS = 24 * 60 * 60 * 1000
+# This upstream ID is currently labelled DAZN MotoGP but its XMLTV rows contain
+# general terrestrial entertainment listings. Keep it unmapped until verified.
+EXCLUDED_CHANNEL_IDS = {
+    "daznmotogp.es": "El feed entrega programación general no relacionada con MotoGP",
+}
 PLACEHOLDERS = {
     "fueradeemision", "sinsenal", "sinprogramacion", "programacionnodisponible",
     "informaciondelcanal", "publicidad", "continuidad", "nop disponible",
@@ -87,6 +92,8 @@ def parse_feed(
     mapped_ids: dict[str, int] = {}
     display_by_id: dict[str, str] = {}
     diagnostics_by_index: dict[int, list[str]] = {}
+    excluded_by_index: dict[int, list[str]] = {}
+    excluded_channel_ids: dict[str, str] = {}
     identity_mismatches = 0
     feed_names_sample: list[str] = []
     sports_names_sample: list[str] = []
@@ -98,6 +105,18 @@ def parse_feed(
             continue
         channel_id = str(node.attrib.get("id", "")).strip()
         if not channel_id:
+            continue
+        excluded_reason = EXCLUDED_CHANNEL_IDS.get(channel_id.casefold())
+        if excluded_reason:
+            excluded_channel_ids[channel_id] = excluded_reason
+            excluded_matches: set[int] = set()
+            for display_node in node:
+                if local_name(display_node.tag) == "display-name":
+                    display = " ".join("".join(display_node.itertext()).split())
+                    excluded_matches.update(lookup.get(normalize_name(display), set()))
+            if len(excluded_matches) == 1:
+                excluded_index = next(iter(excluded_matches))
+                excluded_by_index.setdefault(excluded_index, []).append(channel_id)
             continue
         matched: set[int] = set()
         matched_display: list[str] = []
@@ -140,7 +159,7 @@ def parse_feed(
         channel_id = str(node.attrib.get("channel", "")).strip()
         index = mapped_ids.get(channel_id)
         if index is None:
-            discarded["unmapped_channel"] += 1
+            discarded["excluded_channel" if channel_id in excluded_channel_ids else "unmapped_channel"] += 1
             continue
         title_node = next((child for child in node if local_name(child.tag) == "title"), None)
         title = " ".join("".join(title_node.itertext()).split()) if title_node is not None else ""
@@ -182,17 +201,19 @@ def parse_feed(
     channel_diagnostics = []
     for index, channel in enumerate(catalog):
         ids = sorted(diagnostics_by_index.get(index, []))
+        excluded_ids = sorted(excluded_by_index.get(index, []))
         valid_events = sum(
             1 for event in incoming.get(index, [])
             if isinstance(event.get("end"), (int, float)) and event["end"] > now_ms
         )
         channel_diagnostics.append({
             "channel": channel.get("name", f"channel-{index}"),
-            "source_ids": ids,
+            "source_ids": ids + excluded_ids,
             "valid_events": valid_events,
             "status": (
                 "has_valid_events" if valid_events else
-                "mapped_no_programmes" if ids else "no_source_mapping"
+                "mapped_no_programmes" if ids else
+                "excluded_unverified_source" if excluded_ids else "no_source_mapping"
             ),
         })
 
@@ -201,6 +222,7 @@ def parse_feed(
         "channels_with_programmes": sum(1 for events in incoming.values() if any(e["end"] > now_ms for e in events)),
         "parsed_programmes": parsed,
         "identity_mismatches": identity_mismatches,
+        "excluded_channel_ids": excluded_channel_ids,
         "discarded": dict(discarded),
         "feed_channel_names_sample": feed_names_sample,
         "feed_sports_names_sample": sports_names_sample,
@@ -277,6 +299,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "parsed_programmes": stats["parsed_programmes"],
         "added_programmes": added_programmes,
         "identity_mismatches": stats["identity_mismatches"],
+        "excluded_channel_ids": stats["excluded_channel_ids"],
         "discarded": stats["discarded"],
         "channel_diagnostics": channel_diagnostics,
     })

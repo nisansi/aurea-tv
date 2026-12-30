@@ -43,6 +43,7 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
     if(!diagnosis)return '';
     if(diagnosis.status==='source_error')return source.name+': error al consultar';
     if(diagnosis.status==='partial_source_error')return source.name+': datos válidos, con errores parciales ('+(diagnosis.source_errors||0)+')';
+    if(diagnosis.status==='excluded_unverified_source')return source.name+': asociación excluida por datos incoherentes';
     if(diagnosis.status==='no_source_mapping')return source.name+': sin correspondencia';
     if(['mapped_but_empty','mapped_no_programmes','no_valid_events'].includes(diagnosis.status))return source.name+': mapeado, sin emisiones válidas';
     if(['has_valid_events','has_data'].includes(diagnosis.status)){let n=diagnosis.valid_events??diagnosis.xmltv_valid_in_window??diagnosis.html_valid_in_window??0;return source.name+': datos válidos ('+n+')'}
