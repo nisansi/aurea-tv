@@ -37,26 +37,26 @@ La información «Ahora en emisión» depende de que Movistar publique ese marca
 
 ## Fuente adicional: Open-EPG España
 
-Se ha añadido un lector de respaldo para 26 identificadores explícitos de los canales de Áurea: señales DAZN, LaLiga, Hypermotion, M+ Liga de Campeones y Primera Federación. El índice público de Open-EPG España declara 595 canales. El proveedor indica que su guía contiene hasta dos días de parrilla, se construye al menos dos veces al día y recomienda descargarla una vez al día alrededor de las 20:00; el límite publicado es de 20 descargas por archivo y día (guías Open-EPG: https://www.open-epg.com/app/guides.php; índice de canales España: https://www.open-epg.com/merged/spain.xml.txt).
+Se ha añadido un lector de respaldo para 26 identificadores explícitos de los canales de Áurea: señales DAZN, LaLiga, Hypermotion, M+ Liga de Campeones y Primera Federación. El índice público de Open-EPG España declara 595 canales. El proveedor indica que su guía contiene hasta dos días de parrilla, se construye al menos dos veces al día y recomienda descargarla una vez al día alrededor de las 20:00; el límite publicado es de 20 descargas por archivo y día (guías Open-EPG: https://www.open-epg.com/app/guides.php; índice de canales España: https://www.open-epg.com/files/spain.xml.gz).
 
 La integración descarga el XML comprimido solo en la ejecución horaria posterior a las 20:00 de Madrid y reutiliza la copia mediante una caché diaria. Solo acepta IDs concretos, descarta títulos que repiten el nombre del canal y conserva la programación existente cuando hay solapes. No se asigna el ID ambiguo MotoGP.es a «DAZN MotoGP», ni se inventan IDs para canales que no aparecen en el índice. La descarga real todavía está pendiente de la primera ejecución programada en esa franja.
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 106](https://github.com/nisansi/aurea-tv/actions/runs/52745176125). Publicación completada en GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 109](https://github.com/nisansi/aurea-tv/actions/runs/52746711863), intento 2. Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
 - Guía publicada: 29 canales con programación válida, 2.151 programas y 1.997 programas futuros en el momento de validar.
-- Evolución desde el run 103: 28 programas más.
 - Centro deportivo: 50 eventos publicados.
-- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 81 programas añadidos.
-- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 2 programas nuevos, 79 bloques de relleno eliminados, 0 errores HTML y 3 marcadores válidos «Ahora en emisión».
-- JoomBall España: 13 canales asociados, 12 con datos y 16 programas nuevos.
-- Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
+- Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
+- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 80 programas añadidos. El catálogo remoto no respondió, por lo que se usaron únicamente los identificadores verificados y se descargaron los nueve segmentos EPG.
+- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 3 programas nuevos, 79 bloques de relleno eliminados y 0 errores en las fichas HTML.
 - API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; sin programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
-- PWA: caché v13 con aviso cuando se muestra una guía guardada potencialmente desactualizada; las actualizaciones de red se pausan en segundo plano y los recordatorios siguen comprobándose cuando el navegador ejecuta el temporizador.
-- Open-EPG: lector y caché diaria añadidos; 5 pruebas específicas correctas. En el run 106 la descarga se omitió por estar fuera de la franja diaria; todavía no cuenta como fuente importada en la guía.
-- Validación: 59 pruebas de integración correctas y 9 pruebas del motor XMLTV; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
+- JoomBall España: 13 canales asociados, 12 con datos y 16 programas nuevos.
+- Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario.
+- Open-EPG: lector y caché diaria añadidos; 5 pruebas específicas correctas. En el run 109 la descarga se omitió por estar fuera de la franja diaria recomendada; por tanto, todavía no cuenta como fuente importada en la guía.
+- Validación: 61 pruebas de integración correctas y 9 pruebas del motor XMLTV; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
 - La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
