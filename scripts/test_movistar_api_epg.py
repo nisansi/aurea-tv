@@ -123,6 +123,12 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(stats["channel_diagnostics"][0]["raw_events"], 3)
             self.assertEqual(stats["channel_diagnostics"][0]["added_events"], 1)
             self.assertEqual(updated["channels"][0]["shows"][0]["title"], "Partido de prueba")
+            health = next(item for item in updated["health"] if item["name"] == "Movistar OTT API EPG")
+            diagnostics = {item["channel"]: item for item in health["channel_diagnostics"]}
+            self.assertEqual(diagnostics["M+ LaLiga 2"]["status"], "has_valid_events")
+            self.assertEqual(diagnostics["M+ LaLiga 2"]["valid_events"], 3)
+            self.assertEqual(diagnostics["Channel 13"]["status"], "no_source_mapping")
+            self.assertEqual(len(health["channel_diagnostics"]), 50)
             self.assertEqual(len(calls), 3)
 
 
