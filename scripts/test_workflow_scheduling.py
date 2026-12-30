@@ -1,0 +1,48 @@
+"""Regression checks for the GitHub Actions EPG schedule gates."""
+import unittest
+from pathlib import Path
+
+
+WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "deploy.yml"
+TEXT = WORKFLOW.read_text(encoding="utf-8")
+
+
+def step(name: str) -> str:
+    marker = f"      - name: {name}\n"
+    if TEXT.count(marker) != 1:
+        raise AssertionError(f"Expected exactly one workflow step named {name!r}")
+    tail = TEXT.split(marker, 1)[1]
+    return tail.split("\n      - name:", 1)[0]
+
+
+class WorkflowSchedulingTests(unittest.TestCase):
+    def test_open_epg_window_uses_madrid_local_hour(self):
+        prepare = step("Prepare Open-EPG cache day (Madrid)")
+        self.assertIn('hour="$(TZ=Europe/Madrid date +%H)"', prepare)
+        self.assertIn('echo "eligible=true" >> "$GITHUB_OUTPUT"', prepare)
+        self.assertIn('echo "eligible=false" >> "$GITHUB_OUTPUT"', prepare)
+        self.assertIn('[ "$hour" -ge 20 ]', prepare)
+
+    def test_download_is_gated_until_the_daily_window(self):
+        download = step("Download Open-EPG Spain once daily after 20:00 Madrid")
+        self.assertIn("steps.open_epg_day.outputs.eligible == 'true'", download)
+        # Keep a second guard inside the script, in case the action is changed later.
+        self.assertIn('hour="$(TZ=Europe/Madrid date +%H)"', download)
+        self.assertIn('[ "$hour" -lt 20 ]', download)
+
+    def test_expected_wait_before_20_does_not_record_a_source_failure(self):
+        record = step("Record Open-EPG attempt when no daily feed was imported")
+        self.assertIn("steps.open_epg_day.outputs.eligible == 'true'", record)
+        self.assertIn("steps.download_open_epg.outputs.downloaded != 'true'", record)
+        self.assertNotIn("eligible == 'false'", record)
+
+    def test_cache_restore_and_cached_feed_import_remain_available(self):
+        restore = step("Restore Open-EPG Spain daily guide")
+        supplement = step("Supplement guide from Open-EPG Spain (daily cached)")
+        self.assertIn("actions/cache/restore@v4", restore)
+        self.assertIn("steps.open_epg_cache.outputs.cache-hit == 'true'", supplement)
+        self.assertIn("steps.download_open_epg.outputs.downloaded == 'true'", supplement)
+
+
+if __name__ == "__main__":
+    unittest.main()
