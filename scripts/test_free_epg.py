@@ -109,9 +109,16 @@ class FreeEpgTests(unittest.TestCase):
         rows = ['<?xml version="1.0"?><tv>']
         for channel_id, display, _index, _title in channels:
             rows.append(f'<channel id="{channel_id}"><display-name>{display}</display-name></channel>')
-        for channel_id, _display, _index, title in channels:
+        for channel_id, display, index, title in channels:
             start = datetime.fromtimestamp(self.start / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
             end = datetime.fromtimestamp(self.end / 1000, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+            generic_title = {
+                19: "LALIGA TV HYPERMOTION",
+                20: "LALIGA TV HYPERMOTION 2",
+                14: "M+ LaLiga 2",
+                15: "M+ LaLiga 3",
+            }[index]
+            rows.append(f'<programme channel="{channel_id}" start="{start}" stop="{end}"><title>{generic_title}</title></programme>')
             rows.append(f'<programme channel="{channel_id}" start="{start}" stop="{end}"><title>{title}</title></programme>')
         rows.append('</tv>')
         incoming, diagnostics, stats = parse_feed(
@@ -121,6 +128,7 @@ class FreeEpgTests(unittest.TestCase):
         self.assertEqual(stats["source_channels_mapped"], 4)
         self.assertEqual(stats["channels_with_programmes"], 4)
         self.assertEqual(stats["verified_aliases_enabled"], 4)
+        self.assertEqual(stats["discarded"]["placeholder"], 4)
         self.assertEqual([incoming[index][0]["title"] for index in (19, 20, 14, 15)], [
             item[3] for item in channels
         ])

@@ -51,6 +51,7 @@ PLACEHOLDERS = {
     "fueradeemision", "sinsenal", "sinprogramacion", "programacionnodisponible",
     "informaciondelcanal", "publicidad", "continuidad", "nop disponible",
     "nodisponible", "disfrutadedaznenmovistarplus",
+    "laligatvhypermotion", "laligatvhypermotion2",
 }
 
 
