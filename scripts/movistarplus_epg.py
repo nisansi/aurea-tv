@@ -48,14 +48,12 @@ HTML_CHANNEL_MAP = {
     "mcopa": 39,
     "dazn3": 44,
     "dazn4": 45,
-    "dazmot": 47,
     **{f"chap{i}": 29 + i for i in range(1, 10)},
 }
 HTML_CHANNEL_NAMES = {
     "mcopa": "Primera Federación",
     "dazn3": "DAZN 3",
     "dazn4": "DAZN 4",
-    "dazmot": "DAZN MotoGP",
     **{f"chap{i}": f"M+ Liga de Campeones {i + 1}" for i in range(1, 10)},
 }
 # Channel landing pages expose a second, official schedule view. These exact

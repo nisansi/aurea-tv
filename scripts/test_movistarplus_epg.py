@@ -41,9 +41,12 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertNotIn(normalize("Nombre duplicado"), lookup)
 
 
-    def test_official_dazn_motogp_schedule_slug_is_mapped_to_exact_catalog_channel(self):
-        self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
-        self.assertEqual(HTML_CHANNEL_NAMES["dazmot"], "DAZN MotoGP")
+    def test_dazn_motogp_slug_is_not_imported_when_public_endpoint_identity_is_unstable(self):
+        # The public search index exposes a DAZN MotoGP page, but the live
+        # schedule endpoint returned a different channel page on 30 Dec–1 Jan.
+        # Keep the channel unmapped until the scraper receives a stable
+        # identity-verified page rather than recording repeated source errors.
+        self.assertNotIn("dazmot", HTML_CHANNEL_MAP)
 
     def test_channel_diagnostics_distinguish_empty_from_unmapped(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(16)]
@@ -363,8 +366,6 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(HTML_CHANNEL_MAP["dazn4"], 45)
         self.assertEqual(HTML_CHANNEL_NAMES["dazn3"], "DAZN 3")
         self.assertEqual(HTML_CHANNEL_NAMES["dazn4"], "DAZN 4")
-        self.assertEqual(HTML_CHANNEL_MAP["dazmot"], 47)
-        self.assertEqual(HTML_CHANNEL_NAMES["dazmot"], "DAZN MotoGP")
 
     def test_parse_official_dazn_schedule_discards_promo_and_keeps_match(self):
         html = """
