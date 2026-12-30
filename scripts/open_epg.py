@@ -300,8 +300,10 @@ def main() -> int:
         stats = augment(args.package, args.xml)
     except Exception as exc:
         print(f"Open-EPG Spain no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
+        record_source_check(args.package, "Open-EPG Spain", False, str(exc))
         return 0
     print("Open-EPG Spain:", json.dumps(stats, ensure_ascii=False))
+    record_source_check(args.package, "Open-EPG Spain", stats.get("programme_rows", 0) > 0)
     return 0
 
 
