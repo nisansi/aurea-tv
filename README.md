@@ -44,20 +44,23 @@ La integración descarga el XML comprimido solo en la ejecución programada post
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 159](https://github.com/nisansi/aurea-tv/actions/runs/52756991006). Publicación completada en GitHub Pages.
+Ejecución correcta del 30-12-2026: [run 164](https://github.com/nisansi/aurea-tv/actions/runs/52758550469). Publicación completada en GitHub Pages.
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.132 programas y 1.980 programas futuros en el momento de validar.
+- Guía publicada: 29 canales con programación válida, 2.132 programas y 1.978 programas futuros en el momento de validar.
 - Centro deportivo: 50 eventos publicados.
 - Estado «Ahora en emisión»: 4 marcadores vigentes detectados en las fichas de Movistar durante esta ejecución.
-- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 80 programas añadidos.
-- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 1 programa nuevo, 79 bloques de relleno eliminados, 0 errores en las fichas HTML y 4 marcadores de emisión detectados.
-- API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; sin programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
-- Teleonline y JoomBall: ambas fuentes respondieron; no añadieron programas nuevos en esta ejecución porque los eventos válidos ya estaban cubiertos o no había huecos sin solape.
-- Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario. El resumen dinámico muestra canales con datos sobre el catálogo total, porcentaje de cobertura y número de programas («Guía disponible · X/Y canales · Z programas»). El desplegable enumera los canales sin programación y cruza los diagnósticos por canal de Orange TV (50), Movistar Plus (37), API OTT de Movistar (50), Teleonline (50) y JoomBall (50). Por proveedor distingue «sin correspondencia», «mapeado sin emisiones válidas», «datos válidos», «error al consultar» y «consulta omitida por cobertura existente». La ficha individual de un canal vacío usa un estado neutral derivado de esos diagnósticos: no interpreta la falta de horarios como prueba de inactividad. Open-EPG añadirá su diagnóstico de 50 canales cuando se realice la primera descarga diaria real.
-- PWA: Service Worker con caché de shell v18 para que las instalaciones existentes actualicen el nuevo HTML y el diagnóstico desplegable de cobertura.
-- Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. La restauración de caché, descarga, guardado e importación no bloquean la publicación si la fuente falla. En el run 126 la descarga se omitió por estar fuera de la franja diaria; todavía no cuenta como fuente importada en la guía.
-- Validación: 73 pruebas de integración correctas y 9 pruebas del motor XMLTV (82 en total); sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- **EPG dobleM:** 50 diagnósticos individuales; 29 canales con emisiones válidas, 20 con correspondencia pero sin emisiones válidas en la ventana y 1 sin correspondencia.
+- **EPGShare:** 50 diagnósticos individuales; 21 canales con emisiones válidas, 11 mapeados sin emisiones válidas y 18 sin correspondencia.
+- **TDTChannels:** 50 diagnósticos individuales; 6 canales con emisiones válidas y 44 sin correspondencia.
+- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 80 programas añadidos. El catálogo remoto no respondió en esta ejecución; el proceso utilizó los identificadores verificados disponibles.
+- Movistar Plus: 40 identificadores de catálogo, 24 canales con programación útil, 0 programas nuevos, 79 bloques de relleno eliminados, 0 errores en las fichas HTML y 4 marcadores de emisión detectados.
+- API OTT de Movistar: 27 canales asociados y 63 de 63 consultas correctas; 5 canales con datos válidos y 0 programas nuevos adicionales porque los datos válidos ya estaban cubiertos o se solapaban.
+- Teleonline y JoomBall: ambas fuentes respondieron; 27 y 12 canales, respectivamente, con datos válidos; no añadieron programas nuevos porque los eventos válidos ya estaban cubiertos o no había huecos sin solape.
+- Diagnóstico de cobertura: el desplegable cruza ahora los resultados individuales de **EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, API OTT de Movistar, Teleonline y JoomBall**. Cada una de estas fuentes aporta 50 entradas por canal. Se distinguen «sin correspondencia», «mapeado sin emisiones válidas», «datos válidos», «error al consultar» y «consulta omitida por cobertura existente». La ficha individual de un canal vacío mantiene un estado neutral y no interpreta la falta de horarios como prueba de inactividad.
+- PWA: Service Worker con caché de shell v18.
+- Open-EPG: lector y caché diaria integrados, con comprobación de identidad ID/nombre y filtro de títulos genéricos. Esta ejecución fue por push, fuera del flujo diario programado; no descargó Open-EPG ni la cuenta como fuente importada.
+- Validación: 77 pruebas de integración correctas y 9 pruebas del motor XMLTV (86 en total); sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
 - La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
