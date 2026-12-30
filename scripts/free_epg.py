@@ -329,6 +329,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "added_programmes": added_programmes,
         "identity_mismatches": stats["identity_mismatches"],
         "excluded_channel_ids": stats["excluded_channel_ids"],
+        "unmatched_sports_channels": stats["unmatched_sports_channels"],
         "discarded": stats["discarded"],
         "channel_diagnostics": channel_diagnostics,
     })
