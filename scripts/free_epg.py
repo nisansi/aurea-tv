@@ -84,6 +84,10 @@ def parse_feed(
     display_by_id: dict[str, str] = {}
     diagnostics_by_index: dict[int, list[str]] = {}
     identity_mismatches = 0
+    feed_names_sample: list[str] = []
+    sports_names_sample: list[str] = []
+    sports_tokens = ("laliga", "hypermotion", "campeones", "dazn", "motogp",
+                     "primera", "federacion", "baloncesto", "basket", "moto")
 
     for node in root:
         if local_name(node.tag) != "channel":
@@ -97,7 +101,13 @@ def parse_feed(
             if local_name(display_node.tag) != "display-name":
                 continue
             display = " ".join("".join(display_node.itertext()).split())
-            indices = lookup.get(normalize_name(display), set())
+            if display and len(feed_names_sample) < 30 and display not in feed_names_sample:
+                feed_names_sample.append(display)
+            normalized_display = normalize_name(display)
+            if (display and any(token in normalized_display for token in sports_tokens)
+                    and len(sports_names_sample) < 80 and display not in sports_names_sample):
+                sports_names_sample.append(display)
+            indices = lookup.get(normalized_display, set())
             if len(indices) == 1:
                 matched.update(indices)
                 matched_display.append(display)
@@ -188,6 +198,8 @@ def parse_feed(
         "parsed_programmes": parsed,
         "identity_mismatches": identity_mismatches,
         "discarded": dict(discarded),
+        "feed_channel_names_sample": feed_names_sample,
+        "feed_sports_names_sample": sports_names_sample,
     }
     return incoming, channel_diagnostics, stats
 
