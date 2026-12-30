@@ -198,6 +198,29 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
     return rows, stats
 
 
+def build_channel_diagnostics(catalog: list[dict], mapped_ids: list[str],
+                              incoming: dict[int, list[dict]]) -> list[dict]:
+    """Report Open-EPG mapping and usable listings across the full catalogue."""
+    ids_by_index: dict[int, list[str]] = {}
+    for channel_id in mapped_ids:
+        index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
+        if index is not None:
+            ids_by_index.setdefault(index, []).append(channel_id)
+    result = []
+    for index, channel in enumerate(catalog):
+        ids = sorted(ids_by_index.get(index, []))
+        valid = len(incoming.get(index, []))
+        result.append({
+            "channel": channel.get("name", f"channel-{index}"),
+            "source_ids": ids,
+            "valid_events": valid,
+            "status": (
+                "has_valid_events" if valid else
+                "mapped_no_programmes" if ids else "no_source_mapping"
+            ),
+        })
+    return result
+
 def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> dict:
     package_dir = package_dir.resolve()
     guide_path = package_dir / "dist" / "guide.json"
@@ -209,6 +232,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
     incoming, parsed = parse_feed(load_xml(xml_path), window_start, window_end)
+    channel_diagnostics = build_channel_diagnostics(catalog, parsed["mapped_ids"], incoming)
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added = 0
@@ -252,6 +276,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "identity_mismatches": parsed["identity_mismatches"],
         "parsed_programmes": parsed["programme_rows"],
         "discarded": parsed["discarded"],
+        "channel_diagnostics": channel_diagnostics,
     })
 
     tmp = guide_path.with_suffix(".json.tmp")
