@@ -22,11 +22,12 @@ En cada ejecución:
 3. Compila los módulos Python y ejecuta las pruebas del motor XMLTV y de las integraciones.
 4. Consulta las fuentes XMLTV configuradas.
 5. Complementa la guía con Orange TV mediante sus segmentos EPG públicos, con el XMLTV diario de Movistar Plus publicado por [raulfdeztdo/epg](https://github.com/raulfdeztdo/epg) y con las fichas oficiales de programación de Movistar.
-6. Consulta la API OTT pública de Movistar y contrasta datos adicionales con Teleonline y JoomBall España.
+6. Consulta la API OTT pública de Movistar y contrasta datos adicionales con Teleonline, JoomBall España y FreeEPG España.
 7. Fusiona solo emisiones válidas que no solapen con las existentes; la programación primaria conserva prioridad.
 8. Descarta los bloques genéricos que repiten el nombre del canal, promociones, \`LOOP\` y marcadores como \`Próximo partido\`.
-9. En la primera ejecución programada o manual posterior a las 20:00 de Madrid, descarga Open-EPG una vez al día si no existe caché, valida su estructura XMLTV y la integra solo con IDs y nombres coincidentes; filtra marcadores de no emisión y conserva los programas ya publicados ante solapes.
-10. Valida la guía antes de publicar únicamente el directorio web \\`dist/\\`.
+9. Descarga y cachea FreeEPG España una vez al día; asocia canales solo por nombre o alias exacto y no ambiguo, y descarta identidades dudosas, relleno y programas solapados.
+10. En la primera ejecución programada o manual posterior a las 20:00 de Madrid, descarga Open-EPG una vez al día si no existe caché, valida su estructura XMLTV y la integra solo con IDs y nombres coincidentes; filtra marcadores de no emisión y conserva los programas ya publicados ante solapes.
+11. Valida la guía antes de publicar únicamente el directorio web \\`dist/\\`.
 
 Las integraciones complementarias son tolerantes a fallos: si una fuente no responde o cambia su formato, se conserva la guía válida de las demás fuentes. No se crean programas ni horarios ficticios. Las consultas HTTP de Orange, Movistar, Teleonline y JoomBall reintentan hasta tres veces los fallos de red transitorios y las respuestas 429/5xx con espera progresiva; los errores 4xx permanentes no se reintentan.
 
@@ -38,6 +39,11 @@ Si el dispositivo no puede descargar \`guide.json\` y tiene que recurrir a la co
 
 La información «Ahora en emisión» depende de que Movistar publique ese marcador en la ficha del canal. No equivale a una señal de vídeo en tiempo real ni garantiza sincronización segundo a segundo con la emisión.
 
+## Fuente adicional: FreeEPG España
+
+Se integra como respaldo el feed XMLTV público de España de [FreeEPG](https://www.free-epg.de/playlists/es), documentado en su [referencia de API](https://www.free-epg.de/docs/api). La descarga diaria se guarda en caché por fecha local para no solicitar el mismo feed en cada ejecución horaria. La fuente declara 252 canales para España y advierte que no garantiza una cobertura completa.
+
+La asociación con Áurea no se hace por coincidencias parciales ni por orden del catálogo: se exige coincidencia normalizada exacta con el nombre o un alias único de channels.json. Si un nombre es ambiguo, se omite. Se descartan bloques de relleno, intervalos inválidos y programas solapados. La respuesta correcta se registra por separado de la cobertura obtenida, de modo que un feed válido sin programación coincidente no se muestra como un fallo de conexión.
 ## Fuente adicional: Open-EPG España
 
 Se ha añadido un lector de respaldo para 26 identificadores explícitos de los canales de Áurea: señales DAZN, LaLiga, Hypermotion, M+ Liga de Campeones y Primera Federación. El índice público de Open-EPG España enumera 595 identificadores de canal (https://www.open-epg.com/merged/spain.xml.txt); la guía XMLTV que se descarga es otro fichero (https://www.open-epg.com/files/spain.xml.gz). El índice no garantiza que todos los canales tengan programas en la guía. El proveedor recomienda descargar una vez al día alrededor de las 20:00 y publica un límite de 20 descargas por archivo y día (https://www.open-epg.com/app/guides.php).

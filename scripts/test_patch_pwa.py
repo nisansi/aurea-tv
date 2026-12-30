@@ -5,7 +5,7 @@ from scripts.patch_pwa import (
     OLD_SUCCESS, SAFE_SUCCESS, OLD_LOAD, SAFE_LOAD, OLD_DATA, SAFE_DATA, OLD_RENDER, SAFE_RENDER, OLD_NOTE, SAFE_NOTE,
     OLD_CATCH_CACHE, SAFE_CATCH_CACHE,
     OLD_SEARCH, SAFE_SEARCH, OLD_BLOCK, SAFE_BLOCK, OLD_SOURCES, SAFE_SOURCES, OLD_GRID, SAFE_GRID,
-    OLD_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
+    OLD_SW_CACHE, PREVIOUS_SW_CACHE, SAFE_SW_CACHE, OLD_SW_FALLBACK, SAFE_SW_FALLBACK,
     OLD_TEAM, SAFE_TEAM,
     patch_content, patch_index_content, patch_elite_content, patch_sw_content,
 )
@@ -52,7 +52,7 @@ class PwaPatchTests(unittest.TestCase):
         expected = ";".join(safe_prefix + [SAFE_SOURCES, SAFE_CATCH_CACHE])
         result = patch_index_content(source)
         self.assertEqual(result, expected)
-        for provider in ("Orange TV", "Movistar Plus", "Teleonline", "JoomBall", "Open-EPG España"):
+        for provider in ("Orange TV", "Movistar Plus", "Teleonline", "JoomBall", "FreeEPG España", "Open-EPG España"):
             self.assertIn(provider, result)
         self.assertIn('href="https://www.open-epg.com/files/spain.xml.gz"', result)
 
