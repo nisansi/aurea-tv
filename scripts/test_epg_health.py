@@ -1,9 +1,11 @@
+import io
 import json
 import tempfile
+import urllib.error
 import unittest
 from pathlib import Path
 
-from scripts.epg_health import record_source_check, restore_source_history, save_source_history
+from scripts.epg_health import record_source_check, restore_source_history, save_source_history, urlopen_with_retry
 
 
 class EpgHealthTests(unittest.TestCase):
@@ -50,6 +52,30 @@ class EpgHealthTests(unittest.TestCase):
             self.assertEqual(entry["last_attempt_at"], 2000)
             self.assertEqual(entry["count"], 8)
             self.assertTrue(entry["ok"])
+
+    def test_retries_temporary_network_errors_then_recovers(self):
+        calls = {"count": 0}
+        def flaky(request, timeout):
+            calls["count"] += 1
+            if calls["count"] < 3:
+                raise urllib.error.URLError("temporary network failure")
+            return io.BytesIO(b"ok")
+
+        response = urlopen_with_retry(
+            object(), timeout=1, attempts=3, base_delay=0, opener=flaky
+        )
+        self.assertEqual(response.read(), b"ok")
+        self.assertEqual(calls["count"], 3)
+
+    def test_does_not_retry_permanent_http_4xx_errors(self):
+        calls = {"count": 0}
+        def missing(request, timeout):
+            calls["count"] += 1
+            raise urllib.error.HTTPError("https://example.test", 404, "Not Found", {}, None)
+
+        with self.assertRaises(urllib.error.HTTPError):
+            urlopen_with_retry(object(), attempts=3, base_delay=0, opener=missing)
+        self.assertEqual(calls["count"], 1)
 
 
 if __name__ == "__main__":
