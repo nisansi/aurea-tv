@@ -49,6 +49,58 @@ jobs:
       - name: Patch PWA refresh lifecycle
         run: python scripts/patch_pwa.py --package package
 
+      - name: Validate packaged JavaScript syntax
+        run: |
+          set -euo pipefail
+          for script in "$SITE_DIR"/*.js; do
+            node --check "$script"
+          done
+          python - "$SITE_DIR/index.html" <<'PY'
+          import sys
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.parts = []
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attributes = dict(attrs)
+                  kind = (attributes.get("type") or "").lower()
+                  if "src" not in attributes and kind in ("", "text/javascript", "application/javascript", "module"):
+                      self.active = True
+                      self.parts = []
+
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.active:
+                      source = "".join(self.parts).strip()
+                      if source:
+                          self.scripts.append(source)
+                      self.active = False
+                      self.parts = []
+
+          parser = InlineScripts()
+          parser.feed(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if not parser.scripts:
+              raise SystemExit("No se encontraron scripts inline para validar")
+          for index, source in enumerate(parser.scripts):
+              Path(f"/tmp/aurea-inline-{index}.js").write_text(source, encoding="utf-8")
+          print(f"Scripts inline validados: {len(parser.scripts)}")
+          PY
+          for script in /tmp/aurea-inline-*.js; do
+            test -f "$script"
+            node --check "$script"
+          done
+
       - name: Verify EPG engine
         working-directory: package
         run: |
