@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -101,6 +101,39 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(LANDING_CHANNEL_MAP["chapio"], (29, "m-plus-liga-de-campeones", "M+ Liga de Campeones"))
         self.assertEqual(LANDING_CHANNEL_MAP["chap1"], (30, "m-liga-de-campeones-1", "M+ Liga de Campeones 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["m1sd"], (42, "dazn-1", "DAZN 1"))
+
+    def test_landing_page_parser_extracts_live_slot_without_fabricated_start(self):
+        html = """
+        <title>Ver LALIGA TV HYPERMOTION 2 en Movistar Plus</title>
+        <h1>LALIGA TV HYPERMOTION 2</h1>
+        <h2>Hoy en LALIGA TV HYPERMOTION 2</h2>
+        <div><span>17:00</span><a>LALIGA TV HYPERMOTION 2</a></div>
+        <div><span>Ahora en emisión</span><a>Partido en directo sin hora exacta</a></div>
+        <h2>Si te gusta</h2><p>Más contenidos</p>
+        """
+        observed = int(datetime(2026, 12, 30, 18, 0).replace(tzinfo=timezone.utc).timestamp() * 1000)
+        events, live = parse_channel_landing_page_data(
+            html, date(2026, 12, 30), "LALIGA TV HYPERMOTION 2",
+            0, 9999999999999, observed,
+        )
+        self.assertEqual(len(events), 0)
+        self.assertEqual(live["title"], "Partido en directo sin hora exacta")
+        self.assertEqual(live["observed_at"], observed)
+        self.assertEqual(live["valid_until"], observed + 2 * 60 * 60 * 1000)
+
+    def test_landing_page_without_live_marker_has_no_live_override(self):
+        html = """
+        <title>Ver M+ LALIGA 2 en Movistar Plus</title>
+        <h1>M+ LALIGA 2</h1>
+        <h2>Hoy en M+ LALIGA 2</h2>
+        <div><span>23:00</span><a>Partido de fútbol</a></div>
+        <h2>Si te gusta</h2>
+        """
+        _, live = parse_channel_landing_page_data(
+            html, date(2026, 12, 30), "M+ LALIGA 2", 0, 9999999999999,
+            1798650000000,
+        )
+        self.assertIsNone(live)
 
     def test_landing_page_parser_extracts_only_timed_programmes(self):
         html = """
