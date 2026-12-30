@@ -87,6 +87,8 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(stats["api_channels_matched"], 1)
             self.assertEqual(stats["requests_ok"], 3)
             self.assertEqual(stats["added_programmes"], 1)
+            self.assertEqual(stats["channel_diagnostics"][0]["raw_events"], 3)
+            self.assertEqual(stats["channel_diagnostics"][0]["added_events"], 1)
             self.assertEqual(updated["channels"][0]["shows"][0]["title"], "Partido de prueba")
             self.assertEqual(len(calls), 3)
 
