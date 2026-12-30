@@ -78,6 +78,11 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
    if(Number.isFinite(source.identity_mismatches)&&source.identity_mismatches>0)parts.push('conflictos de identidad: '+source.identity_mismatches);
    const excludedCount=source.excluded_channel_ids&&typeof source.excluded_channel_ids==='object'?Object.keys(source.excluded_channel_ids).length:0;
    if(excludedCount)parts.push('IDs excluidos por identidad: '+excludedCount);
+   const unmatched=(Array.isArray(source.unmatched_sports_channels)?source.unmatched_sports_channels:[]).filter(item=>item&&item.source_id&&Number(item.current_or_upcoming_rows)>0&&!/^ES\\s*[-:]\\s*LALIGA\\s*-/i.test(item.display_name||''));
+   if(unmatched.length){
+    const summary=unmatched.slice(0,8).map(item=>{const titles=(Array.isArray(item.sample_titles)?item.sample_titles:[]).filter(Boolean).slice(0,2).join(' / ');return (item.display_name||item.source_id)+' ['+item.source_id+'] '+item.current_or_upcoming_rows+' horarios'+(titles?' · '+titles:'')}).join(' | ');
+    parts.push('canales deportivos sin asociación: '+summary+(unmatched.length>8?' · +'+(unmatched.length-8)+' más':''));
+   }
    if(source.coverage_ok===false)parts.push('sin programación válida en esta fuente');
    if(source.last_error)parts.push('error: '+source.last_error);
    return source.name+': '+(requestOk?(partialErrors?'respuesta parcial':'consulta correcta'):'error de consulta')+' · '+parts.join(' · ');
@@ -110,7 +115,8 @@ OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
 PREVIOUS_SW_CACHE = "const CACHE='aurea-shell-v19'"
 PREVIOUS_SW_CACHE_V20 = "const CACHE='aurea-shell-v20'"
 PREVIOUS_SW_CACHE_V21 = "const CACHE='aurea-shell-v21'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v22'"
+PREVIOUS_SW_CACHE_V22 = "const CACHE='aurea-shell-v22'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v23'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
@@ -165,6 +171,8 @@ def patch_plus_content(content: str) -> str:
 def patch_sw_content(content: str) -> str:
     if content.count(SAFE_SW_CACHE) == 1:
         pass
+    elif content.count(PREVIOUS_SW_CACHE_V22) == 1:
+        content = content.replace(PREVIOUS_SW_CACHE_V22, SAFE_SW_CACHE, 1)
     elif content.count(PREVIOUS_SW_CACHE_V21) == 1:
         content = content.replace(PREVIOUS_SW_CACHE_V21, SAFE_SW_CACHE, 1)
     elif content.count(PREVIOUS_SW_CACHE_V20) == 1:
