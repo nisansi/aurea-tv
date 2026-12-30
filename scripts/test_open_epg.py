@@ -2,6 +2,7 @@ import gzip
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -157,6 +158,33 @@ class OpenEpgTests(unittest.TestCase):
             self.assertTrue(health["request_ok"])
             self.assertFalse(health["coverage_ok"])
             self.assertTrue(health["ok"])
+
+    def test_load_xml_rejects_oversized_compressed_file(self):
+        from scripts.open_epg import load_xml
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feed.gz"
+            path.write_bytes(gzip.compress(b'<?xml version="1.0"?><tv/>'))
+            with patch("scripts.open_epg.MAX_COMPRESSED_BYTES", 4):
+                with self.assertRaisesRegex(ValueError, "comprimida"):
+                    load_xml(path)
+
+    def test_load_xml_limits_expanded_gzip_size(self):
+        from scripts.open_epg import load_xml
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feed.gz"
+            path.write_bytes(gzip.compress(b'<?xml version="1.0"?><tv>' + b" " * 2048 + b"</tv>"))
+            with patch("scripts.open_epg.MAX_XML_BYTES", 128):
+                with self.assertRaisesRegex(ValueError, "descomprimido"):
+                    load_xml(path)
+
+    def test_load_xml_rejects_oversized_plain_xml(self):
+        from scripts.open_epg import load_xml
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feed.xml"
+            path.write_bytes(b'<?xml version="1.0"?><tv>' + b" " * 2048 + b"</tv>")
+            with patch("scripts.open_epg.MAX_XML_BYTES", 128):
+                with self.assertRaisesRegex(ValueError, "XML permitido"):
+                    load_xml(path)
 
     def test_rejects_bad_or_unrecognized_documents(self):
         with self.assertRaises(ValueError):
