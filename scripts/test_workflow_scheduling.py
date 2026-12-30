@@ -43,6 +43,18 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertIn("steps.open_epg_cache.outputs.cache-hit == 'true'", supplement)
         self.assertIn("steps.download_open_epg.outputs.downloaded == 'true'", supplement)
 
+    def test_pushes_after_20_madrid_can_import_the_daily_open_epg_feed(self):
+        prepare = step("Prepare Open-EPG cache day (Madrid)")
+        restore = step("Restore Open-EPG Spain daily guide")
+        download = step("Download Open-EPG Spain once daily after 20:00 Madrid")
+        supplement = step("Supplement guide from Open-EPG Spain (daily cached)")
+        self.assertIn("github.event_name == 'push'", prepare)
+        self.assertIn("github.event_name == 'push'", restore)
+        self.assertIn("github.event_name == 'push'", download)
+        self.assertIn("github.event_name == 'push'", supplement)
+        self.assertIn("[ \"$hour\" -ge 20 ]", prepare)
+
+
     def test_open_epg_download_validation_is_bounded_before_parsing(self):
         download = step("Download Open-EPG Spain once daily after 20:00 Madrid")
         self.assertIn("--max-filesize 31457280", download)
