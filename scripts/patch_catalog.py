@@ -156,11 +156,11 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     test_temp.write_text(engine_test, encoding="utf-8")
     test_temp.replace(engine_test_path)
     final_test = engine_test_path.read_text(encoding="utf-8")
-    if re.search(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*\)", final_test):
-        raise ValueError("La prueba interna del motor aún contiene la longitud antigua de 50 canales")
-    if not re.search(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)", final_test):
-        raise ValueError("La prueba interna del motor no valida los 56 canales")
-    print(f"Prueba del motor EPG actualizada: {engine_test_path} ({count_replacements} aserciones migradas)")
+    old_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*50\s*\)")
+    new_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)")
+    if old_assertion.search(final_test) or not new_assertion.search(final_test):
+        raise ValueError("La prueba interna del motor no quedó actualizada a 56 canales")
+    print(f"Prueba del motor EPG actualizada: {engine_test_path}")
     for cache_dir in package_dir.rglob("__pycache__"):
         shutil.rmtree(cache_dir, ignore_errors=True)
     for bytecode_file in package_dir.rglob("*.pyc"):
