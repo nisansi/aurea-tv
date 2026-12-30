@@ -78,12 +78,20 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("channel_diagnostics", SAFE_LOAD)
         self.assertIn("no_source_mapping", SAFE_LOAD)
         self.assertIn("mapped_but_empty", SAFE_LOAD)
-        self.assertIn("registros detectados, ninguno válido en esta ventana", SAFE_LOAD)
+        self.assertIn("Movistar: sin correspondencia de canal", SAFE_LOAD)
+        self.assertIn("Movistar: sin emisiones válidas en esta ventana", SAFE_LOAD)
 
     def test_footer_source_patch_is_idempotent(self):
         safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
                 SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         self.assertEqual(patch_index_content(";".join(safe)), ";".join(safe))
+
+    def test_empty_channel_note_does_not_claim_channel_is_inactive(self):
+        self.assertIn("Sin correspondencia en Movistar", SAFE_RENDER)
+        self.assertIn("Movistar no publica emisiones válidas en esta ventana", SAFE_RENDER)
+        self.assertIn("Sin programación disponible en la guía", SAFE_RENDER)
+        self.assertNotIn("Sin emisiones anunciadas", SAFE_RENDER)
+        self.assertNotIn("Sin fuente verificada", SAFE_RENDER)
 
     def test_patches_compact_channel_cards(self):
         self.assertEqual(patch_elite_content(OLD_GRID), SAFE_GRID)
