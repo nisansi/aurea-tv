@@ -47,6 +47,17 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
    return channel.name+' — '+(reports.length?reports.join('; '):'sin diagnóstico individual disponible');
   }).join('\\n'):'No hay canales pendientes.';
  }
+ const sourceList=document.getElementById('epg-source-list');
+ if(sourceList){
+  const format=value=>Number.isFinite(value)?new Date(value).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'sin dato';
+  sourceList.textContent=(Array.isArray(data.health)?data.health:[]).map(source=>{
+   const parts=['última consulta: '+format(source.last_checked_at),'último éxito: '+format(source.last_success_at)];
+   if(Number.isFinite(source.requests_ok)&&Number.isFinite(source.requests_total))parts.push('consultas: '+source.requests_ok+'/'+source.requests_total);
+   if(Number.isFinite(source.segments_ok))parts.push('segmentos: '+source.segments_ok);
+   if(source.last_error)parts.push('error: '+source.last_error);
+   return source.name+': '+(source.ok?'respuesta correcta':'error')+' · '+parts.join(' · ');
+  }).join('\\n')||'No hay diagnósticos de fuentes disponibles.';
+ }
 }
 $('load').onclick=()=>$('file').click();"""
 
@@ -61,7 +72,7 @@ OLD_SEARCH = "if(search&&!items.length)return '';"
 SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
 OLD_BLOCK = "let block=(p,live)=>p?"
 OLD_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a></div>"
-SAFE_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a> · <a href=\"https://www.orange.es/tv/guia-tv\" target=\"_blank\" rel=\"noopener\">Orange TV</a> · <a href=\"https://www.movistarplus.es/programacion-tv\" target=\"_blank\" rel=\"noopener\">Movistar Plus</a> · <a href=\"https://teleonline.org/guia-tv/\" target=\"_blank\" rel=\"noopener\">Teleonline</a> · <a href=\"https://github.com/JoomBall/miEPG-src\" target=\"_blank\" rel=\"noopener\">JoomBall</a> · <a href=\"https://www.open-epg.com/files/spain.xml.gz\" target=\"_blank\" rel=\"noopener\">Open-EPG España · diario</a> · <small id=\"epg-status\" aria-live=\"polite\">Cargando cobertura de la guía…</small> · <details id=\"epg-coverage\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Ver canales sin programación</summary><small id=\"epg-missing\" style=\"display:block;max-width:min(760px,88vw);white-space:normal;line-height:1.6;margin:4px auto\">Comprobando canales…</small></details></div>"
+SAFE_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a> · <a href=\"https://www.orange.es/tv/guia-tv\" target=\"_blank\" rel=\"noopener\">Orange TV</a> · <a href=\"https://www.movistarplus.es/programacion-tv\" target=\"_blank\" rel=\"noopener\">Movistar Plus</a> · <a href=\"https://teleonline.org/guia-tv/\" target=\"_blank\" rel=\"noopener\">Teleonline</a> · <a href=\"https://github.com/JoomBall/miEPG-src\" target=\"_blank\" rel=\"noopener\">JoomBall</a> · <a href=\"https://www.open-epg.com/files/spain.xml.gz\" target=\"_blank\" rel=\"noopener\">Open-EPG España · diario</a> · <small id=\"epg-status\" aria-live=\"polite\">Cargando cobertura de la guía…</small> · <details id=\"epg-coverage\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Ver canales sin programación</summary><small id=\"epg-missing\" style=\"display:block;max-width:min(760px,88vw);white-space:normal;line-height:1.6;margin:4px auto\">Comprobando canales…</small></details> · <details id="epg-source-health" style="display:inline-block;text-align:left;vertical-align:top"><summary>Última actualización de fuentes</summary><small id="epg-source-list" style="display:block;max-width:min(760px,88vw);white-space:normal;line-height:1.6;margin:4px auto">Comprobando fuentes…</small></details></div>"
 SAFE_BLOCK = "let block=(p,live)=>live&&liveActive?\x60<h3 tabindex=\"0\">\x24{esc(liveNow.title)}</h3><div class=\"row\"><time>En emisión · detectado por Movistar a las \x24{hm(liveNow.observed_at)}</time></div>\x60:p?"
 
 OLD_GRID = "let p=data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
