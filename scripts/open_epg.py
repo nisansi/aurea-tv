@@ -203,8 +203,9 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
 
 
 def build_channel_diagnostics(catalog: list[dict], mapped_ids: list[str],
-                              incoming: dict[int, list[dict]]) -> list[dict]:
+                              incoming: dict[int, list[dict]], now_ms: int | None = None) -> list[dict]:
     """Report Open-EPG mapping and usable listings across the full catalogue."""
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     ids_by_index: dict[int, list[str]] = {}
     for channel_id in mapped_ids:
         index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
@@ -213,7 +214,10 @@ def build_channel_diagnostics(catalog: list[dict], mapped_ids: list[str],
     result = []
     for index, channel in enumerate(catalog):
         ids = sorted(ids_by_index.get(index, []))
-        valid = len(incoming.get(index, []))
+        valid = sum(
+            1 for programme in incoming.get(index, [])
+            if isinstance(programme.get("end"), (int, float)) and programme["end"] > now_ms
+        )
         result.append({
             "channel": channel.get("name", f"channel-{index}"),
             "source_ids": ids,
@@ -236,7 +240,9 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
     incoming, parsed = parse_feed(load_xml(xml_path), window_start, window_end)
-    channel_diagnostics = build_channel_diagnostics(catalog, parsed["mapped_ids"], incoming)
+    channel_diagnostics = build_channel_diagnostics(
+        catalog, parsed["mapped_ids"], incoming, now_ms=int(now.timestamp() * 1000)
+    )
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added = 0
