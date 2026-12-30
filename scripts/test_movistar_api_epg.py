@@ -123,6 +123,37 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(health["channels_with_programmes"], 0)
             self.assertEqual(guide.get("matched", []), [])
 
+    def test_augment_reports_partial_request_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            import pathlib
+            root = pathlib.Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+            catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": []}), encoding="utf-8"
+            )
+            today = datetime.now(MADRID).date()
+
+            def flaky_fetch(channel_id, day):
+                if day.date() == today:
+                    raise RuntimeError("temporary API outage")
+                return []
+
+            stats = augment(
+                root,
+                channels_payload=[{"CodCadenaTv": "MLIG1", "Nombre": "M+ LALIGA 2"}],
+                fetcher=flaky_fetch,
+            )
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in guide["health"] if item["name"] == "Movistar OTT API EPG")
+            self.assertEqual(stats["requests_ok"], 2)
+            self.assertEqual(len(stats["errors"]), 1)
+            self.assertTrue(health["ok"])
+            self.assertEqual(health["request_errors_count"], 1)
+            self.assertIn("temporary API outage", health["request_error_samples"][0])
+
     def test_augment_merges_only_mapped_api_events(self):
         with tempfile.TemporaryDirectory() as tmp:
             import pathlib

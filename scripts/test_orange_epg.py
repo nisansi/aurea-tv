@@ -1,7 +1,11 @@
+import json
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import patch
 
-from scripts.orange_epg import CHANNEL_MAP, build_channel_diagnostics, merge_programmes, parse_datetime, parse_programme
+from scripts.orange_epg import CHANNEL_MAP, augment, build_channel_diagnostics, merge_programmes, parse_datetime, parse_programme
 
 
 class OrangeEpgTests(unittest.TestCase):
@@ -29,6 +33,26 @@ class OrangeEpgTests(unittest.TestCase):
         self.assertEqual(by_name["M+ LaLiga 2"]["status"], "mapped_no_programmes")
         self.assertEqual(by_name["Channel 15"]["status"], "no_source_mapping")
         self.assertEqual(len(diagnostics), 50)
+    def test_augment_records_partial_segment_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}"} for i in range(50)]
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
+            )
+            with patch("scripts.orange_epg.get_channel_ids", return_value=set(CHANNEL_MAP)), \
+                 patch("scripts.orange_epg.collect_programmes", return_value=({}, 8, 1)):
+                stats = augment(root)
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
+            self.assertEqual(stats["segments_total"], 9)
+            self.assertEqual(stats["segments_failed"], 1)
+            self.assertEqual(health["segments_ok"], 8)
+            self.assertEqual(health["segments_failed"], 1)
+            self.assertEqual(health["segments_total"], 9)
+
     def test_parse_datetime_accepts_utc_iso(self):
         expected = int(datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp() * 1000)
         self.assertEqual(parse_datetime("2026-12-30T00:00:00Z"), expected)

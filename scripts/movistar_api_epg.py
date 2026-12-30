@@ -321,6 +321,10 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         "ok": successful > 0,
         "requests_ok": successful,
         "requests_total": len(jobs),
+        "request_errors_count": len(errors),
+        "request_error_samples": [
+            f"{key}: {value}" for key, value in list(sorted(errors.items()))[:3]
+        ],
         "channels_with_programmes": channels_with_data,
         "added_programmes": added,
         "channel_diagnostics": source_diagnostics,

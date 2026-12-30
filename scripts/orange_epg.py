@@ -124,6 +124,7 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
     ]
     collected: dict[int, dict[tuple[int, str], dict]] = {}
     successful_segments = 0
+    failed_segments = 0
 
     def fetch(url: str) -> Any:
         return request_json(url)
@@ -135,9 +136,11 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
             try:
                 payload = future.result()
             except Exception as exc:
+                failed_segments += 1
                 print(f"Orange TV: segmento no disponible ({url.rsplit('/', 1)[-1]}): {type(exc).__name__}: {exc}")
                 continue
             if not isinstance(payload, list):
+                failed_segments += 1
                 print(f"Orange TV: formato inesperado en {url.rsplit('/', 1)[-1]} ({type(payload).__name__})")
                 continue
             successful_segments += 1
@@ -160,7 +163,7 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
                         key = (programme["start"], programme["title"])
                         target.setdefault(key, programme)
 
-    return {index: list(items.values()) for index, items in collected.items()}, successful_segments
+    return {index: list(items.values()) for index, items in collected.items()}, successful_segments, failed_segments
 
 
 def build_channel_diagnostics(catalog: list[dict], available_ids: set[str],
@@ -210,7 +213,10 @@ def augment(package_dir: Path) -> dict:
     except Exception as exc:
         print(f"Orange TV: catálogo remoto no disponible ({type(exc).__name__}: {exc}); se probarán IDs verificados")
         known_available = set(CHANNEL_MAP)
-    programmes, successful_segments = collect_programmes(known_available, dates, window_start, window_end)
+    programmes, successful_segments, failed_segments = collect_programmes(
+        known_available, dates, window_start, window_end
+    )
+    total_segments = len(dates) * 3
 
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added_programmes = 0
@@ -248,7 +254,10 @@ def augment(package_dir: Path) -> dict:
     health.append({
         "name": "Orange TV EPG",
         "ok": successful_segments > 0,
+        "request_ok": successful_segments > 0,
         "segments_ok": successful_segments,
+        "segments_total": total_segments,
+        "segments_failed": failed_segments,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
@@ -259,6 +268,8 @@ def augment(package_dir: Path) -> dict:
     temp.replace(guide_path)
     return {
         "segments_ok": successful_segments,
+        "segments_total": total_segments,
+        "segments_failed": failed_segments,
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,

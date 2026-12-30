@@ -61,7 +61,10 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
     Number.isFinite(source.requests_ok)?source.requests_ok>0:
     Number.isFinite(source.segments_ok)?source.segments_ok>0:source.ok!==false;
    if(Number.isFinite(source.requests_ok)&&Number.isFinite(source.requests_total))parts.push('consultas: '+source.requests_ok+'/'+source.requests_total);
-   if(Number.isFinite(source.segments_ok))parts.push('segmentos: '+source.segments_ok);
+   if(Number.isFinite(source.request_errors_count)&&source.request_errors_count>0)parts.push('consultas fallidas: '+source.request_errors_count);
+   if(Number.isFinite(source.segments_ok))parts.push('segmentos: '+source.segments_ok+(Number.isFinite(source.segments_total)?'/'+source.segments_total:''));
+   if(Number.isFinite(source.segments_failed)&&source.segments_failed>0)parts.push('segmentos fallidos: '+source.segments_failed);
+   if(Number.isFinite(source.html_errors)&&source.html_errors>0)parts.push('consultas de páginas fallidas: '+source.html_errors);
    if(Number.isFinite(source.count))parts.push('canales con datos: '+source.count);
    if(Number.isFinite(source.channels_with_programmes))parts.push('canales con programación: '+source.channels_with_programmes);
    if(source.coverage_ok===false)parts.push('sin programación válida en esta fuente');
