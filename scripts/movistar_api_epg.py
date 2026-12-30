@@ -206,6 +206,9 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             for offset in range(3)]
 
     programmes: dict[int, list[dict]] = {}
+    raw_counts: dict[int, int] = {}
+    valid_counts: dict[int, int] = {}
+    added_counts: dict[int, int] = {}
     errors = {}
     successful = 0
 
@@ -220,10 +223,12 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             try:
                 _, _, _, raw_events = future.result()
                 successful += 1
+                raw_counts[index] = raw_counts.get(index, 0) + len(raw_events)
                 for raw in raw_events:
                     event = parse_event(raw, name, window_start, window_end)
                     if event:
                         programmes.setdefault(index, []).append(event)
+                        valid_counts[index] = valid_counts.get(index, 0) + 1
             except Exception as exc:
                 errors[f"{channel_id}:{day.date().isoformat()}"] = f"{type(exc).__name__}: {exc}"
 
@@ -242,6 +247,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             by_name[name] = current
         merged, count = merge(current.get("shows", []), events)
         current["shows"] = merged
+        added_counts[index] = count
         if count:
             current["updated"] = int(now.timestamp() * 1000)
             added += count
@@ -264,6 +270,17 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added,
         "errors": errors,
+        "channel_diagnostics": [
+            {
+                "channel": catalog[index]["name"],
+                "source_id": channel_id,
+                "raw_events": raw_counts.get(index, 0),
+                "valid_events": valid_counts.get(index, 0),
+                "added_events": added_counts.get(index, 0),
+                "status": ("has_valid_events" if valid_counts.get(index, 0) else "no_valid_events"),
+            }
+            for index, (channel_id, _name) in sorted(selected.items())
+        ],
     }
 
 
