@@ -47,6 +47,9 @@ Ejecución correcta del 30-12-2026: [run 92](https://github.com/nisansi/aurea-tv
 - API OTT de Movistar: 27 canales asociados, 60 de 60 consultas correctas y 0 programas nuevos en esa ejecución; los eventos válidos ya estaban cubiertos o se solapaban con la guía existente.
 - Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
 - JoomBall España: 13 canales asociados, 12 con datos y 0 programas nuevos.
+- Centro deportivo: 46 eventos publicados; las 56 asociaciones evento-canal disponían de un programa de guía que cubría la hora de inicio exacta en esta ejecución.
+- Interfaz: comprobación de escritorio y móvil (390 px) en Chromium; navegación, búsqueda, filtros, fichas, centro deportivo y cine sin errores de JavaScript ni desbordamiento horizontal.
+- PWA: pruebas de interfaz confirman tanto el aviso de caché potencialmente antigua como la visualización del estado «En emisión» cuando existe un dato válido (prueba de estado sintético).
 - Validación: 50 pruebas de integraciones correctas, además de las pruebas del motor XMLTV; sintaxis JavaScript de todos los archivos y de los 2 bloques inline correcta.
 
 El catálogo conserva 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
