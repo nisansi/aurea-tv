@@ -12,7 +12,7 @@ Repositorio de publicación de la PWA Áurea TV.
 
 El workflow **Deploy Áurea TV to GitHub Pages** se ejecuta al actualizar el ZIP, el workflow o los scripts de automatización; también está programado **cada hora, al minuto 17 UTC**, y admite ejecución manual.
 
-La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones.
+La aplicación solicita una actualización de la guía cada hora mientras está visible. En segundo plano pausa las consultas de red, pero sigue comprobando recordatorios cuando el temporizador del navegador se ejecuta. Cada intento de despliegue usa un nombre de artefacto Pages distinto para permitir reintentos sin colisiones. El cron está configurado cada hora al minuto 17 UTC; todavía no aparece una ejecución con evento `schedule` en el historial consultado, así que la ejecución horaria automática sigue pendiente de confirmación.
 
 En cada ejecución:
 1. Extrae la aplicación, aplica las mejoras de PWA y comprueba el ciclo de actualización.
@@ -43,7 +43,7 @@ Ejecución correcta del 30-12-2026: [run 102](https://github.com/nisansi/aurea-t
 - Guía publicada: 29 canales con programación válida, 2.071 programas y 1.977 programas futuros.
 - Movistar Plus XMLTV y fichas oficiales: 40 identificadores reconocidos, 25 canales con programación útil, 48 programas nuevos y 88 bloques de relleno retirados.
 - Fichas oficiales: los marcadores «Ahora en emisión» encontrados en esta ejecución solo llevaban al nombre del canal y a bloques de horarios genéricos; se descartaron y no se presentó ningún falso programa en directo.
-- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 88 programas nuevos.
+- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 88 programas nuevos. El catálogo remoto de Orange no respondió en esta ejecución; se usaron los identificadores previamente verificados y los nueve segmentos EPG sí se descargaron correctamente.
 - API OTT de Movistar: 27 canales asociados, 60 de 60 consultas correctas y 0 programas nuevos en esa ejecución; los eventos válidos ya estaban cubiertos o se solapaban con la guía existente.
 - Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
 - JoomBall España: 13 canales asociados, 12 con datos y 0 programas nuevos.
