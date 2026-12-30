@@ -113,10 +113,24 @@ def merge(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
     return result, added
 
 
+MAX_COMPRESSED_BYTES = 30 * 1024 * 1024
+MAX_XML_BYTES = 100 * 1024 * 1024
+
+
 def load_xml(path: Path) -> bytes:
+    """Read XMLTV with compressed and expanded size limits."""
     raw = path.read_bytes()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
+    if len(raw) > MAX_COMPRESSED_BYTES:
+        raise ValueError("Open-EPG supera el límite de descarga comprimida")
+    if raw[:2] == b"\\x1f\\x8b":
+        import io
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+            payload = stream.read(MAX_XML_BYTES + 1)
+        if len(payload) > MAX_XML_BYTES:
+            raise ValueError("Open-EPG supera el límite XML descomprimido")
+        raw = payload
+    elif len(raw) > MAX_XML_BYTES:
+        raise ValueError("Open-EPG supera el límite XML permitido")
     if not raw.lstrip().startswith(b"<?xml") and b"<tv" not in raw[:4096]:
         raise ValueError("La descarga no es un XMLTV reconocible")
     return raw
