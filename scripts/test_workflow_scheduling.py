@@ -16,6 +16,10 @@ def step(name: str) -> str:
 
 
 class WorkflowSchedulingTests(unittest.TestCase):
+    def test_readme_changes_trigger_validation_and_pages_deploy(self):
+        push_block = TEXT.split("  push:\\n", 1)[1].split("\\n  schedule:", 1)[0]
+        self.assertIn("      - 'README.md'", push_block)
+
     def test_open_epg_window_uses_madrid_local_hour(self):
         prepare = step("Prepare Open-EPG cache day (Madrid)")
         self.assertIn('hour="$(TZ=Europe/Madrid date +%H)"', prepare)
