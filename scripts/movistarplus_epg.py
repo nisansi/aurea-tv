@@ -704,6 +704,9 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "html_channels": len(HTML_CHANNEL_MAP) + len(LANDING_CHANNEL_MAP),
         "html_errors": len(html_errors),
         "currently_airing_channels": len(live_now),
+        # Keep the per-channel explanation in guide.json so the app can
+        # distinguish an unmapped channel from a mapped feed with placeholders.
+        "channel_diagnostics": channel_diagnostics,
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
