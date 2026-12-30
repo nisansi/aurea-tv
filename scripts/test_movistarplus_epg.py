@@ -121,6 +121,27 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(live["observed_at"], observed)
         self.assertEqual(live["valid_until"], observed + LIVE_MAX_AGE_MS)
 
+    def test_live_marker_does_not_promote_following_channel_placeholders(self):
+        cases = [
+            ("M+ LALIGA 2", "M+ LALIGA 2 12:00 M+ LALIGA 2 00:00 M+ LALIGA 2"),
+            ("M+ Liga de Campeones 2", "M+ Liga de Campeones 2 12:00 M+ Liga de Campeones 2 00:00 M+ Liga de Campeones 2"),
+        ]
+        for channel_name, _bad_combined_title in cases:
+            html = f"""
+            <title>Ver {channel_name} en Movistar Plus</title>
+            <h1>{channel_name}</h1>
+            <h2>Hoy en {channel_name}</h2>
+            <div><span>Ahora en emisión</span><a>{channel_name}</a></div>
+            <div><span>12:00</span><a>{channel_name}</a></div>
+            <div><span>00:00</span><a>{channel_name}</a></div>
+            <h2>Si te gusta</h2>
+            """
+            _, live = parse_channel_landing_page_data(
+                html, date(2026, 12, 30), channel_name, 0, 9999999999999,
+                1798650000000,
+            )
+            self.assertIsNone(live, f"El marcador del canal {channel_name} no es un título de programa")
+
     def test_live_slot_gets_overtime_grace_after_next_scheduled_start(self):
         html = """
         <title>Ver M+ LALIGA 2 en Movistar Plus</title>
