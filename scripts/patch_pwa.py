@@ -14,9 +14,28 @@ SAFE_DECL = "let msg=demo?'Demo · ':'Actualizado ',manual=!!localFile,stale=fal
 OLD_FETCH = "window.readNativeGuide?await window.readNativeGuide():await (await fetch(window.GUIDE_URL||'./guide.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})).json();"
 SAFE_FETCH = "window.readNativeGuide?await window.readNativeGuide():await (async()=>{const response=await fetch(window.GUIDE_URL||'./guide.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});stale=response.headers.get('X-Aurea-Stale')==='1';return response.json()})();"
 OLD_SUCCESS = "apply(d);save(cache,JSON.stringify(d));if(manual)msg='Importado ';"
-SAFE_SUCCESS = "apply(d);save(cache,JSON.stringify(d));let epgStatus=document.getElementById('epg-status');if(epgStatus){let cs=Array.isArray(d.channels)?d.channels:[],channelCount=cs.filter(c=>Array.isArray(c.shows)&&c.shows.length).length,programmeCount=cs.reduce((n,c)=>n+(Array.isArray(c.shows)?c.shows.length:0),0);epgStatus.textContent=(stale?'Copia local · ':'Guía disponible · ')+channelCount+' canales · '+programmeCount+' programas'}if(stale)msg='Copia guardada · puede estar desactualizada · ';else if(manual)msg='Importado ';"
+SAFE_SUCCESS = "apply(d);save(cache,JSON.stringify(d));renderEpgCoverage(stale);if(stale)msg='Copia guardada · puede estar desactualizada · ';else if(manual)msg='Importado ';"
 OLD_CATCH_CACHE = "try{let cached=JSON.parse(get(cache));if(!data.updated||cached.updated>data.updated)apply(cached)}catch{}"
-SAFE_CATCH_CACHE = "try{let cached=JSON.parse(get(cache));if(!data.updated||cached.updated>data.updated){apply(cached);let epgStatus=document.getElementById('epg-status');if(epgStatus){let cs=Array.isArray(cached.channels)?cached.channels:[],channelCount=cs.filter(c=>Array.isArray(c.shows)&&c.shows.length).length,programmeCount=cs.reduce((n,c)=>n+(Array.isArray(c.shows)?c.shows.length:0),0);epgStatus.textContent='Copia local · '+channelCount+' canales · '+programmeCount+' programas'}}}catch{}"
+SAFE_CATCH_CACHE = "try{let cached=JSON.parse(get(cache));if(!data.updated||cached.updated>data.updated){apply(cached);renderEpgCoverage(true)}}catch{}"
+OLD_LOAD = "$('load').onclick=()=>$('file').click();"
+SAFE_LOAD = """function renderEpgCoverage(stale=false){
+ const status=document.getElementById('epg-status');
+ if(!status)return;
+ const channels=Array.isArray(data.channels)?data.channels:[];
+ const ready=channels.filter(channel=>Array.isArray(channel.shows)&&channel.shows.length);
+ const missing=channels.filter(channel=>!Array.isArray(channel.shows)||!channel.shows.length);
+ const programmeCount=ready.reduce((total,channel)=>total+channel.shows.length,0);
+ const total=channels.length,percentage=total?Math.round(ready.length*100/total):0;
+ status.textContent=(stale?'Copia local · ':'Guía disponible · ')+ready.length+'/'+total+' canales ('+percentage+'%) · '+programmeCount+' programas';
+ const details=document.getElementById('epg-coverage');
+ const list=document.getElementById('epg-missing');
+ if(details&&list){
+  const summary=details.querySelector('summary');
+  if(summary)summary.textContent=missing.length?'Ver '+missing.length+' canales sin programación':'Todos los canales tienen programación';
+  list.textContent=missing.length?missing.map(channel=>channel.name).join(' · '):'No hay canales pendientes.';
+ }
+}
+$('load').onclick=()=>$('file').click();"""
 
 OLD_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
 SAFE_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,liveNow:d.live_now||{},logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
@@ -27,7 +46,7 @@ OLD_SEARCH = "if(search&&!items.length)return '';"
 SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
 OLD_BLOCK = "let block=(p,live)=>p?"
 OLD_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a></div>"
-SAFE_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a> · <a href=\"https://www.orange.es/tv/guia-tv\" target=\"_blank\" rel=\"noopener\">Orange TV</a> · <a href=\"https://www.movistarplus.es/programacion-tv\" target=\"_blank\" rel=\"noopener\">Movistar Plus</a> · <a href=\"https://teleonline.org/guia-tv/\" target=\"_blank\" rel=\"noopener\">Teleonline</a> · <a href=\"https://github.com/JoomBall/miEPG-src\" target=\"_blank\" rel=\"noopener\">JoomBall</a> · <a href=\"https://www.open-epg.com/files/spain.xml.gz\" target=\"_blank\" rel=\"noopener\">Open-EPG España · diario</a> · <small id=\"epg-status\" aria-live=\"polite\">Cargando cobertura de la guía…</small></div>"
+SAFE_SOURCES = "<div id=\"sources\">Fuentes de programación · <a href=\"https://github.com/davidmuma/EPG_dobleM\" target=\"_blank\" rel=\"noopener\">EPG dobleM</a> · <a href=\"https://epgshare01.online/epgshare01/\" target=\"_blank\" rel=\"noopener\">EPGShare</a> · <a href=\"https://www.tdtchannels.com/\" target=\"_blank\" rel=\"noopener\">TDTChannels</a> · <a href=\"https://www.orange.es/tv/guia-tv\" target=\"_blank\" rel=\"noopener\">Orange TV</a> · <a href=\"https://www.movistarplus.es/programacion-tv\" target=\"_blank\" rel=\"noopener\">Movistar Plus</a> · <a href=\"https://teleonline.org/guia-tv/\" target=\"_blank\" rel=\"noopener\">Teleonline</a> · <a href=\"https://github.com/JoomBall/miEPG-src\" target=\"_blank\" rel=\"noopener\">JoomBall</a> · <a href=\"https://www.open-epg.com/files/spain.xml.gz\" target=\"_blank\" rel=\"noopener\">Open-EPG España · diario</a> · <small id=\"epg-status\" aria-live=\"polite\">Cargando cobertura de la guía…</small> · <details id=\"epg-coverage\" style=\"display:inline-block;text-align:left;vertical-align:top\"><summary>Ver canales sin programación</summary><small id=\"epg-missing\" style=\"display:block;max-width:min(760px,88vw);white-space:normal;line-height:1.6;margin:4px auto\">Comprobando canales…</small></details></div>"
 SAFE_BLOCK = "let block=(p,live)=>live&&liveActive?\x60<h3 tabindex=\"0\">\x24{esc(liveNow.title)}</h3><div class=\"row\"><time>En emisión · detectado por Movistar a las \x24{hm(liveNow.observed_at)}</time></div>\x60:p?"
 
 OLD_GRID = "let p=data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
@@ -37,7 +56,7 @@ OLD_TEAM = """let team=n=>'<div class="side" style="--club:'+color6(n)+'"><butto
 SAFE_TEAM = """let team=n=>{let key='t:'+n,on=has(key);return '<div class="side" style="--club:'+color6(n)+'"><button data-star="'+attr(key)+'" aria-label="'+(on?'Dejar de seguir ':'Seguir ')+attr(n)+'" aria-pressed="'+on+'">'+crest(n)+'<span>'+esc(n)+'</span><small>'+(on?'★ Siguiendo':'☆ Seguir')+'</small></button></div>'};"""
 
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v14'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v15'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
@@ -67,6 +86,7 @@ def patch_index_content(content: str) -> str:
         (OLD_DECL, SAFE_DECL, "la declaración de refresh"),
         (OLD_FETCH, SAFE_FETCH, "la carga de guide.json"),
         (OLD_SUCCESS, SAFE_SUCCESS, "el mensaje de actualización"),
+        (OLD_LOAD, SAFE_LOAD, "el diagnóstico desplegable de cobertura EPG"),
         (OLD_DATA, SAFE_DATA, "el almacenamiento del estado de emisión"),
         (OLD_RENDER, SAFE_RENDER, "la selección del programa actual"),
         (OLD_SEARCH, SAFE_SEARCH, "el filtro del programa en emisión"),
