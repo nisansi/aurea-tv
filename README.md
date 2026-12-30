@@ -37,17 +37,17 @@ La información «Ahora en emisión» depende de que Movistar publique ese marca
 
 ## Última comprobación
 
-Ejecución correcta del 30-12-2026: [run 90](https://github.com/nisansi/aurea-tv/actions/runs/52658057882).
+Ejecución correcta del 30-12-2026: [run 92](https://github.com/nisansi/aurea-tv/actions/runs/52658570463).
 
 - Catálogo: 50 canales.
-- Guía publicada: 29 canales con programación válida, 2.086 programas y 1.985 programas futuros.
-- Movistar Plus XMLTV y fichas oficiales: 40 identificadores reconocidos, 25 canales con programación útil, 63 programas nuevos y 64 bloques de relleno retirados.
-- Fichas oficiales: 2 canales devolvieron un título identificado como «Ahora en emisión» en esa ejecución.
-- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 64 programas nuevos.
+- Guía publicada: 29 canales con programación válida, 2.084 programas y 1.985 programas futuros.
+- Movistar Plus XMLTV y fichas oficiales: 40 identificadores reconocidos, 25 canales con programación útil, 61 programas nuevos y 70 bloques de relleno retirados.
+- Fichas oficiales: los marcadores «Ahora en emisión» encontrados en esta ejecución solo llevaban al nombre del canal y a bloques de horarios genéricos; se descartaron y no se presentó ningún falso programa en directo.
+- Orange TV: 27 identificadores contrastados, 15 canales con programación útil y 70 programas nuevos.
 - API OTT de Movistar: 27 canales asociados, 60 de 60 consultas correctas y 0 programas nuevos en esa ejecución; los eventos válidos ya estaban cubiertos o se solapaban con la guía existente.
 - Teleonline: 43 canales asociados, 27 con datos y 0 programas nuevos.
 - JoomBall España: 13 canales asociados, 12 con datos y 0 programas nuevos.
-- Validación: 49 pruebas de integraciones correctas, además de las pruebas del motor XMLTV; sintaxis JavaScript de todos los archivos y de los 2 bloques inline correcta.
+- Validación: 50 pruebas de integraciones correctas, además de las pruebas del motor XMLTV; sintaxis JavaScript de todos los archivos y de los 2 bloques inline correcta.
 
 El catálogo conserva 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
 
