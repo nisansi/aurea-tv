@@ -276,7 +276,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "ok": True,
         "request_ok": True,
         "coverage_ok": parsed["programme_rows"] > 0,
-        "channels_with_programmes": channels_with_data,
+        "channels_with_programmes": parsed["channels_with_programmes"],
         "added_programmes": added,
         "source_channels_mapped": parsed["mapped_source_channels"],
         "identity_mismatches": parsed["identity_mismatches"],
