@@ -46,6 +46,29 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(rows[43][0]["title"], "Premier League: Partido de prueba")
         self.assertEqual(stats["discarded"]["placeholder"], 1)
 
+    def test_rejects_mapped_id_when_display_name_does_not_match(self):
+        xml = b'''<?xml version="1.0"?><tv>
+          <channel id="DAZN2.es"><display-name>DAZN 3.es</display-name></channel>
+          <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZN2.es">
+            <title>Programa que no debe asignarse a DAZN 2</title>
+          </programme>
+        </tv>'''
+        rows, stats = parse_feed(xml, self.start, self.end)
+        self.assertEqual(rows, {})
+        self.assertEqual(stats["mapped_source_channels"], 0)
+        self.assertEqual(stats["identity_mismatches"], 1)
+
+    def test_accepts_matching_id_and_display_name(self):
+        xml = b'''<?xml version="1.0"?><tv>
+          <channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel>
+          <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZN2.es">
+            <title>Premier League</title>
+          </programme>
+        </tv>'''
+        rows, stats = parse_feed(xml, self.start, self.end)
+        self.assertEqual(len(rows[43]), 1)
+        self.assertEqual(stats["identity_mismatches"], 0)
+
     def test_does_not_add_overlapping_or_duplicate_programmes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
