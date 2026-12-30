@@ -202,8 +202,9 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             selected.setdefault(index, (channel_id, name))
 
     now = datetime.now(MADRID)
+    now_ms = int(now.timestamp() * 1000)
     start_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
+    window_start = now_ms - 6 * 60 * 60 * 1000
     window_end = int((now + timedelta(days=3)).timestamp() * 1000)
 
     # The API repeats the channel name as six generic blocks on inactive feeds.
