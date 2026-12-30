@@ -160,6 +160,9 @@ def extend_catalog(package_dir: Path) -> dict[str, Any]:
     new_assertion = re.compile(r"assertEqual\s*\(\s*len\s*\(\s*CATALOG\s*\)\s*,\s*56\s*\)")
     if old_assertion.search(final_test) or not new_assertion.search(final_test):
         raise ValueError("La prueba interna del motor no quedó actualizada a 56 canales")
+    for line_number, line in enumerate(final_test.splitlines(), start=1):
+        if "CATALOG" in line or "test_catalog_has_exactly" in line:
+            print(f"ENGINE_TEST_SOURCE[{line_number}]: {line!r}")
     print(f"Prueba del motor EPG actualizada: {engine_test_path}")
     for cache_dir in package_dir.rglob("__pycache__"):
         shutil.rmtree(cache_dir, ignore_errors=True)
