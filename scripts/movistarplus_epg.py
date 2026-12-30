@@ -39,12 +39,10 @@ CHANNEL_MAP = {
 # and chap13 is channel 14. The sequence is 1-based.
 HTML_CHANNEL_MAP = {
     "mcopa": 39,
-    "dazmot": 47,
     **{f"chap{i}": 29 + i for i in range(1, 10)},
 }
 HTML_CHANNEL_NAMES = {
     "mcopa": "Primera Federación",
-    "dazmot": "DAZN MotoGP",
     **{f"chap{i}": f"M+ Liga de Campeones {i + 1}" for i in range(1, 10)},
 }
 # Channel landing pages expose a second, official schedule view. These exact
