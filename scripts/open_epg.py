@@ -10,7 +10,10 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
-from scripts.epg_health import record_source_check
+try:
+    from scripts.epg_health import record_source_check
+except ModuleNotFoundError:
+    from epg_health import record_source_check
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
