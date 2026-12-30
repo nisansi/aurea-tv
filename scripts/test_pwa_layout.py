@@ -87,7 +87,7 @@ def validate(package: Path) -> dict[str, int]:
         assets = ast.literal_eval(assets_match.group(1))
     except (ValueError, SyntaxError) as exc:
         raise AssertionError("La lista de recursos del Service Worker no es legible") from exc
-    missing_assets = [asset for asset in assets if not (web / asset.removeprefix("./")).is_file()]
+    missing_assets = [asset for asset in assets if not (web / (asset.removeprefix("./") or "index.html")).is_file()]
     if missing_assets:
         raise AssertionError("El Service Worker precachea recursos inexistentes: " + ", ".join(missing_assets))
     if "./guide.json" not in assets:
