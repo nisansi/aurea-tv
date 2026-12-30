@@ -56,7 +56,7 @@ Ejecución correcta del 30-12-2026: [run 111](https://github.com/nisansi/aurea-t
 - JoomBall España: 13 canales asociados, 12 con datos y 16 programas nuevos.
 - Pie de aplicación: enlaces visibles a las siete fuentes ya utilizadas (EPG dobleM, EPGShare, TDTChannels, Orange TV, Movistar Plus, Teleonline y JoomBall), más Open-EPG España con acceso directo a su XMLTV diario.
 - Open-EPG: lector y caché diaria añadidos; 5 pruebas específicas correctas. En el run 109 la descarga se omitió por estar fuera de la franja diaria recomendada; por tanto, todavía no cuenta como fuente importada en la guía.
-- Validación: 62 pruebas de integración correctas y 9 pruebas del motor XMLTV; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
+- Validación: 61 pruebas de integración correctas y 9 pruebas del motor XMLTV; sintaxis de todos los archivos JavaScript y de los bloques inline correcta; guía validada y publicación completada.
 - La comprobación de escritorio y móvil en Chromium de navegación, búsqueda, filtros, fichas, centro deportivo y cine se realizó en el run 102.
 
 La guía mantiene el catálogo de 50 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
