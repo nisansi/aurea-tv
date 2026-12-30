@@ -77,7 +77,7 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn("Todos los canales tienen programación", SAFE_LOAD)
 
     def test_footer_source_patch_is_idempotent(self):
-        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_DATA,
+        safe = [SAFE_TICK, SAFE_DECL, SAFE_FETCH, SAFE_SUCCESS, SAFE_LOAD, SAFE_DATA,
                 SAFE_RENDER, SAFE_SEARCH, SAFE_BLOCK, SAFE_SOURCES, SAFE_CATCH_CACHE]
         self.assertEqual(patch_index_content(";".join(safe)), ";".join(safe))
 
