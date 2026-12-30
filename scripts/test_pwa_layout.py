@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Static smoke checks for the packaged Áurea PWA shell and responsive layout."""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+
+class ResourceParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.resources: list[str] = []
+        self.page_language: str | None = None
+        self.viewport: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attrs = dict(attrs)
+        if tag == "html":
+            self.page_language = attrs.get("lang")
+        if tag == "meta" and attrs.get("name", "").casefold() == "viewport":
+            self.viewport = attrs.get("content")
+        if tag == "script" and attrs.get("src"):
+            self.resources.append(str(attrs["src"]))
+        if tag == "link" and attrs.get("href"):
+            rel = attrs.get("rel", "")
+            if isinstance(rel, str) or rel:
+                self.resources.append(str(attrs["href"]))
+
+
+def validate(package: Path) -> dict[str, int]:
+    web = package / "dist"
+    index_path = web / "index.html"
+    sw_path = web / "sw.js"
+    manifest_path = web / "manifest.json"
+    for path in (index_path, sw_path, manifest_path):
+        if not path.is_file():
+            raise AssertionError(f"Falta recurso PWA obligatorio: {path}")
+
+    html = index_path.read_text(encoding="utf-8")
+    sw = sw_path.read_text(encoding="utf-8")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    parser = ResourceParser()
+    parser.feed(html)
+
+    if parser.page_language != "es":
+        raise AssertionError("El documento debe declarar lang=\"es\"")
+    viewport = parser.viewport or ""
+    if "width=device-width" not in viewport or "viewport-fit=cover" not in viewport:
+        raise AssertionError("Falta un viewport responsive compatible con safe areas")
+
+    resources = [re.split(r"[?#]", url, maxsplit=1)[0] for url in parser.resources]
+    missing = [url for url in resources if url.startswith("./") and not (web / url[2:]).is_file()]
+    if missing:
+        raise AssertionError("Recursos locales referenciados que no existen: " + ", ".join(missing))
+
+    styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
+    mobile_checks = {
+        "mobile_breakpoint": "@media(max-width:790px)" in styles,
+        "safe_area_bottom": "env(safe-area-inset-bottom)" in styles,
+        "touch_navigation": "min-height:54px" in styles,
+        "keyboard_focus": "button:focus-visible" in styles,
+        "reduced_motion": "prefers-reduced-motion:reduce" in styles,
+    }
+    failed = [name for name, ok in mobile_checks.items() if not ok]
+    if failed:
+        raise AssertionError("Faltan reglas responsive/accesibles: " + ", ".join(failed))
+
+    for element_id in ("epg-missing", "epg-source-list"):
+        pattern = rf'<small id="{re.escape(element_id)}"[^>]*>'
+        match = re.search(pattern, html)
+        if not match:
+            raise AssertionError(f"No existe el panel #{element_id}")
+        style = re.search(r'style="([^"]*)"', match.group(0))
+        declarations = style.group(1) if style else ""
+        for required in ("max-height:min(65vh,480px)", "overflow:auto", "overscroll-behavior:contain"):
+            if required not in declarations:
+                raise AssertionError(f"#{element_id} no conserva {required}")
+
+    assets_match = re.search(r"assets\s*=\s*(\[[^]]*\])", sw, re.S)
+    if not assets_match:
+        raise AssertionError("No se encuentra la lista de recursos del Service Worker")
+    try:
+        assets = ast.literal_eval(assets_match.group(1))
+    except (ValueError, SyntaxError) as exc:
+        raise AssertionError("La lista de recursos del Service Worker no es legible") from exc
+    missing_assets = [asset for asset in assets if not (web / asset.removeprefix("./")).is_file()]
+    if missing_assets:
+        raise AssertionError("El Service Worker precachea recursos inexistentes: " + ", ".join(missing_assets))
+    if "./guide.json" not in assets:
+        raise AssertionError("guide.json debe formar parte de la caché offline")
+    if "X-Aurea-Stale" not in sw or "Cache-Control" not in sw:
+        raise AssertionError("El fallback offline debe marcar guide.json como potencialmente desactualizada")
+
+    icons = manifest.get("icons", [])
+    if not icons:
+        raise AssertionError("El manifiesto no declara iconos")
+    for item in icons:
+        src = str(item.get("src", "")).lstrip("./")
+        if not src or not (web / src).is_file():
+            raise AssertionError(f"Icono del manifiesto no disponible: {src!r}")
+
+    return {
+        "local_references": len(resources),
+        "service_worker_assets": len(assets),
+        "manifest_icons": len(icons),
+        "mobile_accessibility_checks": sum(mobile_checks.values()),
+        "epg_scroll_panels": 2,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--package", type=Path, required=True)
+    args = parser.parse_args()
+    stats = validate(args.package)
+    print("PWA layout validado: " + ", ".join(f"{key}={value}" for key, value in stats.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
