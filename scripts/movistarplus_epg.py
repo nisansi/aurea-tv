@@ -300,8 +300,11 @@ class ChannelLandingScheduleParser(HTMLParser):
             self.heading_parts = []
 
 
-def parse_channel_landing_page(payload: str, day: date, channel_name: str,
-                               window_start: int, window_end: int) -> list[dict]:
+def parse_channel_landing_page_data(
+    payload: str, day: date, channel_name: str,
+    window_start: int, window_end: int, observed_at_ms: int | None = None,
+) -> tuple[list[dict], dict | None]:
+    """Parse timed listings plus the explicitly labelled live slot, without inventing its start."""
     identity_parser = MovistarPageParser()
     identity_parser.feed(payload)
     identity_parser.close()
@@ -318,6 +321,31 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
         raise ValueError("La ficha oficial muestra una fecha distinta a la consultada")
 
     content = " ".join(" ".join(parser.schedule_parts).split())
+    live_title = None
+    live_marker = re.search(r"\bAhora\s+en\s+emisión\b", content, flags=re.I)
+    if live_marker:
+        live_text = content[live_marker.end():]
+        live_text = re.split(
+            r"Ver programación completa|Consulta la programación de todos los canales|"
+            r"Ver Guía TV completa|Guía TV completa|background-image|incluido en el pack|"
+            r"suscribirme ahora|plan libre|plan gratuito",
+            live_text, flags=re.I,
+        )[0]
+        live_text = re.sub(r"\s+", " ", live_text).strip(" \t\n:;|")
+        normalized_live = normalize(live_text)
+        normalized_channel = normalize(channel_name)
+        if (
+            live_text
+            and len(live_text) <= 240
+            and not is_placeholder_title(live_text, channel_name)
+            and not (normalized_live.startswith("deportes ") and normalize(live_text[9:]) == normalized_channel)
+            and not any(marker in normalized_live for marker in (
+                "ver programacion", "consulta la programacion", "guia tv completa",
+                "backgroundimage", "incluido en el pack", "suscribirme ahora",
+            ))
+        ):
+            live_title = live_text
+
     time_matches = list(re.finditer(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)", content))
     programmes = []
     previous_hour = -1
@@ -328,13 +356,11 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
             day_offset += 1
         previous_hour = hour
         title = content[match.end():time_matches[index + 1].start() if index + 1 < len(time_matches) else len(content)].strip(" \t\n:;|")
-        # The live slot has no exact start time; do not invent one or merge its
-        # title into the previous timed programme.
+        # A live slot has no exact start time. Preserve its title separately,
+        # rather than folding it into the previous timed programme.
         title = title.split("Ahora en emisión", 1)[0].strip()
         title = re.split(r"Ver programación completa|Consulta la programación de todos los canales", title, flags=re.I)[0].strip()
         title = re.sub(r"\s+", " ", title)
-        # Landing pages include navigation, image CSS and channel filler text
-        # in the same text stream. Never turn those fragments into EPG shows.
         normalized_title = normalize(title)
         normalized_channel = normalize(channel_name)
         if is_placeholder_title(title, channel_name):
@@ -361,6 +387,28 @@ def parse_channel_landing_page(payload: str, day: date, channel_name: str,
             end = start + 2 * 60 * 60 * 1000
         if end > start and end > window_start and start < window_end:
             programmes.append({"start": start, "end": end, "title": title})
+
+    live = None
+    if live_title:
+        observed = observed_at_ms or int(datetime.now(timezone.utc).timestamp() * 1000)
+        next_starts = [item["start"] for item in programmes if item["start"] > observed]
+        valid_until = min(next_starts) if next_starts else observed + 2 * 60 * 60 * 1000
+        valid_until = min(valid_until, observed + 2 * 60 * 60 * 1000)
+        if valid_until > observed:
+            live = {
+                "title": live_title,
+                "observed_at": observed,
+                "valid_until": valid_until,
+            }
+    return programmes, live
+
+
+def parse_channel_landing_page(payload: str, day: date, channel_name: str,
+                               window_start: int, window_end: int) -> list[dict]:
+    """Backward-compatible timed-programme parser."""
+    programmes, _ = parse_channel_landing_page_data(
+        payload, day, channel_name, window_start, window_end
+    )
     return programmes
 
 
@@ -373,13 +421,17 @@ def fetch_channel_landing_page(slug: str, channel_id: str) -> str:
         return response.read().decode("utf-8", errors="replace")
 
 
-def collect_channel_landing_pages(window_start: int, window_end: int) -> tuple[dict[int, list[dict]], dict[str, str]]:
-    """Read verified Movistar channel landing pages as a second schedule source."""
+def collect_channel_landing_pages(
+    window_start: int, window_end: int, observed_at_ms: int | None = None,
+) -> tuple[dict[int, list[dict]], dict[int, dict], dict[str, str]]:
+    """Read timed schedules and explicitly labelled live slots from verified Movistar pages."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     programmes: dict[int, list[dict]] = {}
+    live_now: dict[int, dict] = {}
     errors: dict[str, str] = {}
     today = datetime.now(MADRID).date()
+    observed = observed_at_ms or int(datetime.now(timezone.utc).timestamp() * 1000)
 
     def fetch_one(item):
         channel_id, (index, slug, expected_name) = item
@@ -390,23 +442,27 @@ def collect_channel_landing_pages(window_start: int, window_end: int) -> tuple[d
         identity = normalize(parser.page_heading + " " + parser.page_title)
         if normalize(expected_name) not in identity:
             raise ValueError(f"Página oficial no identificada como {expected_name}")
-        events = parse_channel_landing_page(payload, today, expected_name, window_start, window_end)
-        return channel_id, index, events
+        events, live = parse_channel_landing_page_data(
+            payload, today, expected_name, window_start, window_end, observed
+        )
+        return channel_id, index, events, live
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {pool.submit(fetch_one, item): item for item in LANDING_CHANNEL_MAP.items()}
         for future in as_completed(futures):
             channel_id = futures[future][0]
             try:
-                channel_id, index, events = future.result()
+                channel_id, index, events, live = future.result()
                 if events:
                     programmes.setdefault(index, []).extend(events)
+                if live:
+                    live_now[index] = live
             except Exception as exc:
                 errors[channel_id] = f"{type(exc).__name__}: {exc}"
 
     for events in programmes.values():
         events.sort(key=lambda item: (item["start"], item["end"], item["title"]))
-    return programmes, errors
+    return programmes, live_now, errors
 
 
 def fetch_movistar_page(slug: str, day: date) -> str:
@@ -571,7 +627,8 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
             programmes.setdefault(index, []).extend(items)
 
     html_programmes, html_errors = collect_html_channels(window_start, window_end)
-    landing_programmes, landing_errors = collect_channel_landing_pages(window_start, window_end)
+    landing_programmes, live_now, landing_errors = collect_channel_landing_pages(window_start, window_end, now_ms)
+    guide["live_now"] = {str(index): item for index, item in live_now.items()}
     html_errors.update({f"landing:{key}": value for key, value in landing_errors.items()})
     for index, items in landing_programmes.items():
         html_programmes.setdefault(index, []).extend(items)
@@ -632,6 +689,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "added_programmes": added_programmes,
         "html_channels": len(HTML_CHANNEL_MAP) + len(LANDING_CHANNEL_MAP),
         "html_errors": len(html_errors),
+        "currently_airing_channels": len(live_now),
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -642,6 +700,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "added_programmes": added_programmes,
         "removed_fillers": removed_fillers,
         "html_errors": html_errors,
+        "currently_airing_channels": len(live_now),
         "html_channels_with_programmes": sum(1 for index in set(HTML_CHANNEL_MAP.values()) | {value[0] for value in LANDING_CHANNEL_MAP.values()} if index in programmes and programmes[index]),
         "channel_diagnostics": channel_diagnostics,
     }
