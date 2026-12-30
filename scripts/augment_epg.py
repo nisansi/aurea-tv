@@ -138,6 +138,7 @@ def augment(package_dir: Path) -> dict:
             provider_stats.append({
                 "name": provider_name,
                 "ok": bool(matches),
+                "request_ok": True,
                 "count": channels_with_data,
                 "matched": len(set(matches.values())),
                 "added_programmes": added_programmes,
@@ -149,7 +150,7 @@ def augment(package_dir: Path) -> dict:
             print(f"{provider_name} no disponible; se conserva el resto de fuentes: "
                   f"{type(exc).__name__}: {exc}")
             provider_stats.append({
-                "name": provider_name, "ok": False, "count": 0,
+                "name": provider_name, "ok": False, "request_ok": False, "count": 0,
                 "matched": 0, "added_programmes": 0,
                 "channel_diagnostics": [
                     {"channel": channel.get("name", f"channel-{index}"),
@@ -185,8 +186,20 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--package", type=Path, required=True)
     args = parser.parse_args()
-    stats = augment(args.package)
-    print("Resumen de fuentes adicionales:", json.dumps(stats, ensure_ascii=False))
+    try:
+        stats = augment(args.package)
+        print("Resumen de fuentes adicionales:", json.dumps(stats, ensure_ascii=False))
+        for provider in stats.get("providers", []):
+            record_source_check(
+                args.package,
+                provider["name"],
+                provider.get("request_ok", False),
+                None if provider.get("request_ok", False) else "No se pudo descargar o procesar la fuente",
+            )
+    except Exception as exc:
+        for provider_name in ("Teleonline EPG", "JoomBall España"):
+            record_source_check(args.package, provider_name, False, str(exc))
+        print(f"Fuentes EPG secundarias no disponibles; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
     return 0
 
 
