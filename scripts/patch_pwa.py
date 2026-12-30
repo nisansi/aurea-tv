@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch the packaged PWA lifecycle and make stale offline EPG visible."""
+"""Patch the packaged PWA lifecycle and apply verified Movistar live-slot labels."""
 from __future__ import annotations
 
 import argparse
@@ -15,8 +15,21 @@ SAFE_FETCH = "window.readNativeGuide?await window.readNativeGuide():await (async
 OLD_SUCCESS = "apply(d);save(cache,JSON.stringify(d));if(manual)msg='Importado ';"
 SAFE_SUCCESS = "apply(d);save(cache,JSON.stringify(d));if(stale)msg='Copia guardada · puede estar desactualizada · ';else if(manual)msg='Importado ';"
 
+OLD_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
+SAFE_DATA = "data={health:d.health,updated:d.updated,channels,matched:d.matched,liveNow:d.live_now||{},logos:d.logos||{},crests:d.crests||{},covers:d.covers||{},matches:Array.isArray(d.matches)?d.matches.filter(m=>typeof m.home==='string'&&typeof m.away==='string'&&Array.isArray(m.channels)&&Number.isFinite(m.start)&&Number.isFinite(m.end)):[]};indexData(d);repeat3()"
+
+OLD_RENDER = "let cur=shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
+SAFE_RENDER = "let liveNow=data.liveNow?.[i],liveActive=!offset&&liveNow&&Number.isFinite(liveNow.observed_at)&&Number.isFinite(liveNow.valid_until)&&now>=liveNow.observed_at&&now<liveNow.valid_until&&now-liveNow.observed_at<2*hr,cur=liveActive?null:shows.find(p=>p.start<=now&&now<p.end),next=shows.find(p=>p.start>now),search=q&&!norm([name,category,sub,...catalog[i].aliases].join(' ')).includes(q);"
+OLD_SEARCH = "if(search&&!items.length)return '';"
+SAFE_SEARCH = "if(search&&!items.length&&!(liveActive&&norm(liveNow.title).includes(q)))return '';"
+OLD_BLOCK = "let block=(p,live)=>p?"
+SAFE_BLOCK = "let block=(p,live)=>live&&liveActive?\x60<h3 tabindex=\"0\">\x24{esc(liveNow.title)}</h3><div class=\"row\"><time>En emisión · detectado por Movistar a las \x24{hm(liveNow.observed_at)}</time></div>\x60:p?"
+
+OLD_GRID = "let p=data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
+SAFE_GRID = "let liveState=data.liveNow?.[i],fresh=!offset&&liveState&&Date.now()>=liveState.observed_at&&Date.now()<liveState.valid_until&&Date.now()-liveState.observed_at<2*hr,p=fresh?{title:liveState.title}:data.channels[i].shows.find(q=>offset?day(q.start)===dateAt(offset):live(q));return '<button "
+
 OLD_SW_CACHE = "const CACHE='aurea-shell-v10'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v11'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v12'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
@@ -39,11 +52,23 @@ def _replace_once_or_safe(content: str, old: str, safe: str, label: str) -> str:
 
 
 def patch_index_content(content: str) -> str:
-    content = _replace_once_or_safe(content, OLD_TICK, SAFE_TICK, "la función tick")
-    content = _replace_once_or_safe(content, OLD_DECL, SAFE_DECL, "la declaración de refresh")
-    content = _replace_once_or_safe(content, OLD_FETCH, SAFE_FETCH, "la carga de guide.json")
-    content = _replace_once_or_safe(content, OLD_SUCCESS, SAFE_SUCCESS, "el mensaje de actualización")
+    patches = [
+        (OLD_TICK, SAFE_TICK, "la función tick"),
+        (OLD_DECL, SAFE_DECL, "la declaración de refresh"),
+        (OLD_FETCH, SAFE_FETCH, "la carga de guide.json"),
+        (OLD_SUCCESS, SAFE_SUCCESS, "el mensaje de actualización"),
+        (OLD_DATA, SAFE_DATA, "el almacenamiento del estado de emisión"),
+        (OLD_RENDER, SAFE_RENDER, "la selección del programa actual"),
+        (OLD_SEARCH, SAFE_SEARCH, "el filtro del programa en emisión"),
+        (OLD_BLOCK, SAFE_BLOCK, "la tarjeta del programa en emisión"),
+    ]
+    for old, safe, label in patches:
+        content = _replace_once_or_safe(content, old, safe, label)
     return content
+
+
+def patch_elite_content(content: str) -> str:
+    return _replace_once_or_safe(content, OLD_GRID, SAFE_GRID, "la tarjeta compacta de canal")
 
 
 def patch_sw_content(content: str) -> str:
@@ -63,16 +88,21 @@ def main() -> int:
     args = parser.parse_args()
     web_root = args.package / "dist"
     index = web_root / "index.html"
+    elite = web_root / "elite.js"
     service_worker = web_root / "sw.js"
     original_index = index.read_text(encoding="utf-8")
+    original_elite = elite.read_text(encoding="utf-8")
     original_sw = service_worker.read_text(encoding="utf-8")
     updated_index = patch_index_content(original_index)
+    updated_elite = patch_elite_content(original_elite)
     updated_sw = patch_sw_content(original_sw)
     if updated_index != original_index:
         index.write_text(updated_index, encoding="utf-8")
+    if updated_elite != original_elite:
+        elite.write_text(updated_elite, encoding="utf-8")
     if updated_sw != original_sw:
         service_worker.write_text(updated_sw, encoding="utf-8")
-    print("PWA: ciclo de actualización protegido; las guías servidas desde caché se identifican como potencialmente desactualizadas.")
+    print("PWA: cache offline marcada como antigua; la guía distingue la emisión oficial actual sin crear horas de inicio.")
     return 0
 
 
