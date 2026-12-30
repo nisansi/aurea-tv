@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time,
 )
 
 
@@ -119,7 +119,26 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(len(events), 0)
         self.assertEqual(live["title"], "Partido en directo sin hora exacta")
         self.assertEqual(live["observed_at"], observed)
-        self.assertEqual(live["valid_until"], observed + 2 * 60 * 60 * 1000)
+        self.assertEqual(live["valid_until"], observed + LIVE_MAX_AGE_MS)
+
+    def test_live_slot_gets_overtime_grace_after_next_scheduled_start(self):
+        html = """
+        <title>Ver M+ LALIGA 2 en Movistar Plus</title>
+        <h1>M+ LALIGA 2</h1>
+        <h2>Hoy en M+ LALIGA 2</h2>
+        <div><span>10:00</span><a>Programa anterior</a></div>
+        <div><span>12:00</span><a>Próximo programa</a></div>
+        <div><span>Ahora en emisión</span><a>Partido de fútbol</a></div>
+        <h2>Si te gusta</h2>
+        """
+        observed = int(datetime(2026, 12, 30, 10, 30, tzinfo=timezone.utc).timestamp() * 1000)
+        _, live = parse_channel_landing_page_data(
+            html, date(2026, 12, 30), "M+ LALIGA 2", 0, 9999999999999,
+            observed,
+        )
+        expected = int(datetime(2026, 12, 30, 11, 30, tzinfo=timezone.utc).timestamp() * 1000)
+        self.assertEqual(live["title"], "Partido de fútbol")
+        self.assertEqual(live["valid_until"], expected)
 
     def test_landing_page_without_live_marker_has_no_live_override(self):
         html = """
