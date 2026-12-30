@@ -7,6 +7,7 @@ on:
       - 'Aurea-TV-6.0-Elite-AutoEPG-2h.zip'
       - '.github/workflows/deploy.yml'
       - 'scripts/**'
+      - 'README.md'
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
