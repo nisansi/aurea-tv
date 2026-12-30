@@ -66,7 +66,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
     def test_channel_diagnostics_report_failed_official_page_queries(self):
         catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
-        catalog[42] = {"name": "DAZN 1", "aliases": []}
+        catalog[30] = {"name": "M+ Liga de Campeones 2", "aliases": []}
         catalog[44] = {"name": "DAZN 3", "aliases": []}
         catalog[45] = {"name": "DAZN 4", "aliases": []}
         root = ET.fromstring("<tv />")
@@ -74,15 +74,15 @@ class MovistarPlusEpgTests(unittest.TestCase):
             catalog, {}, {}, root, 0, 9999999999999, {},
             now_ms=int(datetime(2026, 12, 30, 12, tzinfo=timezone.utc).timestamp() * 1000),
             html_errors={
-                "m1sd:2026-12-30": "HTTP 503",
-                "landing:m1sd": "Timeout",
+                "chap1:2026-12-30": "HTTP 503",
+                "landing:chap1": "Timeout",
                 "dazn3:2026-12-30": "HTTP 503",
                 "dazn4:2026-12-30": "HTTP 503",
             },
         )
         by_name = {item["channel"]: item for item in diagnostics}
-        self.assertEqual(by_name["DAZN 1"]["status"], "source_error")
-        self.assertEqual(by_name["DAZN 1"]["source_errors"], 2)
+        self.assertEqual(by_name["M+ Liga de Campeones 2"]["status"], "source_error")
+        self.assertEqual(by_name["M+ Liga de Campeones 2"]["source_errors"], 2)
         self.assertEqual(by_name["DAZN 3"]["status"], "source_error")
         self.assertEqual(by_name["DAZN 3"]["source_errors"], 1)
         self.assertEqual(by_name["DAZN 4"]["status"], "source_error")
