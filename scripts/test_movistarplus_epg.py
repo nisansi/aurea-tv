@@ -1,9 +1,13 @@
 import unittest
-from datetime import date, datetime, timezone
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+from datetime import date, datetime, timedelta, timezone
 import xml.etree.ElementTree as ET
 
 from scripts.movistarplus_epg import (
-    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time,
+    CHANNEL_MAP, HTML_CHANNEL_MAP, LANDING_CHANNEL_MAP, FILLER_TITLES, LIVE_MAX_AGE_MS, build_channel_diagnostics, catalog_name_map, merge_programmes, normalize, is_placeholder_title, parse_channel_landing_page, parse_channel_landing_page_data, parse_movistar_page, parse_programme, parse_xmltv_time, augment,
 )
 
 
@@ -56,6 +60,38 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(diagnostics[1]["status"], "has_data")
         self.assertEqual(diagnostics[1]["html_valid_in_window"], 1)
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
+
+    def test_augment_persists_channel_diagnostics_in_guide_health(self):
+        now = datetime.now(timezone.utc)
+        start = (now - timedelta(minutes=30)).strftime("%Y%m%d%H%M%S +0000")
+        end = (now + timedelta(minutes=30)).strftime("%Y%m%d%H%M%S +0000")
+        payload = f"""<tv>
+          <channel id="mliga"><display-name>M+ LALIGA</display-name></channel>
+          <channel id="mlig1"><display-name>M+ LALIGA 2</display-name></channel>
+          <programme channel="mliga" start="{start}" stop="{end}"><title>Partido de prueba</title></programme>
+          <programme channel="mlig1" start="{start}" stop="{end}"><title>M+ LALIGA 2</title></programme>
+        </tv>""".encode("utf-8")
+        catalog = [{"name": f"Canal {index}", "aliases": []} for index in range(50)]
+        catalog[13] = {"name": "M+ LaLiga 1", "aliases": []}
+        catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+        catalog[17] = {"name": "M+ LaLiga 5", "aliases": []}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "dist").mkdir()
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "health": []}), encoding="utf-8"
+            )
+            with patch("scripts.movistarplus_epg.collect_html_channels", return_value=({}, {})), \
+                 patch("scripts.movistarplus_epg.collect_channel_landing_pages", return_value=({}, {}, {})):
+                augment(root, payload=payload)
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+        health = next(item for item in guide["health"] if item["name"] == "Movistar Plus EPG")
+        diagnostics = {item["channel"]: item for item in health["channel_diagnostics"]}
+        self.assertEqual(diagnostics["M+ LaLiga 1"]["status"], "has_data")
+        self.assertEqual(diagnostics["M+ LaLiga 2"]["status"], "mapped_but_empty")
+        self.assertEqual(diagnostics["M+ LaLiga 2"]["xmltv_entries"], 1)
+        self.assertEqual(diagnostics["M+ LaLiga 5"]["status"], "no_source_mapping")
 
     def test_filters_upcoming_match_channel_placeholder(self):
         node = ET.fromstring(
