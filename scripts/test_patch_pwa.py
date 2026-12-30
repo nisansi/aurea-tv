@@ -66,14 +66,14 @@ class PwaPatchTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', SAFE_SOURCES)
         self.assertIn("renderEpgCoverage(stale)", SAFE_SUCCESS)
         self.assertIn("ready.length+'/'+total+' canales ('+percentage+'%)", SAFE_LOAD)
-        self.assertIn("missing.map(channel=>channel.name)", SAFE_LOAD)
+        self.assertIn("missing.map(channel=>{", SAFE_LOAD)
         self.assertIn("Copia local · ", SAFE_LOAD)
 
     def test_coverage_panel_lists_missing_channels_and_percentage(self):
         self.assertIn('id="epg-coverage"', SAFE_SOURCES)
         self.assertIn('id="epg-missing"', SAFE_SOURCES)
         self.assertIn("Math.round(ready.length*100/total)", SAFE_LOAD)
-        self.assertIn("missing.map(channel=>channel.name)", SAFE_LOAD)
+        self.assertIn("missing.map(channel=>{", SAFE_LOAD)
         self.assertIn("Todos los canales tienen programación", SAFE_LOAD)
         self.assertIn("channel_diagnostics", SAFE_LOAD)
         self.assertIn("no_source_mapping", SAFE_LOAD)
