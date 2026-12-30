@@ -159,6 +159,28 @@ def collect_programmes(channel_ids: set[str], dates: list[date], window_start: i
     return {index: list(items.values()) for index, items in collected.items()}, successful_segments
 
 
+def build_channel_diagnostics(catalog: list[dict], available_ids: set[str],
+                              programmes: dict[int, list[dict]]) -> list[dict]:
+    """Report Orange's mapping and usable schedule state for every catalogue entry."""
+    ids_by_index: dict[int, list[str]] = {}
+    for source_id, index in CHANNEL_MAP.items():
+        if source_id in available_ids:
+            ids_by_index.setdefault(index, []).append(source_id)
+    result = []
+    for index, channel in enumerate(catalog):
+        ids = sorted(ids_by_index.get(index, []))
+        valid = len(programmes.get(index, []))
+        result.append({
+            "channel": channel.get("name", f"channel-{index}"),
+            "source_ids": ids,
+            "valid_events": valid,
+            "status": (
+                "has_valid_events" if valid else
+                "mapped_no_programmes" if ids else "no_source_mapping"
+            ),
+        })
+    return result
+
 def augment(package_dir: Path) -> dict:
     package_dir = package_dir.resolve()
     guide_path = package_dir / "dist" / "guide.json"
@@ -221,6 +243,7 @@ def augment(package_dir: Path) -> dict:
         "catalog_channels": len(known_available),
         "channels_with_programmes": channels_with_data,
         "added_programmes": added_programmes,
+        "channel_diagnostics": build_channel_diagnostics(catalog, known_available, programmes),
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
