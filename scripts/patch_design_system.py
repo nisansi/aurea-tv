@@ -164,6 +164,11 @@ def main() -> int:
             assets = re.search(r"\bassets\s*=\s*\[", sw)
             sw = sw[:assets.end()] + "'./design-system.css'," + sw[assets.end():]
         sw_path.write_text(sw, encoding="utf-8")
+    import subprocess, sys
+    sports_patch = Path(__file__).with_name("patch_sports_center.py")
+    sports_test = Path(__file__).with_name("test_sports_center.py")
+    subprocess.run([sys.executable, str(sports_patch), "--package", str(args.package)], check=True)
+    subprocess.run([sys.executable, str(sports_test), "--package", str(args.package)], check=True)
     print("Design System 1.4 aplicado: tema global coherente, responsive, controles táctiles y caché offline.")
     return 0
 
