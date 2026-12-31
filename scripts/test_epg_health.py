@@ -192,6 +192,48 @@ class EpgHealthTests(unittest.TestCase):
                 "last_success_at": 1234,
             }])
 
+    def test_restore_ignores_non_finite_and_boolean_timestamps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            guide_path.write_text(json.dumps({
+                "health": [{"name": "FreeEPG España", "last_success_at": 2000}]
+            }), encoding="utf-8")
+            history = root / "history.json"
+            history.write_text(
+                '{"sources":{"FreeEPG España":{"last_attempt_at":NaN,'
+                '"last_checked_at":true,"last_success_at":Infinity}}}',
+                encoding="utf-8",
+            )
+
+            restore_source_history(root, history)
+
+            entry = json.loads(guide_path.read_text(encoding="utf-8"))["health"][0]
+            self.assertNotIn("last_attempt_at", entry)
+            self.assertNotIn("last_checked_at", entry)
+            self.assertEqual(entry["last_success_at"], 2000)
+
+    def test_save_history_filters_invalid_timestamps_and_truncates_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            (root / "dist" / "guide.json").write_text(
+                '{"health":[{"name":"Open-EPG Spain","last_attempt_at":NaN,'
+                '"last_checked_at":true,"last_success_at":1234,"last_error":"'
+                + ("x" * 600) + '"}]}',
+                encoding="utf-8",
+            )
+            history = root / "history.json"
+
+            save_source_history(root, history)
+
+            saved = json.loads(history.read_text(encoding="utf-8"))["sources"]["Open-EPG Spain"]
+            self.assertNotIn("last_attempt_at", saved)
+            self.assertNotIn("last_checked_at", saved)
+            self.assertEqual(saved["last_success_at"], 1234)
+            self.assertEqual(len(saved["last_error"]), 500)
+
     def test_retries_temporary_network_errors_then_recovers(self):
         calls = {"count": 0}
         def flaky(request, timeout):
