@@ -134,6 +134,30 @@ class EpgHealthTests(unittest.TestCase):
 
             self.assertEqual(restored, 0)
             self.assertEqual(json.loads(guide_path.read_text(encoding="utf-8")), original)
+    def test_restore_skips_malformed_history_entries_and_guide_health_items(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            guide_path.write_text(json.dumps({
+                "health": [None, "invalid", {"name": "FreeEPG España", "ok": True}]
+            }), encoding="utf-8")
+            history = root / "history.json"
+            history.write_text(json.dumps({
+                "sources": {
+                    "FreeEPG España": {"last_success_at": 1234},
+                    "invalid-entry": None,
+                    "": {"last_success_at": 9999},
+                    17: {"last_success_at": 8888},
+                }
+            }), encoding="utf-8")
+
+            restored = restore_source_history(root, history)
+            health = json.loads(guide_path.read_text(encoding="utf-8"))["health"]
+            self.assertEqual(restored, 1)
+            self.assertEqual(health[2]["last_success_at"], 1234)
+            self.assertEqual(len(health), 3)
+
     def test_retries_temporary_network_errors_then_recovers(self):
         calls = {"count": 0}
         def flaky(request, timeout):
