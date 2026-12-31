@@ -90,8 +90,8 @@ def main() -> int:
     sw = sw_path.read_text(encoding="utf-8")
     if "./design-system.css" not in sw:
         import re
-        cache = re.search(r"(const CACHE='aurea-shell-v)(\\d+)(')", sw)
-        assets = re.search(r"\\bassets\\s*=\\s*\\[", sw)
+        cache = re.search(r"(const CACHE='aurea-shell-v)(\d+)(')", sw)
+        assets = re.search(r"\bassets\s*=\s*\[", sw)
         if not cache or not assets:
             raise ValueError("No se reconoce la caché ni la lista de recursos del Service Worker")
         version = int(cache.group(2)) + 1
