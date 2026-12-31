@@ -147,17 +147,30 @@ def request_json(url: str):
         return json.loads(response.read().decode("utf-8"))
 
 
+def _list_payload(payload, keys: tuple[str, ...], *, allow_single: bool = False) -> list:
+    """Unwrap list responses without treating a valid empty list as missing."""
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for key in keys:
+            if key not in payload or payload[key] is None:
+                continue
+            value = payload[key]
+            if isinstance(value, list):
+                return value
+            raise ValueError(f"La respuesta OTT contiene un campo {key} que no es una lista")
+        if allow_single:
+            return [payload]
+    raise ValueError("La respuesta OTT no contiene una lista válida")
+
+
 def fetch_channel_catalog() -> list[dict]:
     query = urllib.parse.urlencode({
         "mdrm": "true", "tlsstream": "true",
         "demarcation": DEMARCATION, "version": "8",
     })
     payload = request_json(f"{API_BASE}/contents/channels?{query}")
-    if isinstance(payload, dict):
-        payload = payload.get("data") or payload.get("channels") or payload.get("response")
-    if not isinstance(payload, list):
-        raise ValueError("El catálogo OTT de Movistar no devolvió una lista de canales")
-    return payload
+    return _list_payload(payload, ("data", "channels", "response"))
 
 
 def fetch_channel_day(channel_id: str, day: datetime):
@@ -171,17 +184,27 @@ def fetch_channel_day(channel_id: str, day: datetime):
         "demarcation": DEMARCATION,
     })
     payload = request_json(f"{API_BASE}/epg?{query}")
-    if isinstance(payload, dict):
-        payload = payload.get("data") or payload.get("programs") or payload.get("programmes") or [payload]
-    if not isinstance(payload, list):
-        raise ValueError("Respuesta EPG no válida")
-    return payload
+    return _list_payload(payload, ("data", "programs", "programmes"), allow_single=True)
+
+
+def _valid_show(show) -> bool:
+    if not isinstance(show, dict) or not isinstance(show.get("title"), str) or not show["title"].strip():
+        return False
+    start, end = show.get("start"), show.get("end")
+    if isinstance(start, bool) or isinstance(end, bool):
+        return False
+    if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
+        return False
+    return math.isfinite(start) and math.isfinite(end) and start < end
 
 
 def merge(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
-    result = [dict(x) for x in existing if x.get("title") and x.get("start", 0) < x.get("end", 0)]
+    existing_items = existing if isinstance(existing, list) else []
+    incoming_items = incoming if isinstance(incoming, list) else []
+    result = [dict(item) for item in existing_items if _valid_show(item)]
     added = 0
-    for event in sorted(incoming, key=lambda x: (x["start"], x["end"], x["title"])):
+    valid_incoming = [item for item in incoming_items if _valid_show(item)]
+    for event in sorted(valid_incoming, key=lambda x: (x["start"], x["end"], x["title"])):
         if any(x["start"] == event["start"] and normalize(x["title"]) == normalize(event["title"]) for x in result):
             continue
         if any(x["start"] < event["end"] and x["end"] > event["start"] for x in result):
@@ -359,6 +382,9 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             f"{key}: {value}" for key, value in list(sorted(errors.items()))[:3]
         ],
         "channels_with_programmes": channels_with_data,
+        "channels_skipped_as_already_covered": [
+            catalog[index]["name"] for index in sorted(skipped_covered)
+        ],
         "added_programmes": added,
         "channel_diagnostics": source_diagnostics,
         "unmatched_sports_channels": unmatched,

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 from scripts.movistar_api_epg import (
     MADRID, CHANNEL_NAME_MAP, channel_index, merge, parse_epoch_ms, parse_event, augment,
+    _list_payload, fetch_channel_catalog, fetch_channel_day,
 )
 
 
@@ -25,6 +26,17 @@ class MovistarApiEpgTests(unittest.TestCase):
         )
         self.assertEqual(channel_index("Canal desconocido"), None)
 
+    def test_empty_wrapped_api_lists_remain_empty(self):
+        self.assertEqual(_list_payload({"data": []}, ("data", "programs")), [])
+        self.assertEqual(_list_payload({"programs": []}, ("data", "programs")), [])
+        self.assertEqual(_list_payload({"channels": []}, ("data", "channels")), [])
+
+    def test_api_unwrappers_preserve_empty_catalog_and_schedule(self):
+        from unittest.mock import patch
+        with patch("scripts.movistar_api_epg.request_json", return_value={"data": []}):
+            self.assertEqual(fetch_channel_catalog(), [])
+            self.assertEqual(fetch_channel_day("channel", datetime(2026, 12, 31, tzinfo=MADRID)), [])
+
     def test_parse_epoch_milliseconds_and_seconds(self):
         self.assertEqual(parse_epoch_ms(1798592400), 1798592400000)
         self.assertEqual(parse_epoch_ms("1798592400000"), 1798592400000)
@@ -33,6 +45,24 @@ class MovistarApiEpgTests(unittest.TestCase):
         self.assertIsNone(parse_epoch_ms(float("inf")))
         self.assertIsNone(parse_epoch_ms(float("-inf")))
         self.assertIsNone(parse_epoch_ms(True))
+
+    def test_merge_discards_malformed_existing_and_incoming_rows(self):
+        existing = [
+            {"start": 100, "end": 200, "title": "Keep"},
+            {"start": "bad", "end": 300, "title": "Bad timestamp"},
+            {"start": 300, "end": float("nan"), "title": "Non-finite"},
+            None,
+            {"start": 400, "end": 500, "title": ""},
+        ]
+        incoming = [
+            {"start": 200, "end": 300, "title": "Valid next"},
+            {"start": 250, "end": 350, "title": "Overlaps existing"},
+            {"start": True, "end": 600, "title": "Boolean time"},
+            None,
+        ]
+        merged, added = merge(existing, incoming)
+        self.assertEqual([item["title"] for item in merged], ["Keep", "Valid next"])
+        self.assertEqual(added, 1)
 
     def test_parse_real_event_and_reject_channel_filler(self):
         now = datetime.now(MADRID)
@@ -155,6 +185,8 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(skipped["status"], "skipped_covered")
             self.assertEqual(skipped["requests_ok"], 0)
             self.assertEqual(skipped["requests_total"], 0)
+            api_health = next(item for item in health if item["name"] == "Movistar OTT API EPG")
+            self.assertEqual(api_health["channels_skipped_as_already_covered"], ["M+ LaLiga 1"])
             self.assertEqual(calls, ["MLIG1", "MLIG1", "MLIG1"])
 
     def test_augment_diagnostics_exclude_recently_expired_api_events(self):
