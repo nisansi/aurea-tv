@@ -47,7 +47,7 @@ const __aureaSportsExperience = (() => {
  function toggleSpoilers(){spoilers=!spoilers;try{localStorage.setItem('aurea-sport-spoilers',spoilers?'1':'0')}catch(_){};mount()}
  function exportEvent(id){const x=entries().find(e=>e.id===id);if(!x||!Number.isFinite(x.start)||!Number.isFinite(x.end)||x.end<=x.start)return;const utc=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');const clean=s=>String(s||'').replace(/\\\\/g,'\\\\\\\\').replace(/\\n/g,'\\\\n').replace(/,/g,'\\\\,').replace(/;/g,'\\\\;');const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Aurea TV//Sports//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+clean(id)+'@aurea-tv','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(x.start),'DTEND:'+utc(x.end),'SUMMARY:'+clean(x.title),'DESCRIPTION:'+clean(x.sub+' · '+x.channels.join(', ')),'END:VEVENT','END:VCALENDAR'].join('\\r\\n');const blob=new Blob([body],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='aurea-'+id.replace(/[^a-z0-9-]/gi,'-')+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
  function addMosaic(id){const m=arr(matches).find(x=>String(x.idx)===String(id));if(!m)return false;if(typeof act5==='function'&&typeof matchKey5==='function'){const key=matchKey5(m);act5('six:'+key,has5('six',key)?'✓ En mosaico':'+ Mosaico');return true}document.querySelector('[data-five="studio"]')?.click();return false}
- return {mount,select,toggleSpoilers,exportEvent,addMosaic};
+ function setTeam(which,value){if(which==='a')compareA=value;else compareB=value;active='compare';mount()}\n return {mount,select,toggleSpoilers,exportEvent,addMosaic,setTeam};
 })();
 const __aureaSportsBaseRender=__aureaSportsCenterV2.render;
 __aureaSportsCenterV2.render=function(){__aureaSportsBaseRender();__aureaSportsExperience.mount()};
@@ -57,7 +57,7 @@ document.addEventListener('click',e=>{
  const exportButton=e.target.closest('#spx-board [data-spx-export]');if(exportButton){e.preventDefault();e.stopPropagation();__aureaSportsExperience.exportEvent(exportButton.dataset.spxExport);return}
  const mosaic=e.target.closest('#spx-board [data-spx-mosaic]');if(mosaic){e.preventDefault();e.stopPropagation();const ok=__aureaSportsExperience.addMosaic(mosaic.dataset.spxMosaic);mosaic.textContent=ok?'✓ Enviado al mosaico':'Abrir Áurea Studio ↗';return}
 },true);
-document.addEventListener('change',e=>{const s=e.target.closest('#spx-board [data-spx-team]');if(!s)return;if(s.dataset.spxTeam==='a')compareA=s.value;else compareB=s.value;__aureaSportsExperience.select('compare')});
+document.addEventListener('change',e=>{const s=e.target.closest('#spx-board [data-spx-team]');if(!s)return;__aureaSportsExperience.setTeam(s.dataset.spxTeam,s.value)});
 """
 def main():
  p=argparse.ArgumentParser()
