@@ -234,8 +234,8 @@ def main() -> int:
     css_changed = previous_css != CSS
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
-    marker = '<link rel="stylesheet" href="./design-system.css?v=6">'
-    for version in (1, 2, 3, 4, 5):
+    marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
+    for version in (1, 2, 3, 4):
         legacy_marker = f'<link rel="stylesheet" href="./design-system.css?v={version}">'
         if legacy_marker in html:
             html = html.replace(legacy_marker, marker, 1)
@@ -275,6 +275,16 @@ def main() -> int:
     luxury_test = Path(__file__).with_name("test_match_center_luxury.py")
     subprocess.run([sys.executable, str(luxury_patch), "--package", str(args.package)], check=True)
     subprocess.run([sys.executable, str(luxury_test), "--package", str(args.package)], check=True)
+    # Downstream visual patches still use v5 as their stable insertion anchor.
+    # Bump the final shared stylesheet URL only after all of them have completed.
+    html = index.read_text(encoding="utf-8")
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=6">'
+    legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
+    if legacy_marker not in html:
+        raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
+    html = html.replace(legacy_marker, final_marker, 1)
+    index.write_text(html, encoding="utf-8")
+
     print("Design System 1.6 aplicado: identidad premium, atmósfera ambiental y paleta semántica.")
     return 0
 
