@@ -5,10 +5,34 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.orange_epg import (CHANNEL_MAP, LOOKAHEAD_DAYS, augment, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
+from scripts.orange_epg import (CHANNEL_MAP, LOOKAHEAD_DAYS, augment, get_channel_catalog, build_channel_diagnostics, collect_programmes, find_unmapped_sports_channels, merge_programmes, parse_datetime, parse_programme)
 
 
 class OrangeEpgTests(unittest.TestCase):
+    def test_rejects_empty_remote_catalogue(self):
+        with patch("scripts.orange_epg.request_json", return_value={"response": []}):
+            with self.assertRaisesRegex(ValueError, "catálogo vacío"):
+                get_channel_catalog()
+
+    def test_rejects_remote_catalogue_without_valid_channel_entries(self):
+        with patch(
+            "scripts.orange_epg.request_json",
+            return_value={"response": [None, {}, {"externalChannelId": True, "name": "Invalid"}]},
+        ):
+            with self.assertRaisesRegex(ValueError, "sin canales válidos"):
+                get_channel_catalog()
+
+    def test_rejects_remote_catalogue_without_verified_channel_ids(self):
+        with patch(
+            "scripts.orange_epg.request_json",
+            return_value={"response": [
+                {"externalChannelId": "unknown-1", "name": "Unknown sports"},
+                {"externalChannelId": "unknown-2", "name": "Unknown general"},
+            ]},
+        ):
+            with self.assertRaisesRegex(ValueError, "sin IDs previamente verificados"):
+                get_channel_catalog()
+
     def test_known_sports_channel_ids_are_explicitly_mapped(self):
         self.assertEqual(CHANNEL_MAP["11083"], 19)
         self.assertEqual(CHANNEL_MAP["11077"], 24)
