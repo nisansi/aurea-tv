@@ -272,6 +272,9 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(stats["requests_ok"], 2)
             self.assertEqual(len(stats["errors"]), 1)
             self.assertTrue(health["ok"])
+            self.assertTrue(health["degraded"])
+            self.assertTrue(health["catalog_ok"])
+            self.assertAlmostEqual(health["request_coverage_percent"], 66.7, places=1)
             self.assertEqual(health["request_errors_count"], 1)
             self.assertIn("temporary API outage", health["request_error_samples"][0])
             diagnostic = next(
