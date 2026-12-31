@@ -53,6 +53,44 @@ class EpgHealthTests(unittest.TestCase):
             self.assertEqual(entry["count"], 8)
             self.assertTrue(entry["ok"])
 
+
+    def test_restoring_older_history_does_not_replace_newer_success_or_error_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            guide_path.write_text(json.dumps({
+                "health": [{
+                    "name": "FreeEPG España",
+                    "ok": True,
+                    "last_attempt_at": 3000,
+                    "last_checked_at": 3000,
+                    "last_success_at": 3000,
+                    "channels_with_programmes": 12,
+                }]
+            }), encoding="utf-8")
+            history = root / "history.json"
+            history.write_text(json.dumps({
+                "sources": {
+                    "FreeEPG España": {
+                        "last_attempt_at": 2000,
+                        "last_checked_at": 2000,
+                        "last_success_at": 1000,
+                        "last_error": "old timeout",
+                    }
+                }
+            }), encoding="utf-8")
+
+            restored = restore_source_history(root, history)
+            entry = json.loads(guide_path.read_text(encoding="utf-8"))["health"][0]
+            self.assertEqual(restored, 1)
+            self.assertEqual(entry["last_attempt_at"], 3000)
+            self.assertEqual(entry["last_checked_at"], 3000)
+            self.assertEqual(entry["last_success_at"], 3000)
+            self.assertNotIn("last_error", entry)
+            self.assertEqual(entry["channels_with_programmes"], 12)
+            self.assertTrue(entry["ok"])
+
     def test_retries_temporary_network_errors_then_recovers(self):
         calls = {"count": 0}
         def flaky(request, timeout):
