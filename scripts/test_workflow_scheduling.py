@@ -35,7 +35,7 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertIn('[ "$hour" -lt 20 ]', download)
 
     def test_expected_wait_before_20_does_not_record_a_source_failure(self):
-        record = step("Record Open-EPG attempt when no daily feed was imported")
+        record = step("Record Open-EPG failure when the daily feed was not imported")
         self.assertIn("steps.open_epg_day.outputs.eligible == 'true'", record)
         self.assertIn("steps.download_open_epg.outputs.downloaded != 'true'", record)
         self.assertNotIn("eligible == 'false'", record)
@@ -47,9 +47,26 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertNotIn("record_source_check", status)
 
     def test_open_epg_download_failure_message_does_not_claim_time_skip(self):
-        record = step("Record Open-EPG attempt when no daily feed was imported")
-        self.assertIn("la descarga falló o el XMLTV no superó la validación", record)
+        record = step("Record Open-EPG failure when the daily feed was not imported")
+        self.assertIn("la descarga o la importación del feed diario falló", record)
         self.assertNotIn("no se ejecutó por la franja horaria", record)
+
+
+    def test_cached_feed_import_failures_are_recorded_for_both_sources(self):
+        for source in ("free_epg", "open_epg"):
+            supplement = step(
+                "Supplement guide from FreeEPG Spain (daily cached)"
+                if source == "free_epg"
+                else "Supplement guide from Open-EPG Spain (daily cached)"
+            )
+            record = step(
+                "Record FreeEPG failure when the daily feed was not imported"
+                if source == "free_epg"
+                else "Record Open-EPG failure when the daily feed was not imported"
+            )
+            self.assertIn(f"id: supplement_{source}", supplement)
+            self.assertIn(f"steps.supplement_{source}.outcome != 'success'", record)
+            self.assertIn("la descarga o la importación del feed diario falló", record)
 
     def test_cache_restore_and_cached_feed_import_remain_available(self):
         restore = step("Restore Open-EPG Spain daily guide")
