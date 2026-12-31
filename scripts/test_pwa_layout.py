@@ -144,7 +144,7 @@ def validate(package: Path) -> dict[str, int]:
 
     page_background_checks = {
         "guide_surface_reveals_ambient_background": "body.dark #tv,\nbody.dark #football,\nbody.dark #extra{" in design_css and "background-color:transparent!important;" in design_css,
-        "main_page_panels_override_legacy_paper_fill": design_css.rfind("body.dark #tv,\\nbody.dark #football,\\nbody.dark #extra{") > design_css.rfind("body.dark #tv,body.dark #football,body.dark #extra{background:var(--paper)!important}"),
+        "main_page_panels_override_legacy_paper_fill": design_css.rfind("Main navigation pages must reveal the ambient body background") > design_css.rfind("body.dark #tv,body.dark #football,body.dark #extra{background:var(--paper)!important}"),
         "channel_cards_keep_individual_surface": "body.dark #cards article{background:var(--card)!important" in design_css,
     }
     failed_page_background = [name for name, ok in page_background_checks.items() if not ok]
