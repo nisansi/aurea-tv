@@ -1,6 +1,10 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from scripts.augment_epg import build_channel_diagnostics, merge_programmes
+from scripts.augment_epg import augment, build_channel_diagnostics, merge_programmes
 
 
 class MergeProgrammesTests(unittest.TestCase):
@@ -17,6 +21,35 @@ class MergeProgrammesTests(unittest.TestCase):
         self.assertEqual(diagnostics[0]["valid_events"], 1)
         self.assertEqual(diagnostics[1]["status"], "mapped_no_programmes")
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
+
+    def test_valid_secondary_feed_without_channel_matches_is_available_but_uncovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp)
+            (package / "dist").mkdir()
+            (package / "channels.json").write_text(
+                json.dumps([{"name": "M+ LaLiga 1"}]), encoding="utf-8"
+            )
+            (package / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
+            )
+            (package / "epg_engine.py").write_text(
+                "def parse_xmltv(stream, source, catalog, start_ms, end_ms):\n"
+                "    return {}, {}, {}\n",
+                encoding="utf-8",
+            )
+            with patch("scripts.augment_epg.FEEDS", [
+                ("Provider A", "https://example.invalid/a.xml"),
+                ("Provider B", "https://example.invalid/b.xml"),
+            ]), patch(
+                "scripts.augment_epg.fetch_feed", return_value=b"<?xml version='1.0'?><tv></tv>"
+            ):
+                stats = augment(package)
+
+            for provider in stats["providers"]:
+                self.assertTrue(provider["request_ok"])
+                self.assertTrue(provider["ok"])
+                self.assertFalse(provider["coverage_ok"])
+                self.assertEqual(provider["matched"], 0)
 
     def test_keeps_existing_on_overlap_and_adds_gap(self):
         existing = [{"start": 100, "end": 200, "title": "Original"}]
