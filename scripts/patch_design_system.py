@@ -1189,6 +1189,39 @@ body.dark #extra > .controls > button.on{
   border-color:var(--shine)!important;
 }
 
+
+/* Programme artwork in the channel guide: use a real landscape media frame.
+   The generic #cards article img rule uses contain; override it only for
+   this specific image so artwork fills the frame without stretching. */
+#cards article .cover{
+  width:100%;
+  height:auto;
+  min-height:0;
+  aspect-ratio:16/9;
+  align-items:flex-end;
+  padding:18px 20px;
+  overflow:hidden;
+}
+#cards article .cover .photo{
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  object-fit:cover!important;
+  object-position:50% 34%;
+}
+@media(max-width:790px){
+  #cards article .cover{
+    height:auto;
+    min-height:0;
+    aspect-ratio:16/9;
+    padding:15px 16px;
+  }
+}
+
 """
 
 def main() -> int:
@@ -1248,7 +1281,7 @@ def main() -> int:
     # Downstream visual patches still use v5 as their stable insertion anchor.
     # Bump the final shared stylesheet URL only after all of them have completed.
     html = index.read_text(encoding="utf-8")
-    final_marker = '<link rel="stylesheet" href="./design-system.css?v=9">'
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=10">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
     if legacy_marker not in html:
         raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
