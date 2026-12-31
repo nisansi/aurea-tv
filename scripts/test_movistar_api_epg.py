@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from scripts.movistar_api_epg import (
     MADRID, CHANNEL_NAME_MAP, channel_index, merge, parse_epoch_ms, parse_event, augment,
-    _list_payload, fetch_channel_catalog, fetch_channel_day,
+    _list_payload, _valid_show, fetch_channel_catalog, fetch_channel_day,
 )
 
 
@@ -45,6 +45,17 @@ class MovistarApiEpgTests(unittest.TestCase):
         self.assertIsNone(parse_epoch_ms(float("inf")))
         self.assertIsNone(parse_epoch_ms(float("-inf")))
         self.assertIsNone(parse_epoch_ms(True))
+
+    def test_valid_show_rejects_extreme_integer_timestamps_without_raising(self):
+        huge = 10 ** 10000
+        self.assertFalse(_valid_show({"start": huge, "end": huge + 1, "title": "Huge"}))
+        self.assertFalse(_valid_show({"start": 1, "end": huge, "title": "Huge end"}))
+        self.assertTrue(_valid_show({"start": 1, "end": 2, "title": "Valid"}))
+
+    def test_valid_show_rejects_non_numeric_and_non_finite_timestamps(self):
+        self.assertFalse(_valid_show({"start": float("nan"), "end": 2, "title": "NaN"}))
+        self.assertFalse(_valid_show({"start": 1, "end": float("inf"), "title": "Infinity"}))
+        self.assertFalse(_valid_show({"start": True, "end": 2, "title": "Boolean"}))
 
     def test_merge_discards_malformed_existing_and_incoming_rows(self):
         existing = [
