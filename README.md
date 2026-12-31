@@ -153,12 +153,21 @@ La caché opcional de historial tiene ahora un límite de lectura de **2 MiB** p
 
 La ejecución [362](https://github.com/nisansi/aurea-tv/actions/runs/52964935581) completó correctamente **9 pruebas del motor XMLTV y 166 pruebas de scripts (175 en total)**. La guía validada contenía **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. Open-EPG se omitió deliberadamente porque la ejecución tuvo lugar antes de las 20:00 de Madrid.
 
-La restauración del historial de salud también se ha endurecido frente a entradas malformadas en la lista de fuentes y en los registros individuales. El guardado y la actualización de salud descartan elementos inválidos en vez de interrumpir la ejecución. Las siguientes mejoras añaden validación de timestamps finitos, exclusión de booleanos, límites para mensajes de error y protección frente a enteros grandes; se documentarán cuando la validación correspondiente termine correctamente.
+La restauración del historial de salud también se ha endurecido frente a entradas malformadas en la lista de fuentes y en los registros individuales. El guardado y la actualización de salud descartan elementos inválidos en vez de interrumpir la ejecución. Las mejoras posteriores añadieron validación de timestamps finitos, exclusión de booleanos, límites para mensajes de error y protección frente a enteros grandes. Quedaron verificadas en la ejecución 378, documentada a continuación.
 
 
 ## Publicación y endurecimiento adicional de salud EPG (run 366, 31-12-2026)
 
 La ejecución [366](https://github.com/nisansi/aurea-tv/actions/runs/52965212156) completó correctamente **9 pruebas del motor XMLTV y 167 pruebas de scripts (176 en total)**. La guía publicada mantuvo **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. La descarga de Open-EPG se omitió deliberadamente antes de las 20:00 de Madrid.
+
+
+## Validación final de resiliencia de salud EPG (run 378, 31-12-2026)
+
+La ejecución [378](https://github.com/nisansi/aurea-tv/actions/runs/52965599949) finalizó correctamente y publicó GitHub Pages. Superó **9 pruebas XMLTV y 172 pruebas de scripts (181 en total)**. Entre las regresiones verificadas se incluyen la limpieza de listas de salud malformadas, el guardado seguro de entradas, el rechazo de timestamps booleanos/no finitos, el truncado de errores a 500 caracteres y el manejo de enteros grandes sin desbordamiento.
+
+La guía publicada se validó con **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. Open-EPG se omitió deliberadamente porque la ejecución fue anterior a las 20:00 de Madrid; esa omisión no se registra como fallo de fuente.
+
+Los runs 375 y 376 detectaron una expectativa incorrecta en una prueba de limpieza de registros; el comportamiento y la prueba se corrigieron y el run 378 confirmó el resultado correcto.
 
 ## Actualizar la aplicación
 
