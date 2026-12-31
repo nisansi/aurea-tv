@@ -179,7 +179,7 @@ def patch_repair(package: Path) -> None:
 }
 """
     if "/* Desktop sidebar geometry: isolate the fixed rail" not in layout_css:
-        layout_path.write_text(layout_css + "\\n" + sidebar_fix, encoding="utf-8")
+        layout_path.write_text(layout_css + "\n" + sidebar_fix, encoding="utf-8")
     sw = sw_path.read_text(encoding="utf-8")
     cache = re.search(r"const CACHE='aurea-shell-v(\d+)'", sw)
     if not cache: raise ValueError("No se reconoce la caché del service worker")
