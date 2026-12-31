@@ -88,7 +88,7 @@ dialog{border-radius:var(--aurea-radius-lg);box-shadow:var(--aurea-shadow-float)
 #pages button,#update,#theme,.quick3 button,#cats button,#subs button,#leagues button,#load{min-height:44px}
 #pages button span{line-height:1.15}
 #cards{align-items:stretch}
-article{min-width:0}\n
+article{min-width:0}
 /* Navigation contrast: keep the sidebar aligned with the active theme. */
 #pages{background:var(--card)!important;color:var(--ink);border-color:var(--line)}
 #pages button{color:var(--soft)}
