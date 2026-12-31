@@ -197,6 +197,35 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(parsed["description"], "Partido de fútbol")
         self.assertEqual(parsed["genre"], "Deportes")
 
+
+    def test_merge_discards_non_finite_boolean_and_malformed_rows(self):
+        existing = [
+            {"start": 10, "end": 20, "title": "Keep"},
+            {"start": True, "end": 30, "title": "Boolean"},
+            {"start": float("nan"), "end": 40, "title": "NaN"},
+            {"start": 50, "end": 60, "title": None},
+            None,
+        ]
+        incoming = [
+            {"start": 20, "end": 30, "title": "Next"},
+            {"start": 30, "end": float("inf"), "title": "Infinite"},
+            {"start": 40, "end": 50, "title": 123},
+            {"start": 10**1000, "end": 10**1001, "title": "Huge"},
+        ]
+        merged, added = merge_programmes(existing, incoming)
+        self.assertEqual(added, 1)
+        self.assertEqual([item["title"] for item in merged], ["Keep", "Next"])
+
+    def test_merge_deduplicates_normalized_titles_and_keeps_adjacent_events(self):
+        existing = [{"start": 100, "end": 200, "title": "  Partido  "}]
+        incoming = [
+            {"start": 100, "end": 200, "title": "partido"},
+            {"start": 200, "end": 300, "title": "Siguiente"},
+        ]
+        merged, added = merge_programmes(existing, incoming)
+        self.assertEqual(added, 1)
+        self.assertEqual([item["title"] for item in merged], ["  Partido  ", "Siguiente"])
+
     def test_existing_schedule_wins_on_overlap(self):
         old = [{"start": 100, "end": 200, "title": "Original"}]
         incoming = [{"start": 150, "end": 250, "title": "New"}]
