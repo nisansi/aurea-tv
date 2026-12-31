@@ -55,7 +55,6 @@ class OpenEpgTests(unittest.TestCase):
     def test_unmapped_sports_ids_are_reported_without_being_imported(self):
         xml = b'''<?xml version="1.0"?><tv>
           <channel id="MotoGP.es"><display-name>Moto GP.es</display-name></channel>
-          <channel id="LaLigaTeam.es"><display-name>ES - LALIGA - Athletic Club</display-name></channel>
           <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="MotoGP.es">
             <title>MotoGP: Gran Premio de prueba</title>
           </programme>
@@ -304,6 +303,7 @@ class OpenEpgTests(unittest.TestCase):
         xml = b'''<?xml version="1.0"?><tv>
           <channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel>
           <channel id="MotoGP.es"><display-name>Moto GP.es</display-name></channel>
+          <channel id="LaLigaTeam.es"><display-name>ES - LALIGA - Athletic Club</display-name></channel>
           <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZN2.es">
             <title>Premier League: Partido de prueba</title>
           </programme>
