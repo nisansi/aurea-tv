@@ -87,7 +87,9 @@ def record_source_check(package_dir: Path, source_name: str, ok: bool,
     health = guide.setdefault("health", [])
     if not isinstance(health, list):
         health = []
-        guide["health"] = health
+    else:
+        health = [item for item in health if isinstance(item, dict)]
+    guide["health"] = health
     entry = next(
         (item for item in health if isinstance(item, dict) and item.get("name") == source_name),
         None,
@@ -135,7 +137,9 @@ def restore_source_history(package_dir: Path, history_path: Path) -> int:
     health = guide.setdefault("health", [])
     if not isinstance(health, list):
         health = []
-        guide["health"] = health
+    else:
+        health = [item for item in health if isinstance(item, dict)]
+    guide["health"] = health
     restored = 0
     for name, saved in history.items():
         if not isinstance(name, str) or not name or not isinstance(saved, dict):
