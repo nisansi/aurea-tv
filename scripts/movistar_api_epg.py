@@ -188,6 +188,7 @@ def fetch_channel_day(channel_id: str, day: datetime):
 
 
 def _valid_show(show) -> bool:
+    """Return whether a guide row has safe, finite, increasing timestamps."""
     if not isinstance(show, dict) or not isinstance(show.get("title"), str) or not show["title"].strip():
         return False
     start, end = show.get("start"), show.get("end")
@@ -195,7 +196,12 @@ def _valid_show(show) -> bool:
         return False
     if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
         return False
-    return math.isfinite(start) and math.isfinite(end) and start < end
+    try:
+        return math.isfinite(start) and math.isfinite(end) and start < end
+    except (OverflowError, TypeError, ValueError):
+        # math.isfinite converts integers to float; absurdly large integers
+        # can overflow during that conversion and must not break guide merges.
+        return False
 
 
 def merge(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
@@ -260,9 +266,11 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     skipped_covered = {}
     for index, source in selected.items():
         current = existing_by_name.get(catalog[index].get("name"), {})
-        active = [show for show in current.get("shows", [])
-                  if isinstance(show.get("start"), (int, float))
-                  and isinstance(show.get("end"), (int, float))
+        current_shows = current.get("shows", [])
+        if not isinstance(current_shows, list):
+            current_shows = []
+        active = [show for show in current_shows
+                  if _valid_show(show)
                   and show["start"] < window_end and show["end"] > now_ms]
         if len(active) >= 10:
             skipped_covered[index] = source
