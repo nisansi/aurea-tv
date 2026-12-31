@@ -232,5 +232,48 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(len(calls), 3)
 
 
+    def test_secondary_basketball_channels_map_to_the_extended_catalogue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "dist").mkdir()
+            names = [f"Channel {i}" for i in range(50)] + [
+                "DAZN Baloncesto 2", "DAZN Baloncesto 3",
+                "M+ Baloncesto 2", "M+ Baloncesto 3",
+                "M+ Baloncesto 4", "M+ Baloncesto 5",
+            ]
+            catalog = [{"name": name, "aliases": []} for name in names]
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": []}), encoding="utf-8"
+            )
+            source_names = [
+                "DAZN BALONCESTO 2", "DAZN BALONCESTO 3",
+                "M+ BALONCESTO 2", "M+ BALONCESTO 3",
+                "M+ BALONCESTO 4", "M+ BALONCESTO 5",
+            ]
+            payload = [
+                {"CodCadenaTv": f"BASKET_{index}", "Nombre": name}
+                for index, name in enumerate(source_names, start=2)
+            ]
+            calls = []
+            stats = augment(
+                root,
+                channels_payload=payload,
+                fetcher=lambda channel_id, day: calls.append(channel_id) or [],
+            )
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in guide["health"] if item["name"] == "Movistar OTT API EPG")
+            diagnostics = {item["channel"]: item for item in health["channel_diagnostics"]}
+            self.assertEqual(stats["api_channels_matched"], 6)
+            self.assertEqual(stats["api_channels_queried"], 6)
+            self.assertEqual(stats["requests_ok"], 18)
+            self.assertEqual(len(calls), 18)
+            self.assertEqual(
+                [diagnostics[name]["source_ids"][0] for name in names[50:]],
+                [f"BASKET_{index}" for index in range(2, 8)],
+            )
+            self.assertTrue(all(diagnostics[name]["status"] == "mapped_no_programmes" for name in names[50:]))
+
+
 if __name__ == "__main__":
     unittest.main()
