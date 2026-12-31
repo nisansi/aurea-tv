@@ -5,7 +5,7 @@ import urllib.error
 import unittest
 from pathlib import Path
 
-from scripts.epg_health import record_source_check, restore_source_history, save_source_history, urlopen_with_retry
+from scripts.epg_health import record_source_check, read_response_limited, restore_source_history, save_source_history, urlopen_with_retry
 
 
 class EpgHealthTests(unittest.TestCase):
@@ -66,6 +66,22 @@ class EpgHealthTests(unittest.TestCase):
         )
         self.assertEqual(response.read(), b"ok")
         self.assertEqual(calls["count"], 3)
+
+    def test_read_response_limited_accepts_body_at_limit(self):
+        self.assertEqual(read_response_limited(io.BytesIO(b"1234"), 4), b"1234")
+
+    def test_read_response_limited_rejects_oversized_body(self):
+        with self.assertRaisesRegex(ValueError, "supera el límite"):
+            read_response_limited(io.BytesIO(b"12345"), 4)
+
+    def test_read_response_limited_rejects_oversized_content_length_before_read(self):
+        class Response:
+            headers = {"Content-Length": "500"}
+            def read(self, size=-1):
+                raise AssertionError("no debe leer un cuerpo que ya excede el límite")
+
+        with self.assertRaisesRegex(ValueError, "supera el límite"):
+            read_response_limited(Response(), 100)
 
     def test_does_not_retry_permanent_http_4xx_errors(self):
         calls = {"count": 0}
