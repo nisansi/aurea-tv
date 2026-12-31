@@ -91,6 +91,20 @@ class MergeProgrammesTests(unittest.TestCase):
         self.assertEqual([p["title"] for p in merged], ["Original", "Next"])
 
 
+
+    def test_merge_deduplicates_case_and_accent_variants_across_sources(self):
+        existing = [{"start": 100, "end": 200, "title": "Información deportiva"}]
+        incoming = [
+            {"start": 100, "end": 200, "title": "INFORMACION DEPORTIVA"},
+            {"start": 200, "end": 300, "title": "Programa siguiente"},
+        ]
+        merged, added = merge_programmes(existing, incoming)
+        self.assertEqual(added, 1)
+        self.assertEqual(
+            [item["title"] for item in merged],
+            ["Información deportiva", "Programa siguiente"],
+        )
+
     def test_merge_ignores_malformed_existing_and_incoming_rows(self):
         existing = [
             {"start": "bad", "end": 200, "title": "Malformed"},
