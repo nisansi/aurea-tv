@@ -143,8 +143,9 @@ def validate(package: Path) -> dict[str, int]:
         raise AssertionError("Las portadas de emisiones no se adaptan al marco: " + ", ".join(failed_cover))
 
     page_background_checks = {
-        "guide_surface_reveals_ambient_background": "body.dark #tv,\nbody.dark #football,\nbody.dark #extra{" in design_css and "background-color:transparent!important;" in design_css,
-        "main_page_panels_override_legacy_paper_fill": design_css.rfind("Main navigation pages must reveal the ambient body background") > design_css.rfind("body.dark #tv,body.dark #football,body.dark #extra{background:var(--paper)!important}"),
+        "guide_page_reveals_ambient_background": "Main navigation pages must reveal the ambient body background" in design_css and "body.dark #tv" in design_css,
+        "guide_cards_grid_is_transparent": "body.dark #tv #cards{" in design_css and "background:transparent!important;" in design_css,
+        "guide_grid_transparency_overrides_opaque_surface": design_css.rfind("Guide TV: #cards is a layout grid") > design_css.rfind("body.dark #tv,body.dark #football,body.dark #extra,body.dark #cards"),
         "channel_cards_keep_individual_surface": "body.dark #cards article{background:var(--card)!important" in design_css,
     }
     failed_page_background = [name for name, ok in page_background_checks.items() if not ok]
