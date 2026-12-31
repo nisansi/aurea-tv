@@ -83,8 +83,8 @@ FILLERS = {
 
 
 def normalize(value: str) -> str:
-    value = " ".join((value or "").split()).casefold()
-    value = unicodedata.normalize("NFKD", value)
+    value = re.sub(r"\\s+(?:HD|SD)$", "", " ".join((value or "").split()), flags=re.I)
+    value = unicodedata.normalize("NFKD", value).casefold()
     return "".join(ch for ch in value if not unicodedata.combining(ch))
 
 
