@@ -68,6 +68,23 @@ class WorkflowSchedulingTests(unittest.TestCase):
             self.assertIn(f"steps.supplement_{source}.outcome != 'success'", record)
             self.assertIn("la descarga o la importación del feed diario falló", record)
 
+    def test_free_epg_daily_cache_restores_by_madrid_day_and_imports_cache_hits(self):
+        key = step("Prepare FreeEPG Spain cache key (Madrid)")
+        restore = step("Restore FreeEPG Spain daily guide")
+        supplement = step("Supplement guide from FreeEPG Spain (daily cached)")
+        self.assertIn("TZ=Europe/Madrid date +%F", key)
+        self.assertIn("actions/cache/restore@v4", restore)
+        self.assertIn("key: ${{ steps.free_epg_day.outputs.key }}", restore)
+        self.assertIn("steps.free_epg_cache.outputs.cache-hit == 'true'", supplement)
+
+    def test_health_history_uses_fallback_keys_across_workflow_runs(self):
+        restore = step("Restore EPG source health history")
+        save = step("Cache EPG source health history")
+        self.assertIn("actions/cache/restore@v4", restore)
+        self.assertIn("restore-keys:", restore)
+        self.assertIn("aurea-epg-health-", restore)
+        self.assertIn("actions/cache/save@v4", save)
+
     def test_cache_restore_and_cached_feed_import_remain_available(self):
         restore = step("Restore Open-EPG Spain daily guide")
         supplement = step("Supplement guide from Open-EPG Spain (daily cached)")
