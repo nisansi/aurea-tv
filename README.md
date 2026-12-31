@@ -135,8 +135,9 @@ El diagnóstico de Movistar OTT distingue ahora cuatro resultados de consulta pa
 - `mapped_no_programmes`: el identificador está asociado, pero las respuestas correctas no contienen emisiones utilizables.
 - `partial_source_error`: algunas consultas diarias fallaron y otras respondieron, por lo que la cobertura es parcial.
 - `source_error`: fallaron todas las consultas previstas para ese canal.
+- `skipped_covered`: no se consulta porque la guía ya tiene al menos diez emisiones vigentes o futuras; sus contadores quedan en `0/0`, no en `0/3`.
 
-Cada diagnóstico incluye el número de consultas correctas y el total previsto. Así, una caída parcial de la API ya no se confunde con un canal vacío ni con un fallo completo. Las señales deportivas no asociadas siguen apareciendo solo como candidatos de diagnóstico y nunca se importan automáticamente. También se comprueban los límites de duración y los timestamps para descartar eventos malformados.
+Cada diagnóstico incluye el número de consultas correctas y el total previsto. Los canales omitidos por cobertura suficiente se distinguen con `skipped_covered` y `0/0`. El resultado devuelto por el importador y el historial de salud utilizan los mismos estados. Así, una caída parcial de la API ya no se confunde con un canal vacío ni con un fallo completo. Los timestamps no finitos y las filas de eventos que no son objetos también se descartan de forma segura. Las señales deportivas no asociadas siguen apareciendo solo como candidatos de diagnóstico y nunca se importan automáticamente. También se comprueban los límites de duración y los timestamps para descartar eventos malformados.
 
 ## Actualizar la aplicación
 

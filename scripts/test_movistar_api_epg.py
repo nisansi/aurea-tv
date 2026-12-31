@@ -29,6 +29,10 @@ class MovistarApiEpgTests(unittest.TestCase):
         self.assertEqual(parse_epoch_ms(1798592400), 1798592400000)
         self.assertEqual(parse_epoch_ms("1798592400000"), 1798592400000)
         self.assertIsNone(parse_epoch_ms("invalid"))
+        self.assertIsNone(parse_epoch_ms(float("nan")))
+        self.assertIsNone(parse_epoch_ms(float("inf")))
+        self.assertIsNone(parse_epoch_ms(float("-inf")))
+        self.assertIsNone(parse_epoch_ms(True))
 
     def test_parse_real_event_and_reject_channel_filler(self):
         now = datetime.now(MADRID)
@@ -55,6 +59,10 @@ class MovistarApiEpgTests(unittest.TestCase):
             {"Titulo": "Partido", "FechaHoraInicio": 1000, "FechaHoraFin": 2000},
             "DAZN 1", 3000, 4000,
         ))
+
+    def test_parse_event_ignores_non_object_payloads(self):
+        self.assertIsNone(parse_event(None, "DAZN 1", 0, 10000))
+        self.assertIsNone(parse_event("not-an-event", "DAZN 1", 0, 10000))
 
     def test_parse_event_rejects_boolean_timestamps_and_overlong_programmes(self):
         now = datetime.now(MADRID)
@@ -141,6 +149,12 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(stats["api_channels_matched"], 2)
             self.assertEqual(stats["api_channels_queried"], 1)
             self.assertEqual(stats["channels_skipped_as_already_covered"], ["M+ LaLiga 1"])
+            health = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))["health"]
+            diagnostics = next(item for item in health if item["name"] == "Movistar OTT API EPG")["channel_diagnostics"]
+            skipped = next(item for item in diagnostics if item["channel"] == "M+ LaLiga 1")
+            self.assertEqual(skipped["status"], "skipped_covered")
+            self.assertEqual(skipped["requests_ok"], 0)
+            self.assertEqual(skipped["requests_total"], 0)
             self.assertEqual(calls, ["MLIG1", "MLIG1", "MLIG1"])
 
     def test_augment_diagnostics_exclude_recently_expired_api_events(self):
@@ -244,6 +258,7 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(stats["added_programmes"], 1)
             self.assertEqual(stats["channel_diagnostics"][0]["raw_events"], 3)
             self.assertEqual(stats["channel_diagnostics"][0]["added_events"], 1)
+            self.assertEqual(stats["channel_diagnostics"][0]["status"], "has_valid_events")
             self.assertEqual(updated["channels"][0]["shows"][0]["title"], "Partido de prueba")
             health = next(item for item in updated["health"] if item["name"] == "Movistar OTT API EPG")
             diagnostics = {item["channel"]: item for item in health["channel_diagnostics"]}

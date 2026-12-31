@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 try:
     from scripts.epg_health import record_source_check, urlopen_with_retry
@@ -100,17 +101,21 @@ def parse_epoch_ms(value) -> int | None:
         return None
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(number) or number < 0:
         return None
     # Movistar returns Unix milliseconds. Also tolerate seconds explicitly.
     if number < 100_000_000_000:
         number *= 1000
-    if number < 0:
+    if not math.isfinite(number):
         return None
     return int(number)
 
 
 def parse_event(item: dict, channel_name: str, window_start: int, window_end: int) -> dict | None:
+    if not isinstance(item, dict):
+        return None
     title = " ".join(str(item.get("Titulo") or item.get("title") or "").split())
     if not title:
         return None
@@ -201,6 +206,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     sports_tokens = ("laliga", "hypermotion", "campeones", "dazn", "motogp",
                      "federacion", "federación", "baloncesto", "basket", "acb")
     for channel in channels:
+        if not isinstance(channel, dict):
+            continue
         name = " ".join(str(channel.get("Nombre") or channel.get("name") or "").split())
         channel_id = str(channel.get("CodCadenaTv") or channel.get("site_id") or "").strip()
         index = channel_index(name)
@@ -252,6 +259,18 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     successful = 0
     successful_by_index: dict[int, int] = {}
 
+    def channel_status(index: int, channel_id: str) -> str:
+        if index in skipped_covered:
+            return "skipped_covered"
+        if valid_counts.get(index, 0):
+            return "has_valid_events"
+        had_errors = any(key.startswith(channel_id + ":") for key in errors)
+        if had_errors and successful_by_index.get(index, 0):
+            return "partial_source_error"
+        if had_errors:
+            return "source_error"
+        return "mapped_no_programmes"
+
     def run(job):
         index, channel_id, name, day = job
         return index, channel_id, name, fetcher(channel_id, day)
@@ -267,6 +286,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                 raw_counts[index] = raw_counts.get(index, 0) + len(raw_events)
                 samples = raw_title_samples.setdefault(index, [])
                 for raw in raw_events:
+                    if not isinstance(raw, dict):
+                        continue
                     raw_title = " ".join(str(raw.get("Titulo") or raw.get("title") or "").split())
                     if raw_title and len(samples) < 3 and raw_title not in samples:
                         samples.append(raw_title[:140])
@@ -317,21 +338,14 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             })
             continue
         channel_id, _source_name = selected_source
-        had_errors = any(key.startswith(channel_id + ":") for key in errors)
         source_diagnostics.append({
             "channel": channel.get("name", f"channel-{index}"),
             "source_ids": [channel_id],
             "raw_events": raw_counts.get(index, 0),
             "valid_events": valid_counts.get(index, 0),
             "requests_ok": successful_by_index.get(index, 0),
-            "requests_total": 3,
-            "status": (
-                "skipped_covered" if index in skipped_covered else
-                "has_valid_events" if valid_counts.get(index, 0) else
-                "partial_source_error" if had_errors and successful_by_index.get(index, 0) else
-                "source_error" if had_errors else
-                "mapped_no_programmes"
-            ),
+            "requests_total": 0 if index in skipped_covered else 3,
+            "status": channel_status(index, channel_id),
         })
     health = guide.setdefault("health", [])
     health[:] = [item for item in health if item.get("name") != "Movistar OTT API EPG"]
@@ -369,13 +383,8 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                 "valid_events": valid_counts.get(index, 0),
                 "added_events": added_counts.get(index, 0),
                 "requests_ok": successful_by_index.get(index, 0),
-                "requests_total": 3,
-                "status": ("skipped_covered" if index in skipped_covered else
-                           ("has_valid_events" if valid_counts.get(index, 0) else
-                            "partial_source_error" if any(key.startswith(channel_id + ":") for key in errors)
-                            and successful_by_index.get(index, 0) else
-                            "source_error" if any(key.startswith(channel_id + ":") for key in errors)
-                            else "no_valid_events")),
+                "requests_total": 0 if index in skipped_covered else 3,
+                "status": channel_status(index, channel_id),
             }
             for index, (channel_id, _name) in sorted(selected.items())
         ],
