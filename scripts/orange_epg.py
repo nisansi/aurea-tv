@@ -10,9 +10,9 @@ import argparse
 import concurrent.futures
 import json
 try:
-    from scripts.epg_health import record_source_check, urlopen_with_retry
+    from scripts.epg_health import record_source_check, read_response_limited, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check, urlopen_with_retry
+    from epg_health import record_source_check, read_response_limited, urlopen_with_retry
 import urllib.request
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
@@ -88,7 +88,7 @@ def request_json(url: str, timeout: int = 35) -> Any:
         url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
     )
     with urlopen_with_retry(request, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8-sig"))
+        return json.loads(read_response_limited(response, 10 * 1024 * 1024).decode("utf-8-sig"))
 
 
 SPORTS_CHANNEL_TERMS = (
