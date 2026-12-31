@@ -241,6 +241,14 @@ class OpenEpgTests(unittest.TestCase):
             self.assertEqual(health["channels_with_programmes"], 1)
             self.assertEqual(health["parsed_programmes"], 2)
 
+    def test_main_returns_failure_when_feed_import_fails(self):
+        from unittest.mock import patch
+        from scripts import open_epg
+        with patch.object(open_epg, "augment", side_effect=ValueError("bad feed")), \
+             patch.object(open_epg, "record_source_check"):
+            with patch("sys.argv", ["open_epg.py", "--package", ".", "--xml", "missing.xml"]):
+                self.assertEqual(open_epg.main(), 1)
+
     def test_empty_feed_is_rejected_without_mutating_the_published_guide(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
