@@ -66,6 +66,35 @@ class MovistarApiEpgTests(unittest.TestCase):
         self.assertEqual(added, 1)
         self.assertEqual([x["title"] for x in merged], ["Original", "Next"])
 
+    def test_augment_reports_unmapped_sports_channel_ids_without_importing_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            import pathlib
+            root = pathlib.Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": []}), encoding="utf-8"
+            )
+            stats = augment(
+                root,
+                channels_payload=[
+                    {"CodCadenaTv": "MOTOGP_EXTRA", "Nombre": "DAZN MotoGP Extra"},
+                    {"CodCadenaTv": "CHAMP_11", "Nombre": "M+ Liga de Campeones 11"},
+                    {"CodCadenaTv": "GENERAL", "Nombre": "Canal general"},
+                ],
+                fetcher=lambda channel_id, day: [],
+            )
+            expected = [
+                {"source_id": "CHAMP_11", "display_name": "M+ Liga de Campeones 11"},
+                {"source_id": "MOTOGP_EXTRA", "display_name": "DAZN MotoGP Extra"},
+            ]
+            self.assertEqual(stats["unmatched_sports_channels"], expected)
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in guide["health"] if item["name"] == "Movistar OTT API EPG")
+            self.assertEqual(health["unmatched_sports_channels"], expected)
+            self.assertEqual(guide["channels"], [])
+
     def test_augment_skips_channels_already_well_covered(self):
         with tempfile.TemporaryDirectory() as tmp:
             import pathlib
