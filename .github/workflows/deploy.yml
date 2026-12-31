@@ -297,19 +297,19 @@ jobs:
           PY
           echo "downloaded=true" >> "$GITHUB_OUTPUT"
 
-      - name: Cache the validated Open-EPG Spain guide for this Madrid day
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded == 'true'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: .cache/open-epg/spain.xml.gz
-          key: ${{ steps.open_epg_day.outputs.key }}
-
       - name: Supplement guide from Open-EPG Spain (daily cached)
         id: supplement_open_epg
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true')
         continue-on-error: true
         run: python scripts/open_epg.py --package package --xml .cache/open-epg/spain.xml.gz
+
+      - name: Cache the validated Open-EPG Spain guide for this Madrid day
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded == 'true' && steps.supplement_open_epg.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/open-epg/spain.xml.gz
+          key: ${{ steps.open_epg_day.outputs.key }}
 
       - name: Record Open-EPG failure when the daily feed was not imported
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible == 'true' && ((steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded != 'true') || ((steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true') && steps.supplement_open_epg.outcome != 'success'))
