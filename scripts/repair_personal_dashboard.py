@@ -196,11 +196,24 @@ def patch_repair(package: Path) -> None:
 }
 """
     if "/* Desktop sidebar geometry: isolate the fixed rail" not in layout_css:
-        layout_path.write_text(layout_css + "\n" + sidebar_fix, encoding="utf-8")
+        layout_css += "\n" + sidebar_fix
+    surface_fix = r"""
+/* Seamless scrolling canvas: use the same gradient as the page backdrop. */
+body.dark main,
+body.dark #tv,
+body.dark #football,
+body.dark #extra{
+  background:transparent!important;
+  background-color:transparent!important;
+}
+"""
+    if "/* Seamless scrolling canvas: use the same gradient as the page backdrop. */" not in layout_css:
+        layout_css += "\n" + surface_fix
+    layout_path.write_text(layout_css, encoding="utf-8")
     sw = sw_path.read_text(encoding="utf-8")
     cache = re.search(r"const CACHE='aurea-shell-v(\d+)'", sw)
     if not cache: raise ValueError("No se reconoce la caché del service worker")
-    if int(cache.group(1)) < 31:
-        sw = sw[:cache.start()] + "const CACHE='aurea-shell-v31'" + sw[cache.end():]
+    if int(cache.group(1)) < 32:
+        sw = sw[:cache.start()] + "const CACHE='aurea-shell-v32'" + sw[cache.end():]
         sw_path.write_text(sw, encoding="utf-8")
-    print("Reparación Mi Áurea aplicada: CSS aislado, skeletons por página y caché v31", flush=True)
+    print("Reparación Mi Áurea aplicada: CSS aislado, skeletons por página y caché v32", flush=True)

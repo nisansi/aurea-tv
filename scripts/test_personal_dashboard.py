@@ -33,7 +33,8 @@ def validate(package: Path) -> dict[str, int]:
         "dashboard_layout_isolation": all(x in css for x in ("#extra .ma-dashboard section", "#extra .ma-dashboard b", "ma-personal-config .opts", "body[data-page=\"3\"] main>.intro")),
         "desktop_sidebar_geometry": all(x in layout for x in ("Desktop sidebar geometry", "width:var(--side)!important", "align-items:stretch!important", "flex:0 0 48px!important", "body.fold4 #pages{width:82px!important")),
         "mobile_bottom_navigation": all(x in layout for x in ("grid-template-columns:repeat(5,minmax(0,1fr))!important", "width:100%!important", "flex-direction:column!important", "bottom:calc(10px + env(safe-area-inset-bottom))!important")),
-        "service_worker_cache_bump": "aurea-shell-v31" in sw,
+        "shared_surface_transparency": all(x in layout for x in ("Seamless scrolling canvas", "body.dark main", "body.dark #tv", "body.dark #football", "body.dark #extra", "background:transparent!important", "background-color:transparent!important")),
+        "service_worker_cache_bump": "aurea-shell-v32" in sw,
         "dashboard_offline_asset": "'./mi-aurea.css'" in sw,
     }
     failed=[k for k,v in checks.items() if not v]
