@@ -55,6 +55,7 @@ class OpenEpgTests(unittest.TestCase):
     def test_unmapped_sports_ids_are_reported_without_being_imported(self):
         xml = b'''<?xml version="1.0"?><tv>
           <channel id="MotoGP.es"><display-name>Moto GP.es</display-name></channel>
+          <channel id="LaLigaTeam.es"><display-name>ES - LALIGA - Athletic Club</display-name></channel>
           <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="MotoGP.es">
             <title>MotoGP: Gran Premio de prueba</title>
           </programme>
@@ -309,6 +310,9 @@ class OpenEpgTests(unittest.TestCase):
           <programme start="20261230150000 +0100" stop="20261230160000 +0100" channel="MotoGP.es">
             <title>MotoGP: Gran Premio de prueba</title>
           </programme>
+          <programme start="20261230170000 +0100" stop="20261230180000 +0100" channel="LaLigaTeam.es">
+            <title>LaLiga: Athletic Club - Real Madrid</title>
+          </programme>
         </tv>'''
         catalog = [{"name": f"Channel {index}", "aliases": []} for index in range(50)]
         catalog[43] = {"name": "DAZN 2", "aliases": []}
@@ -326,6 +330,7 @@ class OpenEpgTests(unittest.TestCase):
         self.assertTrue(health["ok"])
         self.assertTrue(health["degraded"])
         self.assertTrue(stats["degraded"])
+        self.assertEqual(len(health["unmatched_sports_channels"]), 2)
         self.assertEqual(len(health["unmatched_active_sports_channels"]), 1)
         self.assertEqual(
             health["unmatched_active_sports_channels"][0]["source_id"], "MotoGP.es"
