@@ -48,12 +48,16 @@ CHANNEL_MAP = {
 # and chap13 is channel 14. The sequence is 1-based.
 HTML_CHANNEL_MAP = {
     "mcopa": 39,
+    "mlig3": 16,   # M+ LALIGA 4; official Movistar schedule slug.
+    "mligs3": 21,  # LALIGA TV HYPERMOTION 3; official Movistar schedule slug.
     "dazn3": 44,
     "dazn4": 45,
     **{f"chap{i}": 29 + i for i in range(1, 10)},
 }
 HTML_CHANNEL_NAMES = {
     "mcopa": "Primera Federación",
+    "mlig3": "M+ LALIGA 4",
+    "mligs3": "LALIGA TV HYPERMOTION 3",
     "dazn3": "DAZN 3",
     "dazn4": "DAZN 4",
     **{f"chap{i}": f"M+ Liga de Campeones {i + 1}" for i in range(1, 10)},
@@ -64,8 +68,10 @@ HTML_CHANNEL_NAMES = {
 LANDING_CHANNEL_MAP = {
     "mliga": (13, "m-plus-laliga-tv", "M+ LALIGA"),
     "mlig1": (14, "m-plus-fanzone", "M+ LALIGA 2"),
+    "mlig3": (16, "m-plus-laliga-tv-4", "M+ LALIGA 4"),
     "mligs": (19, "laliga-tv-hypermotion", "LALIGA TV HYPERMOTION"),
     "mligs2": (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"),
+    "mligs3": (21, "laliga-tv-hypermotion-3", "LALIGA TV HYPERMOTION 3"),
     "daznli": (24, "dazn-laliga", "DAZN LALIGA"),
     "daznl2": (25, "dazn-laliga-2", "DAZN LALIGA 2"),
     "chapio": (29, "m-plus-liga-de-campeones", "M+ Liga de Campeones"),
