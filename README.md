@@ -151,9 +151,14 @@ La caché opcional de historial tiene ahora un límite de lectura de **2 MiB** p
 
 ## Resiliencia de registros de salud EPG (run 362, 31-12-2026)
 
-La ejecución [362](https://github.com/nisansi/aurea-tv/actions/runs/52964935581) completó correctamente **9 pruebas del motor XMLTV y 167 pruebas de scripts (176 en total)**. La guía validada contenía **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. Open-EPG se omitió deliberadamente porque la ejecución tuvo lugar antes de las 20:00 de Madrid.
+La ejecución [362](https://github.com/nisansi/aurea-tv/actions/runs/52964935581) completó correctamente **9 pruebas del motor XMLTV y 166 pruebas de scripts (175 en total)**. La guía validada contenía **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. Open-EPG se omitió deliberadamente porque la ejecución tuvo lugar antes de las 20:00 de Madrid.
 
 La restauración del historial de salud también se ha endurecido frente a entradas malformadas en la lista de fuentes y en los registros individuales. El guardado y la actualización de salud descartan elementos inválidos en vez de interrumpir la ejecución. Las siguientes mejoras añaden validación de timestamps finitos, exclusión de booleanos, límites para mensajes de error y protección frente a enteros grandes; se documentarán cuando la validación correspondiente termine correctamente.
+
+
+## Publicación y endurecimiento adicional de salud EPG (run 366, 31-12-2026)
+
+La ejecución [366](https://github.com/nisansi/aurea-tv/actions/runs/52965212156) completó correctamente **9 pruebas del motor XMLTV y 167 pruebas de scripts (176 en total)**. La guía publicada mantuvo **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. La descarga de Open-EPG se omitió deliberadamente antes de las 20:00 de Madrid.
 
 ## Actualizar la aplicación
 
