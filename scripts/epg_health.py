@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 import urllib.error
 import urllib.request
@@ -11,6 +12,15 @@ from pathlib import Path
 
 HISTORY_FIELDS = ("last_attempt_at", "last_checked_at", "last_success_at", "last_error")
 MAX_HISTORY_BYTES = 2 * 1024 * 1024
+
+
+def _valid_timestamp(value: object) -> bool:
+    """Accept finite numeric timestamps, excluding booleans."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
 
 
 
@@ -142,16 +152,16 @@ def restore_source_history(package_dir: Path, history_path: Path) -> int:
         for field in ("last_attempt_at", "last_checked_at", "last_success_at"):
             previous = entry.get(field)
             candidate = saved.get(field)
-            if isinstance(candidate, (int, float)) and (
-                not isinstance(previous, (int, float)) or candidate > previous
+            if _valid_timestamp(candidate) and (
+                not _valid_timestamp(previous) or candidate > previous
             ):
                 entry[field] = candidate
-        if "last_error" in saved and (
-            not isinstance(current_attempt, (int, float))
-            or not isinstance(saved_attempt, (int, float))
+        if isinstance(saved.get("last_error"), str) and (
+            not _valid_timestamp(current_attempt)
+            or not _valid_timestamp(saved_attempt)
             or saved_attempt > current_attempt
         ):
-            entry["last_error"] = saved["last_error"]
+            entry["last_error"] = saved["last_error"][:500]
         restored += 1
     _write_json(guide_path, guide)
     return restored
