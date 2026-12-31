@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HISTORY_FIELDS = ("last_attempt_at", "last_checked_at", "last_success_at", "last_error")
+MAX_HISTORY_BYTES = 2 * 1024 * 1024
 
 
 
@@ -102,7 +103,11 @@ def restore_source_history(package_dir: Path, history_path: Path) -> int:
         return 0
     guide = json.loads(guide_path.read_text(encoding="utf-8"))
     try:
-        history_payload = json.loads(Path(history_path).read_text(encoding="utf-8"))
+        history_file = Path(history_path)
+        if history_file.stat().st_size > MAX_HISTORY_BYTES:
+            # Health history is optional; an oversized cache is treated as unusable.
+            return 0
+        history_payload = json.loads(history_file.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         # A damaged optional cache must never block publication of a valid guide.
         return 0
