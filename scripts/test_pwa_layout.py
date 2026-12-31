@@ -59,7 +59,7 @@ def validate(package: Path) -> dict[str, int]:
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
     design_system = web / "design-system.css"
-    if not design_system.is_file() or "./design-system.css?v=3" not in html:
+    if not design_system.is_file() or "./design-system.css?v=4" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
     design_tokens = (
@@ -80,6 +80,16 @@ def validate(package: Path) -> dict[str, int]:
         "dark_menu_has_opaque_surface": "body.dark #pages{background:#171a19!important;color:#fff9e9" in design_css,
         "dark_menu_selected_item": "body.dark #pages button.on{background:#29352f!important;color:#f0d39a!important" in design_css,
     }
+    global_theme_checks = {
+        "dark_body_and_content_surfaces": "body.dark,body.dark main,body.dark #tv,body.dark #football,body.dark #extra{background-color:var(--paper)!important;color:var(--ink)!important}" in design_css,
+        "dark_cards_and_controls": "body.dark header,body.dark article,body.dark .scroll,body.dark .empty" in design_css,
+        "dark_selected_filters": "body.dark .active,body.dark #subs .on,body.dark #leagues .on" in design_css,
+        "dark_text_and_muted_content": "body.dark small,body.dark time,body.dark .muted" in design_css,
+    }
+    failed_global = [name for name, ok in global_theme_checks.items() if not ok]
+    if failed_global:
+        raise AssertionError("El tema oscuro no cubre todo el contenido: " + ", ".join(failed_global))
+
     failed_menu = [name for name, ok in menu_contrast_checks.items() if not ok]
     if failed_menu:
         raise AssertionError("Faltan correcciones de contraste del menú: " + ", ".join(failed_menu))
@@ -149,6 +159,7 @@ def validate(package: Path) -> dict[str, int]:
         "mobile_accessibility_checks": sum(mobile_checks.values()),
         "tablet_responsive_checks": sum(tablet_checks.values()),
         "menu_contrast_checks": sum(menu_contrast_checks.values()),
+        "global_theme_checks": sum(global_theme_checks.values()),
         "epg_scroll_panels": 2,
     }
 
