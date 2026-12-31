@@ -162,6 +162,7 @@ class MovistarPlusEpgTests(unittest.TestCase):
         self.assertEqual(diagnostics["M+ LaLiga 1"]["status"], "has_data")
         self.assertEqual(diagnostics["M+ LaLiga 2"]["status"], "mapped_but_empty")
         self.assertEqual(diagnostics["M+ LaLiga 2"]["xmltv_entries"], 1)
+        self.assertEqual(diagnostics["M+ LaLiga 2"]["xmltv_placeholder_entries"], 1)
         self.assertEqual(diagnostics["M+ LaLiga 5"]["status"], "no_source_mapping")
 
     def test_filters_upcoming_match_channel_placeholder(self):
