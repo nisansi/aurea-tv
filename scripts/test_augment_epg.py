@@ -90,6 +90,35 @@ class MergeProgrammesTests(unittest.TestCase):
         self.assertEqual(added, 1)
         self.assertEqual([p["title"] for p in merged], ["Original", "Next"])
 
+
+    def test_merge_ignores_malformed_existing_and_incoming_rows(self):
+        existing = [
+            {"start": "bad", "end": 200, "title": "Malformed"},
+            {"start": 100, "end": 200, "title": "Existing"},
+            None,
+        ]
+        incoming = [
+            {"start": True, "end": 300, "title": "Boolean time"},
+            {"start": float("nan"), "end": 400, "title": "NaN"},
+            {"start": 300, "end": float("inf"), "title": "Infinite"},
+            {"start": "300", "end": 400, "title": "String time"},
+            {"start": 200, "end": 300, "title": "Valid next"},
+            None,
+        ]
+        merged, added = merge_programmes(existing, incoming)
+        self.assertEqual(added, 1)
+        self.assertEqual([p["title"] for p in merged], ["Existing", "Valid next"])
+
+    def test_merge_sorts_mixed_malformed_rows_without_raising(self):
+        incoming = [
+            {"start": "unknown", "end": 20, "title": "Bad"},
+            {"start": 30, "end": 40, "title": "Later"},
+            {"start": 10, "end": 20, "title": "Earlier"},
+        ]
+        merged, added = merge_programmes([], incoming)
+        self.assertEqual(added, 2)
+        self.assertEqual([p["title"] for p in merged], ["Earlier", "Later"])
+
     def test_deduplicates_same_start_and_title(self):
         programme = {"start": 100, "end": 200, "title": "Same"}
         merged, added = merge_programmes([programme], [programme])
