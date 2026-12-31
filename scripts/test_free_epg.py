@@ -195,6 +195,31 @@ class FreeEpgTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_feed(b"<html>not an xmltv</html>", self.catalog, self.now_ms, self.end)
 
+    def test_empty_or_unmapped_feed_is_rejected_without_mutating_guide(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            (root / "channels.json").write_text(json.dumps(self.catalog), encoding="utf-8")
+            guide_path = root / "dist" / "guide.json"
+            original = {"channels": [], "matched": [], "health": [{"name": "Other", "ok": True}]}
+            guide_path.write_text(json.dumps(original), encoding="utf-8")
+            feed = root / "empty.xml"
+            feed.write_text(
+                '<?xml version="1.0"?><tv><channel id="unknown"><display-name>Unknown</display-name></channel></tv>',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "no contiene programación actual o futura"):
+                augment(root, feed, now=self.now)
+            self.assertEqual(json.loads(guide_path.read_text(encoding="utf-8")), original)
+
+    def test_main_returns_failure_when_feed_import_fails(self):
+        from unittest.mock import patch
+        from scripts import free_epg
+        with patch.object(free_epg, "augment", side_effect=ValueError("bad feed")), \
+             patch.object(free_epg, "record_source_check"):
+            with patch("sys.argv", ["free_epg.py", "--package", ".", "--xml", "missing.xml"]):
+                self.assertEqual(free_epg.main(), 1)
+
     def test_augment_merges_only_non_overlapping_valid_events(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
