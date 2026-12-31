@@ -64,6 +64,31 @@ dialog{border-radius:var(--aurea-radius-lg);box-shadow:var(--aurea-shadow-float)
   article{border-radius:var(--aurea-radius-sm)}
   #sources{padding-bottom:18px}
 }
+@media(min-width:791px) and (max-width:1024px){
+  main,nav{width:min(960px,94%)}
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  header nav{height:68px;gap:9px}
+  .brand{font-size:23px;letter-spacing:4px;gap:7px}
+  .brand svg{width:36px;height:36px}
+  #clock{font-size:15px}
+  #pages{gap:clamp(10px,2vw,20px)}
+  #pages button{min-height:44px;padding-inline:8px}
+  .intro{gap:16px}
+  h1{font-size:clamp(38px,5vw,50px)}
+  .bar{gap:10px}
+}
+@media(max-width:380px){
+  header nav{width:94%;gap:4px}
+  .brand{font-size:18px;letter-spacing:3px;gap:3px}
+  .brand svg{width:29px;height:29px}
+  #clock{font-size:12px}
+  #theme{margin-left:2px}
+  #pages button{font-size:10px}
+}
+#pages button,#update,#theme,.quick3 button,#cats button,#subs button,#leagues button,#load{min-height:44px}
+#pages button span{line-height:1.15}
+#cards{align-items:stretch}
+article{min-width:0}
 """
 
 def main() -> int:
@@ -75,9 +100,13 @@ def main() -> int:
     if not index.is_file():
         raise FileNotFoundError(f"No se encuentra la interfaz: {index}")
     css_path = web / "design-system.css"
+    previous_css = css_path.read_text(encoding="utf-8") if css_path.is_file() else None
+    css_changed = previous_css != CSS
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
-    marker = '<link rel="stylesheet" href="./design-system.css?v=1">'
+    marker = '<link rel="stylesheet" href="./design-system.css?v=2">'
+    if "<link rel="stylesheet" href="./design-system.css?v=1">" in html:
+        html = html.replace("<link rel="stylesheet" href="./design-system.css?v=1">", marker, 1)
     if marker not in html:
         anchor = '<link rel="stylesheet" href="./elite.css">'
         if html.count(anchor) != 1:
@@ -88,17 +117,20 @@ def main() -> int:
     # The visual foundation must remain available when the PWA is offline.
     sw_path = web / "sw.js"
     sw = sw_path.read_text(encoding="utf-8")
-    if "./design-system.css" not in sw:
-        import re
-        cache = re.search(r"(const CACHE='aurea-shell-v)(\d+)(')", sw)
-        assets = re.search(r"\bassets\s*=\s*\[", sw)
-        if not cache or not assets:
-            raise ValueError("No se reconoce la caché ni la lista de recursos del Service Worker")
+    import re
+    cache = re.search(r"(const CACHE='aurea-shell-v)(\d+)(')", sw)
+    assets = re.search(r"\bassets\s*=\s*\[", sw)
+    if not cache or not assets:
+        raise ValueError("No se reconoce la caché ni la lista de recursos del Service Worker")
+    has_asset = "./design-system.css" in sw
+    if css_changed or not has_asset:
         version = int(cache.group(2)) + 1
         sw = sw[:cache.start(2)] + str(version) + sw[cache.end(2):]
-        sw = sw[:assets.end()] + "'./design-system.css'," + sw[assets.end():]
+        if not has_asset:
+            assets = re.search(r"\bassets\s*=\s*\[", sw)
+            sw = sw[:assets.end()] + "'./design-system.css'," + sw[assets.end():]
         sw_path.write_text(sw, encoding="utf-8")
-    print("Design System 1.1 aplicado: navegación, controles, superficies, accesibilidad y caché offline.")
+    print("Design System 1.2 aplicado: tablet, móviles compactos, controles táctiles y caché offline.")
     return 0
 
 if __name__ == "__main__":
