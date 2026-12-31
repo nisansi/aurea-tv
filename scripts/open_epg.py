@@ -190,9 +190,23 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
     mapped: dict[str, int] = {}
     identity_mismatches = 0
     identity_mismatch_channels: list[dict[str, str]] = []
+    unmatched_sports_channels: dict[str, dict[str, Any]] = {}
+    sports_tokens = (
+        "laliga", "hypermotion", "campeones", "dazn", "motogp",
+        "primera", "federacion", "baloncesto", "basket", "deportes",
+    )
     for channel_id, display_name in channel_names.items():
         index = NORMALIZED_CHANNEL_MAP.get(normalize_id(channel_id))
         if index is None:
+            display_key = normalize_id(display_name)
+            if any(token in display_key for token in sports_tokens):
+                unmatched_sports_channels[channel_id] = {
+                    "source_id": channel_id,
+                    "display_name": display_name,
+                    "programme_rows": 0,
+                    "current_or_upcoming_rows": 0,
+                    "sample_titles": [],
+                }
             continue
         # Most IDs must match their display-name after normalization.
         # The provider's public Spain index documents a small set of explicit
@@ -221,6 +235,16 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
         channel_id = str(node.attrib.get("channel", "")).strip()
         index = mapped.get(channel_id)
         if index is None:
+            diagnostic = unmatched_sports_channels.get(channel_id)
+            if diagnostic is not None:
+                diagnostic["programme_rows"] += 1
+                title = child_text(node, "title")
+                if title and len(diagnostic["sample_titles"]) < 10 and title not in diagnostic["sample_titles"]:
+                    diagnostic["sample_titles"].append(title[:120])
+                start = parse_xmltv_time(node.attrib.get("start"))
+                end = parse_xmltv_time(node.attrib.get("stop"))
+                if start is not None and end is not None and start < end and end > window_start and start < window_end:
+                    diagnostic["current_or_upcoming_rows"] += 1
             continue
         title = child_text(node, "title")
         start = parse_xmltv_time(node.attrib.get("start"))
@@ -267,6 +291,10 @@ def parse_feed(xml: bytes, window_start: int, window_end: int) -> tuple[dict[int
         "programme_rows": sum(len(items) for items in rows.values()),
         "discarded": discarded,
         "mapped_ids": sorted(mapped),
+        "unmatched_sports_channels": sorted(
+            unmatched_sports_channels.values(),
+            key=lambda item: (item["display_name"].casefold(), item["source_id"]),
+        ),
     }
     return rows, stats
 
@@ -369,6 +397,7 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "source_channels_mapped": parsed["mapped_source_channels"],
         "identity_mismatches": parsed["identity_mismatches"],
         "identity_mismatch_channels": parsed["identity_mismatch_channels"],
+        "unmatched_sports_channels": parsed["unmatched_sports_channels"],
         "parsed_programmes": parsed["programme_rows"],
         "discarded": parsed["discarded"],
         "channel_diagnostics": channel_diagnostics,
