@@ -247,6 +247,12 @@ jobs:
           path: .cache/open-epg/spain.xml.gz
           key: ${{ steps.open_epg_day.outputs.key }}
 
+      - name: Report Open-EPG daily window status
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible != 'true'
+        run: |
+          echo "Open-EPG omitido deliberadamente: la hora de Madrid es anterior a las 20:00."
+          echo "No se registra como error de fuente ni se modifica su último intento/éxito."
+
       - name: Download Open-EPG Spain once daily after 20:00 Madrid
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible == 'true' && steps.open_epg_cache.outputs.cache-hit != 'true'
         id: download_open_epg
