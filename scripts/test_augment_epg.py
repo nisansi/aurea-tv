@@ -119,6 +119,19 @@ class MergeProgrammesTests(unittest.TestCase):
         self.assertEqual(added, 2)
         self.assertEqual([p["title"] for p in merged], ["Earlier", "Later"])
 
+
+    def test_merge_rejects_non_string_titles_and_unrepresentable_timestamps(self):
+        incoming = [
+            {"start": 10, "end": 20, "title": None},
+            {"start": 20, "end": 30, "title": 123},
+            {"start": 30, "end": 40, "title": " "},
+            {"start": 10**1000, "end": 10**1001, "title": "Overflow"},
+            {"start": 40, "end": 50, "title": "Valid"},
+        ]
+        merged, added = merge_programmes([], incoming)
+        self.assertEqual(added, 1)
+        self.assertEqual([p["title"] for p in merged], ["Valid"])
+
     def test_deduplicates_same_start_and_title(self):
         programme = {"start": 100, "end": 200, "title": "Same"}
         merged, added = merge_programmes([programme], [programme])
