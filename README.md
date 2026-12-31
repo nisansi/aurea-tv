@@ -139,6 +139,15 @@ El diagnóstico de Movistar OTT distingue ahora cuatro resultados de consulta pa
 
 Cada diagnóstico incluye el número de consultas correctas y el total previsto. Los canales omitidos por cobertura suficiente se distinguen con `skipped_covered` y `0/0`. El resultado devuelto por el importador y el historial de salud utilizan los mismos estados. Así, una caída parcial de la API ya no se confunde con un canal vacío ni con un fallo completo. Los timestamps no finitos y las filas de eventos que no son objetos también se descartan de forma segura. Las respuestas JSON envueltas conservan correctamente las listas vacías, y el merge descarta filas previas con intervalos o títulos inválidos sin romper la importación. Las señales deportivas no asociadas siguen apareciendo solo como candidatos de diagnóstico y nunca se importan automáticamente. También se comprueban los límites de duración y los timestamps para descartar eventos malformados.
 
+
+## Resiliencia del historial EPG (runs 357, 359–360, 31-12-2026)
+
+La ejecución [357](https://github.com/nisansi/aurea-tv/actions/runs/52964571697) terminó correctamente con **9 pruebas XMLTV y 163 pruebas de scripts (172 en total)**. La guía validada contenía **35 canales, 2.447 programas y 2.290 emisiones vigentes o próximas**.
+
+Se reforzó la restauración del historial de salud: un JSON corrupto o con una estructura superior inválida se considera caché opcional no utilizable y no debe bloquear una guía válida. Las ejecuciones [359](https://github.com/nisansi/aurea-tv/actions/runs/52964730021) y [360](https://github.com/nisansi/aurea-tv/actions/runs/52964763594) finalizaron correctamente. El run 360 superó **9 pruebas XMLTV y 165 pruebas de scripts (174 en total)** y publicó una guía válida con **35 canales, 2.447 programas y 2.286 emisiones vigentes o próximas**. Open-EPG se omitió deliberadamente por ejecutarse antes de las 20:00 de Madrid.
+
+La caché opcional de historial tiene ahora un límite de lectura de **2 MiB** para evitar que un archivo anormalmente grande consuma recursos o interrumpa la publicación. Se están ampliando las pruebas para cubrir también registros malformados y entradas no válidas dentro del historial y de la guía; esos cambios posteriores se documentarán cuando sus ejecuciones de CI terminen correctamente.
+
 ## Actualizar la aplicación
 
 1. Sustituir en la raíz el archivo \`Aurea-TV-6.0-Elite-AutoEPG-2h.zip\` por una versión nueva con el mismo nombre.
