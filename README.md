@@ -195,3 +195,20 @@ Movistar Plus XMLTV/HTML aportó 57 programas netos y eliminó 197 bloques de re
 La auditoría por canal confirma que algunos canales deportivos tienen asociaciones de fuente pero solo devuelven títulos genéricos (por ejemplo, M+ LaLiga 4 y varias señales de Liga de Campeones); otros no tienen ninguna asociación en determinadas fuentes. Se mantienen separados los estados `mapped_but_empty` y `no_source_mapping`: no se convierten en emisiones ficticias ni se completan mediante asociaciones inferidas.
 
 La ejecución 331 es la última publicación completa verificada de esta serie. Los cambios posteriores para separar disponibilidad de fuente y cobertura útil en los proveedores XMLTV secundarios están en validación y no deben considerarse publicados hasta que su ejecución de Actions termine correctamente.
+
+## Límites de descarga y validación de fuentes (run 343, 31-12-2026)
+
+La ejecución [343](https://github.com/nisansi/aurea-tv/actions/runs/52884570443), con el lector HTTP acotado y sus pruebas de regresión, terminó correctamente y publicó GitHub Pages. Superó **9 pruebas del motor XMLTV y 156 pruebas de scripts (165 en total)**. También finalizaron correctamente las verificaciones PWA, JavaScript, guía y publicación.
+
+La guía publicada contiene **35 canales, 2.465 programas y 2.369 emisiones vigentes o próximas**. La variación de tres programas frente a la ejecución anterior procede de la actualización de los feeds y no de una reducción de canales.
+
+Se incorporó `read_response_limited` para rechazar cuerpos HTTP que excedan un límite antes de procesarlos, tanto cuando el servidor declara un `Content-Length` excesivo como cuando el cuerpo llega por transferencia fragmentada. Los límites aplicados son:
+
+- Orange TV y Movistar OTT JSON: 10 MiB por respuesta.
+- Páginas HTML de Movistar Plus: 8 MiB por respuesta.
+- XMLTV de Movistar Plus: 30 MiB.
+- Feeds XMLTV secundarios: 30 MiB comprimidos y 100 MiB una vez descomprimidos.
+
+Los feeds secundarios se descomprimen mediante lectura limitada, evitando una expansión gzip ilimitada en memoria. Se añadieron pruebas para respuestas justo en el límite, cuerpos sobredimensionados, cabeceras `Content-Length` excesivas y XMLTV gzip con expansión por encima del máximo.
+
+En esta ejecución Orange TV volvió a presentar una incidencia de catálogo: respuesta no JSON. Sus 21/21 segmentos siguieron funcionando con IDs verificados, pero el estado global se mantuvo degradado y el error quedó registrado. Teleonline y JoomBall respondieron y aportaron cobertura útil (49 y 13 canales asociados, respectivamente); no añadieron programas netos porque sus emisiones ya estaban cubiertas por fuentes prioritarias. La disponibilidad del feed y su aportación neta se mantienen como métricas separadas.
