@@ -11,9 +11,9 @@ import argparse
 import json
 import re
 try:
-    from scripts.epg_health import record_source_check, urlopen_with_retry
+    from scripts.epg_health import record_source_check, read_response_limited, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check, urlopen_with_retry
+    from epg_health import record_source_check, read_response_limited, urlopen_with_retry
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -451,7 +451,7 @@ def fetch_channel_landing_page(slug: str, channel_id: str) -> str:
         url, headers={"User-Agent": USER_AGENT, "Referer": "https://www.movistarplus.es/canales/"},
     )
     with urlopen_with_retry(request, timeout=20) as response:
-        return response.read().decode("utf-8", errors="replace")
+        return read_response_limited(response, 8 * 1024 * 1024).decode("utf-8", errors="replace")
 
 
 def collect_channel_landing_pages(
@@ -504,7 +504,7 @@ def fetch_movistar_page(slug: str, day: date) -> str:
         url, headers={"User-Agent": USER_AGENT, "Referer": "https://www.movistarplus.es/programacion-tv/"},
     )
     with urlopen_with_retry(request, timeout=20) as response:
-        return response.read().decode("utf-8", errors="replace")
+        return read_response_limited(response, 8 * 1024 * 1024).decode("utf-8", errors="replace")
 
 
 def collect_html_channels(window_start: int, window_end: int) -> tuple[dict[int, list[dict]], dict[str, str]]:
@@ -640,7 +640,7 @@ def download_xml() -> bytes:
         SOURCE_URL, headers={"User-Agent": USER_AGENT, "Accept": "application/xml,text/xml,*/*"},
     )
     with urlopen_with_retry(request, timeout=45) as response:
-        payload = response.read()
+        payload = read_response_limited(response, 30 * 1024 * 1024)
     if not payload.lstrip().startswith(b"<?xml") and b"<tv" not in payload[:500]:
         raise ValueError("La fuente no devolvió un documento XMLTV")
     return payload
