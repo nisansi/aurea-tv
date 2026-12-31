@@ -124,7 +124,8 @@ PREVIOUS_SW_CACHE_V20 = "const CACHE='aurea-shell-v20'"
 PREVIOUS_SW_CACHE_V21 = "const CACHE='aurea-shell-v21'"
 PREVIOUS_SW_CACHE_V22 = "const CACHE='aurea-shell-v22'"
 PREVIOUS_SW_CACHE_V23 = "const CACHE='aurea-shell-v23'"
-SAFE_SW_CACHE = "const CACHE='aurea-shell-v24'"
+PREVIOUS_SW_CACHE_V24 = "const CACHE='aurea-shell-v24'"
+SAFE_SW_CACHE = "const CACHE='aurea-shell-v25'"
 OLD_SW_FALLBACK = "catch{const saved=await cache.match(asset);return saved||Response.error()}"
 SAFE_SW_FALLBACK = """catch{
  const saved=await cache.match(asset);
@@ -179,6 +180,8 @@ def patch_plus_content(content: str) -> str:
 def patch_sw_content(content: str) -> str:
     if content.count(SAFE_SW_CACHE) == 1:
         pass
+    elif content.count(PREVIOUS_SW_CACHE_V24) == 1:
+        content = content.replace(PREVIOUS_SW_CACHE_V24, SAFE_SW_CACHE, 1)
     elif content.count(PREVIOUS_SW_CACHE_V23) == 1:
         content = content.replace(PREVIOUS_SW_CACHE_V23, SAFE_SW_CACHE, 1)
     elif content.count(PREVIOUS_SW_CACHE_V22) == 1:
