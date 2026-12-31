@@ -229,7 +229,29 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     guide = json.loads(guide_path.read_text(encoding="utf-8"))
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
 
+    # Validate package structures before any API work or file mutation. A
+    # malformed catalogue can shift index-based mappings onto the wrong
+    # channel, so fail closed instead of silently importing under a bad name.
+    if not isinstance(guide, dict):
+        raise ValueError("guide.json debe contener un objeto JSON")
+    if not isinstance(catalog, list):
+        raise ValueError("channels.json debe contener una lista de canales")
+    if any(
+        not isinstance(item, dict)
+        or not isinstance(item.get("name"), str)
+        or not item["name"].strip()
+        for item in catalog
+    ):
+        raise ValueError("channels.json contiene una entrada sin nombre de canal válido")
+    for field in ("channels", "matched", "health"):
+        if field in guide and not isinstance(guide[field], list):
+            raise ValueError(f"guide.json contiene un campo {field} que no es una lista")
+    if any(not isinstance(item, dict) for item in guide.get("channels", [])):
+        raise ValueError("guide.json contiene una entrada de canal que no es un objeto")
+
     channels = channels_payload if channels_payload is not None else fetch_channel_catalog()
+    if not isinstance(channels, list):
+        raise ValueError("El catálogo OTT recibido no es una lista")
     selected = {}
     unmatched = []
     sports_tokens = ("laliga", "hypermotion", "campeones", "dazn", "motogp",

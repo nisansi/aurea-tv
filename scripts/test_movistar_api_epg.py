@@ -469,5 +469,51 @@ class MovistarApiEpgTests(unittest.TestCase):
                     self.assertEqual(diagnostic["requests_ok"], 0)
                     self.assertEqual(diagnostic["requests_total"], 3)
 
+    def test_augment_rejects_malformed_package_structures_before_writing(self):
+        import pathlib
+        malformed_cases = [
+            ("catalog-not-list", {"guide": {"channels": [], "matched": []}, "catalog": {}}),
+            ("catalog-row-without-name", {
+                "guide": {"channels": [], "matched": []},
+                "catalog": [{"name": "Valid"}, {"aliases": []}],
+            }),
+            ("guide-channels-not-list", {
+                "guide": {"channels": {}, "matched": []},
+                "catalog": [{"name": f"Channel {i}", "aliases": []} for i in range(56)],
+            }),
+            ("guide-row-not-object", {
+                "guide": {"channels": ["bad-row"], "matched": []},
+                "catalog": [{"name": f"Channel {i}", "aliases": []} for i in range(56)],
+            }),
+        ]
+        for label, payload in malformed_cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                (root / "dist").mkdir()
+                guide_path = root / "dist" / "guide.json"
+                original_guide = json.dumps(payload["guide"])
+                guide_path.write_text(original_guide, encoding="utf-8")
+                (root / "channels.json").write_text(
+                    json.dumps(payload["catalog"]), encoding="utf-8"
+                )
+                with self.assertRaises(ValueError):
+                    augment(root, channels_payload=[], fetcher=lambda channel_id, day: [])
+                self.assertEqual(guide_path.read_text(encoding="utf-8"), original_guide)
+
+    def test_augment_rejects_non_list_ott_catalogue_payload(self):
+        import pathlib
+        for malformed in (None, {}, "channels"):
+            with self.subTest(payload=repr(malformed)), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                (root / "dist").mkdir()
+                guide_path = root / "dist" / "guide.json"
+                original = json.dumps({"channels": [], "matched": []})
+                guide_path.write_text(original, encoding="utf-8")
+                catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(56)]
+                (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    augment(root, channels_payload=malformed)
+                self.assertEqual(guide_path.read_text(encoding="utf-8"), original)
+
 if __name__ == "__main__":
     unittest.main()
