@@ -126,3 +126,5 @@
 #football .spx-followed>button>b{font-size:10px}
 #football .spx-followed>button>small{color:var(--soft);font-size:8px}
 #football .spx-upcoming-title{margin:12px 1px 9px;color:var(--ink);font-size:11px}
+body.spx-spoiler-mode #stats .mc-score-pair{filter:blur(8px);user-select:none;transition:filter .25s ease}
+body.spx-spoiler-mode #stats .mc-match-hero .mc-score-pair{filter:blur(8px)}
