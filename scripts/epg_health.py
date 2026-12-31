@@ -101,7 +101,14 @@ def restore_source_history(package_dir: Path, history_path: Path) -> int:
     if not guide_path.is_file() or not Path(history_path).is_file():
         return 0
     guide = json.loads(guide_path.read_text(encoding="utf-8"))
-    history = json.loads(Path(history_path).read_text(encoding="utf-8")).get("sources", {})
+    try:
+        history_payload = json.loads(Path(history_path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        # A damaged optional cache must never block publication of a valid guide.
+        return 0
+    if not isinstance(history_payload, dict):
+        return 0
+    history = history_payload.get("sources", {})
     if not isinstance(history, dict):
         return 0
     health = guide.setdefault("health", [])
