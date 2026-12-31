@@ -119,3 +119,10 @@
  #football .spx-days>section{grid-template-columns:60px minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){#football .spx-board,#football .spx-panel,#football .spx-entry{animation:none!important}#football .spx-entry,#football .spx-board nav button{transition:none!important;transform:none!important}}
+
+#football .spx-followed{display:flex;gap:8px;overflow-x:auto;padding:2px 0 11px}
+#football .spx-followed>button{flex:none;display:grid;grid-template-columns:34px auto;grid-template-rows:auto auto;align-items:center;gap:2px 8px;padding:8px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);text-align:left}
+#football .spx-followed .crest{grid-row:1/3;width:32px;height:32px;border-radius:9px}
+#football .spx-followed>button>b{font-size:10px}
+#football .spx-followed>button>small{color:var(--soft);font-size:8px}
+#football .spx-upcoming-title{margin:12px 1px 9px;color:var(--ink);font-size:11px}
