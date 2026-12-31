@@ -62,6 +62,9 @@ jobs:
       - name: Patch PWA refresh lifecycle
         run: python scripts/patch_pwa.py --package package
 
+      - name: Apply shared visual design system
+        run: python scripts/patch_design_system.py --package package
+
       - name: Run packaged PWA layout and offline asset checks
         run: python scripts/test_pwa_layout.py --package package
 
