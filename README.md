@@ -149,3 +149,8 @@ Cada diagnóstico incluye el número de consultas correctas y el total previsto.
 ## Privacidad y seguridad
 
 No publicar claves, credenciales, tokens ni configuraciones privadas. Revisar cualquier archivo añadido al paquete antes de subir una nueva versión. El despliegue publica únicamente \`dist/\`, no las carpetas privadas o de desarrollo del ZIP.
+
+
+## Endurecimiento del diagnóstico OTT (31-12-2026)
+
+Las respuestas de programación de la API OTT de Movistar se validan como listas antes de contabilizar una consulta como correcta o recorrer sus elementos. Si un endpoint devuelve `null`, un objeto, texto u otro tipo inesperado, esa petición se registra como error de origen y no como respuesta satisfactoria. El diagnóstico por canal mantiene así coherencia entre `requests_ok`, `requests_total`, el estado `source_error`/`partial_source_error` y el resumen global de salud. Las listas vacías siguen siendo respuestas válidas: significan que el endpoint respondió, aunque no haya programación disponible.

@@ -428,5 +428,46 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(diagnostic["requests_total"], 3)
 
 
+    def test_augment_counts_non_list_api_responses_as_request_errors(self):
+        for malformed in (None, {}, "not-a-list", 7):
+            with self.subTest(payload=repr(malformed)):
+                with tempfile.TemporaryDirectory() as tmp:
+                    import pathlib
+                    root = pathlib.Path(tmp)
+                    (root / "dist").mkdir()
+                    catalog = [{"name": f"Channel {i}", "aliases": []} for i in range(50)]
+                    catalog[14] = {"name": "M+ LaLiga 2", "aliases": []}
+                    (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+                    (root / "dist" / "guide.json").write_text(
+                        json.dumps({"channels": [], "matched": []}), encoding="utf-8"
+                    )
+
+                    stats = augment(
+                        root,
+                        channels_payload=[
+                            {"CodCadenaTv": "MLIG1", "Nombre": "M+ LALIGA 2"}
+                        ],
+                        fetcher=lambda channel_id, day: malformed,
+                    )
+                    guide = json.loads(
+                        (root / "dist" / "guide.json").read_text(encoding="utf-8")
+                    )
+                    health = next(
+                        item for item in guide["health"]
+                        if item["name"] == "Movistar OTT API EPG"
+                    )
+                    diagnostic = next(
+                        item for item in health["channel_diagnostics"]
+                        if item["channel"] == "M+ LaLiga 2"
+                    )
+                    self.assertEqual(stats["requests_ok"], 0)
+                    self.assertEqual(stats["requests_total"], 3)
+                    self.assertEqual(len(stats["errors"]), 3)
+                    self.assertFalse(health["ok"])
+                    self.assertEqual(health["request_errors_count"], 3)
+                    self.assertEqual(diagnostic["status"], "source_error")
+                    self.assertEqual(diagnostic["requests_ok"], 0)
+                    self.assertEqual(diagnostic["requests_total"], 3)
+
 if __name__ == "__main__":
     unittest.main()

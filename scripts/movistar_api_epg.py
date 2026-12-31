@@ -312,6 +312,11 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             index, channel_id, name, day = futures[future]
             try:
                 _, _, _, raw_events = future.result()
+                if not isinstance(raw_events, list):
+                    raise ValueError(
+                        "La respuesta de programación no es una lista "
+                        f"(recibido {type(raw_events).__name__})"
+                    )
                 successful += 1
                 successful_by_index[index] = successful_by_index.get(index, 0) + 1
                 raw_counts[index] = raw_counts.get(index, 0) + len(raw_events)
