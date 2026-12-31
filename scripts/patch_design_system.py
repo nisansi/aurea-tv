@@ -1222,6 +1222,17 @@ body.dark #extra > .controls > button.on{
   }
 }
 
+
+/* Main navigation pages must reveal the ambient body background.
+   The former opaque --paper fill created a large grey rectangle behind
+   the guide, sports and cinema sections. Cards retain their own surfaces. */
+body.dark #tv,
+body.dark #football,
+body.dark #extra{
+  background:transparent!important;
+  background-color:transparent!important;
+}
+
 """
 
 def main() -> int:
@@ -1281,7 +1292,7 @@ def main() -> int:
     # Downstream visual patches still use v5 as their stable insertion anchor.
     # Bump the final shared stylesheet URL only after all of them have completed.
     html = index.read_text(encoding="utf-8")
-    final_marker = '<link rel="stylesheet" href="./design-system.css?v=10">'
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=11">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
     if legacy_marker not in html:
         raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
