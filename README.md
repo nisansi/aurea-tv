@@ -108,6 +108,13 @@ Snapshot de datos medido en la ejecución 301 (30-12-2026); las cifras de progra
 
 La guía mantiene el catálogo de 56 canales, pero no todos tienen programación válida en cada ventana consultada. Los canales sin datos verificables permanecen sin horarios inventados.
 
+
+## Validación de publicación (run 314, 31-12-2026)
+
+Las ejecuciones 313 y 314 finalizaron correctamente. La ejecución 313 volvió a pasar las 144 pruebas automatizadas (9 del motor XMLTV y 135 de scripts), las comprobaciones PWA y de sintaxis JavaScript, y publicó una guía válida con **35 canales, 2.478 programas y 2.371 emisiones vigentes o próximas**. La ejecución 314 volvió a validar y publicar el README actualizado; su snapshot quedó en **35 canales, 2.476 programas y 2.370 emisiones vigentes o próximas**. La diferencia de dos programas entre ejecuciones corresponde a la actualización temporal de la parrilla, no a una regresión de catálogo. Ambas publicaciones de GitHub Pages terminaron correctamente.
+
+La validación PWA de ambas ejecuciones confirmó 14 referencias locales, 19 recursos del Service Worker, 3 iconos del manifiesto, 5 comprobaciones móviles/accesibles y 2 paneles EPG con scroll interno. La suite combinada de la ejecución 313 terminó con 144 pruebas superadas. Historial: [run 313](https://github.com/nisansi/aurea-tv/actions/runs/52880049460) y [run 314](https://github.com/nisansi/aurea-tv/actions/runs/52880173155).
+
 ## Diagnóstico actualizado de cobertura (run 311, 31-12-2026)
 
 La ejecución 311 publicó una guía validada con **35 de 56 canales con programación y 2.478 programas**, de los cuales **2.371 estaban vigentes o próximos** en el momento de la generación. Los 21 canales restantes siguen sin programación útil verificable en esa ventana. La cifra de catálogo no se confunde con la cobertura real: un canal puede estar correctamente identificado por una fuente y, aun así, no tener emisiones publicadas.
@@ -118,7 +125,7 @@ Movistar Plus XMLTV/HTML consultó 46 canales de catálogo y obtuvo programació
 
 La ejecución 311 se realizó antes de la ventana diaria de Open-EPG (20:00, hora de Madrid), por lo que reutilizó la caché existente y no descargó un XMLTV nuevo. La próxima descarga real se debe evaluar en una ejecución posterior a las 20:00. El catálogo, los filtros de identidad y la guía permanecen sin horarios inventados.
 
-La ejecución 312 añadió una prueba para validar el orden determinista de los candidatos OTT no asociados. La prueba detectó una expectativa ordenada incorrectamente, no un fallo de la importación: el orden real se basa en el nombre visible. La expectativa se corrigió en el commit `6bdde20` y la ejecución 313 valida de nuevo la suite completa.
+La ejecución 312 añadió una prueba para validar el orden determinista de los candidatos OTT no asociados. La prueba detectó una expectativa ordenada incorrectamente, no un fallo de la importación: el orden real se basa en el nombre visible. La expectativa se corrigió en el commit `6bdde20`; la ejecución 313 terminó correctamente y validó 9 pruebas del motor XMLTV y 135 pruebas de scripts (144 en total). La ejecución 314 publicó después la misma revisión de README sin errores.
 
 ## Actualizar la aplicación
 
