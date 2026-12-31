@@ -25,17 +25,12 @@ npm run build
 
 El instalador aparecerá en `src-tauri/target/release/bundle/nsis/`.
 
-## Actualizaciones nativas
+## Actualizaciones
 
-La web ya se actualiza al publicar Áurea TV. Para actualizar el propio ejecutable de Windows sin volver a descargar el instalador, Tauri requiere paquetes firmados.
+La web se carga desde `https://nisansi.github.io/aurea-tv/`, por lo que las publicaciones de la web aparecen en la app sin reinstalar el ejecutable.
 
-La clave privada debe generarse y conservarse en el equipo del propietario; **no debe subirse al repositorio ni compartirse en chats**. Cuando vayamos a activar las actualizaciones nativas:
+El actualizador nativo de Tauri permanece desactivado en la versión 0.1.1 para evitar inicializarlo sin una clave pública ni endpoints configurados. Se activará en una versión posterior, cuando la clave de firma se genere y se guarde de forma segura en GitHub Secrets.
 
-1. Generar la pareja de claves con `npm run tauri signer generate -- -w "$HOME/.tauri/aurea-tv.key"`.
-2. Guardar el contenido de la clave privada como secreto de GitHub `TAURI_SIGNING_PRIVATE_KEY` (y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si se protegió con contraseña).
-3. Añadir la clave pública a `tauri.conf.json`, activar `createUpdaterArtifacts` y publicar los artefactos firmados en GitHub Releases.
-
-El código nativo ya incorpora el plugin updater y comprueba si hay una actualización; esa comprobación no podrá encontrar paquetes hasta configurar la clave pública, el endpoint y los secretos indicados.
 
 ## Identidad visual
 
