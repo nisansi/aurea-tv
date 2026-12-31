@@ -233,6 +233,7 @@ class MovistarApiEpgTests(unittest.TestCase):
 
 
     def test_secondary_basketball_channels_map_to_the_extended_catalogue(self):
+        import pathlib
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             (root / "dist").mkdir()
