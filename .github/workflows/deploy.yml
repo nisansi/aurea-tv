@@ -65,6 +65,22 @@ jobs:
       - name: Apply shared visual design system
         run: python scripts/patch_design_system.py --package package
 
+      # Mi Áurea's installer still uses v8 as its insertion anchor. Keep it
+      # during its build and tests; the public asset URL is bumped afterwards.
+      - name: Keep Mi Áurea stylesheet insertion anchor
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          index = Path(os.environ["SITE_DIR"]) / "index.html"
+          html = index.read_text(encoding="utf-8")
+          old = './design-system.css?v=9'
+          new = './design-system.css?v=8'
+          if html.count(old) != 1:
+              raise SystemExit("No se encontró el enlace v9 del Design System")
+          index.write_text(html.replace(old, new, 1), encoding="utf-8")
+          PY
+
       - name: Build Mi Áurea personal dashboard and skeleton loading
         run: python scripts/patch_personal_dashboard.py --package package
 
@@ -73,6 +89,20 @@ jobs:
 
       - name: Run packaged PWA layout and offline asset checks
         run: python scripts/test_pwa_layout.py --package package
+
+      - name: Publish bumped Design System stylesheet URL
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          index = Path(os.environ["SITE_DIR"]) / "index.html"
+          html = index.read_text(encoding="utf-8")
+          old = './design-system.css?v=8'
+          new = './design-system.css?v=9'
+          if html.count(old) != 1:
+              raise SystemExit("No se encontró el enlace v8 del Design System tras las pruebas")
+          index.write_text(html.replace(old, new, 1), encoding="utf-8")
+          PY
 
       - name: Validate packaged JavaScript syntax
         run: |
