@@ -216,5 +216,12 @@ class PwaPatchTests(unittest.TestCase):
             patch_sw_content("different source")
 
 
+    def test_source_health_panel_exposes_partial_coverage_and_degraded_sources(self):
+        from scripts.patch_pwa import SAFE_LOAD
+        self.assertIn("source.degraded===true", SAFE_LOAD)
+        self.assertIn("cobertura de consultas", SAFE_LOAD)
+        self.assertIn("source.request_coverage_percent", SAFE_LOAD)
+
+
 if __name__ == "__main__":
     unittest.main()
