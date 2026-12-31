@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-CSS = r"""/* Áurea TV — Design System 1.8 · EPG editorial layout and programme cards */
+CSS = r"""/* Áurea TV — Design System 1.9 · cinematic player surface */
 :root{
   --aurea-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --aurea-display:Georgia,"Times New Roman",serif;
@@ -777,6 +777,179 @@ body.dark #cards article .item strong,body.dark #cards article .item b{color:#f5
 }
 
 
+/* Áurea TV — cinematic player surface */
+#panel{
+  border:1px solid color-mix(in srgb,var(--aurea-accent) 18%,var(--aurea-border));
+  border-radius:24px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--aurea-surface) 96%,transparent),color-mix(in srgb,var(--aurea-night-soft) 8%,var(--aurea-surface)));
+  box-shadow:0 24px 72px rgba(0,0,0,.24),0 0 0 1px color-mix(in srgb,var(--aurea-accent) 6%,transparent);
+  backdrop-filter:blur(24px) saturate(145%);
+}
+#panel video,dialog video,video{
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  max-height:76vh;
+  aspect-ratio:16/9;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:18px;
+  background:#05080c;
+  object-fit:contain;
+  box-shadow:0 16px 42px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.025);
+  color-scheme:dark;
+}
+#panel iframe,dialog iframe{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-height:180px;
+  aspect-ratio:16/9;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:18px;
+  background:#05080c;
+  box-shadow:0 16px 42px rgba(0,0,0,.24);
+}
+#panel button.close{
+  display:inline-grid;
+  place-items:center;
+  width:40px;
+  min-width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 82%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--aurea-surface) 92%,transparent);
+  color:var(--aurea-text);
+  box-shadow:0 5px 16px rgba(0,0,0,.1);
+}
+#panel button.close:hover{
+  border-color:color-mix(in srgb,var(--aurea-danger) 48%,var(--aurea-border));
+  background:color-mix(in srgb,var(--aurea-danger) 10%,var(--aurea-surface));
+  color:var(--aurea-danger);
+}
+#panel .player-controls,#panel .controls,dialog .player-controls{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:9px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 80%,transparent);
+  border-radius:15px;
+  background:color-mix(in srgb,var(--aurea-surface) 78%,transparent);
+}
+#panel .player-controls button,#panel .controls button,dialog .player-controls button{
+  min-width:40px;
+  min-height:40px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 84%,transparent);
+  border-radius:11px;
+  background:color-mix(in srgb,var(--aurea-surface) 92%,transparent);
+  color:var(--aurea-text);
+}
+#panel .player-controls button:hover,#panel .controls button:hover,dialog .player-controls button:hover{
+  border-color:color-mix(in srgb,var(--aurea-accent) 45%,var(--aurea-border));
+  color:var(--aurea-accent);
+}
+#panel input[type=range],dialog input[type=range]{
+  accent-color:var(--aurea-accent);
+}
+#panel h2,#panel h3,dialog h2,dialog h3{
+  margin-block:8px;
+  color:var(--aurea-text);
+  letter-spacing:-.025em;
+}
+#panel small,dialog small{color:var(--aurea-muted)}
+video:fullscreen{
+  width:100vw;
+  height:100vh;
+  max-height:100vh;
+  aspect-ratio:auto;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:#000;
+}
+video:-webkit-full-screen{
+  width:100vw;
+  height:100vh;
+  max-height:100vh;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:#000;
+}
+#panel:fullscreen,dialog:fullscreen{
+  width:100vw;
+  height:100vh;
+  max-width:none;
+  max-height:none;
+  border:0;
+  border-radius:0;
+  background:#05080c;
+  box-shadow:none;
+}
+#panel:fullscreen video,dialog:fullscreen video{
+  width:100%;
+  height:100%;
+  max-height:100%;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+body.dark #panel{
+  border-color:rgba(226,190,121,.18);
+  background:linear-gradient(145deg,rgba(18,27,36,.97),rgba(8,13,19,.98));
+  box-shadow:0 28px 80px rgba(0,0,0,.48),0 0 0 1px rgba(226,190,121,.055);
+}
+body.dark #panel button.close{
+  border-color:rgba(226,190,121,.15);
+  background:rgba(29,39,47,.94);
+  color:#eee9dc;
+}
+body.dark #panel .player-controls,body.dark #panel .controls,body.dark dialog .player-controls{
+  border-color:rgba(226,190,121,.14);
+  background:rgba(12,19,26,.86);
+}
+body.dark #panel .player-controls button,body.dark #panel .controls button,body.dark dialog .player-controls button{
+  border-color:rgba(226,190,121,.14);
+  background:rgba(27,37,46,.94);
+  color:#eee9dc;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #panel button.close,#panel .player-controls button,#panel .controls button{
+    transition:background-color var(--aurea-motion),border-color var(--aurea-motion),color var(--aurea-motion),transform var(--aurea-motion);
+  }
+  #panel button.close:active,#panel .player-controls button:active,#panel .controls button:active{
+    transform:scale(.96);
+  }
+}
+@media(max-width:790px){
+  #panel{
+    max-width:calc(100vw - 20px);
+    padding:12px;
+    border-radius:19px;
+  }
+  #panel video,dialog video,video{
+    max-height:62vh;
+    border-radius:13px;
+  }
+  #panel iframe,dialog iframe{
+    min-height:160px;
+    border-radius:13px;
+  }
+  #panel .player-controls,#panel .controls,dialog .player-controls{
+    gap:6px;
+    padding:7px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #panel video,dialog video,video{
+    scroll-behavior:auto;
+  }
+}
+
+
 """
 
 def main() -> int:
@@ -836,14 +1009,14 @@ def main() -> int:
     # Downstream visual patches still use v5 as their stable insertion anchor.
     # Bump the final shared stylesheet URL only after all of them have completed.
     html = index.read_text(encoding="utf-8")
-    final_marker = '<link rel="stylesheet" href="./design-system.css?v=7">'
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=8">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
     if legacy_marker not in html:
         raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
     html = html.replace(legacy_marker, final_marker, 1)
     index.write_text(html, encoding="utf-8")
 
-    print("Design System 1.8 aplicado: guía EPG editorial, tarjetas y línea temporal.")
+    print("Design System 1.9 aplicado: reproductor cinematográfico y controles adaptables.")
     return 0
 
 if __name__ == "__main__":

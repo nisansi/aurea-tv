@@ -59,7 +59,7 @@ def validate(package: Path) -> dict[str, int]:
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
     design_system = web / "design-system.css"
-    if not design_system.is_file() or "./design-system.css?v=7" not in html:
+    if not design_system.is_file() or "./design-system.css?v=8" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
     design_tokens = (
@@ -119,6 +119,21 @@ def validate(package: Path) -> dict[str, int]:
     failed_epg = [name for name, ok in epg_checks.items() if not ok]
     if failed_epg:
         raise AssertionError("Faltan mejoras de la guía EPG: " + ", ".join(failed_epg))
+
+    player_checks = {
+        "cinematic_video_stage": "video{" in design_css and "aspect-ratio:16/9;" in design_css and "object-fit:contain;" in design_css and "background:#05080c;" in design_css,
+        "panel_premium_surface": "#panel{" in design_css and "border-radius:24px;" in design_css and "backdrop-filter:blur(24px) saturate(145%);" in design_css,
+        "embedded_player_compatibility": "#panel iframe,dialog iframe{" in design_css and "aspect-ratio:16/9;" in design_css,
+        "close_control_refinement": "#panel button.close{" in design_css and "min-width:40px;" in design_css,
+        "native_fullscreen_support": "video:fullscreen{" in design_css and "video:-webkit-full-screen{" in design_css,
+        "player_control_surfaces": "#panel .player-controls,#panel .controls,dialog .player-controls{" in design_css,
+        "dark_player_surface": "body.dark #panel{" in design_css and "rgba(8,13,19,.98)" in design_css,
+        "mobile_player_layout": "@media(max-width:790px)" in design_css and "#panel video,dialog video,video{" in design_css and "max-height:62vh;" in design_css,
+        "reduced_motion_player_safety": "@media(prefers-reduced-motion:reduce)" in design_css and "#panel video,dialog video,video{" in design_css,
+    }
+    failed_player = [name for name, ok in player_checks.items() if not ok]
+    if failed_player:
+        raise AssertionError("Faltan mejoras del reproductor: " + ", ".join(failed_player))
 
     for selector in ("#pages button.on", "#update:hover", "prefers-reduced-motion:reduce", "header nav{height:72px}"):
         if selector not in design_css:
@@ -224,6 +239,7 @@ def validate(package: Path) -> dict[str, int]:
         "ambient_identity_checks": sum(atmosphere_checks.values()),
         "premium_navigation_checks": sum(navigation_checks.values()),
         "epg_redesign_checks": sum(epg_checks.values()),
+        "player_design_checks": sum(player_checks.values()),
         "epg_scroll_panels": 2,
     }
 
