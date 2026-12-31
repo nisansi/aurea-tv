@@ -241,25 +241,23 @@ class OpenEpgTests(unittest.TestCase):
             self.assertEqual(health["channels_with_programmes"], 1)
             self.assertEqual(health["parsed_programmes"], 2)
 
-    def test_successful_empty_feed_is_not_misreported_as_connection_failure(self):
+    def test_empty_feed_is_rejected_without_mutating_the_published_guide(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "dist").mkdir()
             catalog = [{"name": f"Channel {i}"} for i in range(50)]
             catalog[43] = {"name": "DAZN 2"}
             guide = {"channels": [], "matched": [], "health": []}
+            guide_path = root / "dist" / "guide.json"
+            original = json.dumps(guide)
             (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
-            (root / "dist" / "guide.json").write_text(json.dumps(guide), encoding="utf-8")
+            guide_path.write_text(original, encoding="utf-8")
             xml = b'<?xml version="1.0"?><tv><channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel></tv>'
             feed_path = root / "feed.xml"
             feed_path.write_bytes(xml)
-            result = augment(root, feed_path, now=self.now)
-            saved = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
-            health = next(item for item in saved["health"] if item["name"] == "Open-EPG Spain")
-            self.assertEqual(result["programme_rows"], 0)
-            self.assertTrue(health["request_ok"])
-            self.assertFalse(health["coverage_ok"])
-            self.assertTrue(health["ok"])
+            with self.assertRaisesRegex(ValueError, "no contiene programación utilizable"):
+                augment(root, feed_path, now=self.now)
+            self.assertEqual(guide_path.read_text(encoding="utf-8"), original)
 
     def test_load_xml_rejects_oversized_compressed_file(self):
         from scripts.open_epg import load_xml
