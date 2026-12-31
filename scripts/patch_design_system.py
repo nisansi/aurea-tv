@@ -169,11 +169,19 @@ def main() -> int:
     sports_test = Path(__file__).with_name("test_sports_center.py")
     subprocess.run([sys.executable, str(sports_patch), "--package", str(args.package)], check=True)
     subprocess.run([sys.executable, str(sports_test), "--package", str(args.package)], check=True)
+    sports_experience_patch = Path(__file__).with_name("patch_sports_experience.py")
+    sports_experience_test = Path(__file__).with_name("test_sports_experience.py")
+    subprocess.run([sys.executable, str(sports_experience_patch), "--package", str(args.package)], check=True)
+    subprocess.run([sys.executable, str(sports_experience_test), "--package", str(args.package)], check=True)
     match_patch = Path(__file__).with_name("patch_match_center.py")
     match_test = Path(__file__).with_name("test_match_center.py")
     subprocess.run([sys.executable, str(match_patch), "--package", str(args.package)], check=True)
     subprocess.run([sys.executable, str(match_test), "--package", str(args.package)], check=True)
-    print("Design System 1.4 aplicado: tema global coherente, responsive, controles táctiles y caché offline.")
+    stadium_patch = Path(__file__).with_name("patch_match_center_premium.py")
+    stadium_test = Path(__file__).with_name("test_match_center_premium.py")
+    subprocess.run([sys.executable, str(stadium_patch), "--package", str(args.package)], check=True)
+    subprocess.run([sys.executable, str(stadium_test), "--package", str(args.package)], check=True)
+    print("Design System 1.5 aplicado: centro deportivo ampliado, Match Center cinematográfico, modo estadio y caché offline.")
     return 0
 
 if __name__ == "__main__":
