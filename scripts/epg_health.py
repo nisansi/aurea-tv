@@ -181,7 +181,14 @@ def save_source_history(package_dir: Path, history_path: Path) -> int:
         name = entry.get("name")
         if not isinstance(name, str) or not name:
             continue
-        saved = {field: entry[field] for field in HISTORY_FIELDS if field in entry}
+        saved = {}
+        for field in ("last_attempt_at", "last_checked_at", "last_success_at"):
+            value = entry.get(field)
+            if _valid_timestamp(value):
+                saved[field] = value
+        error = entry.get("last_error")
+        if isinstance(error, str):
+            saved["last_error"] = error[:500]
         if saved:
             sources[name] = saved
     _write_json(Path(history_path), {"sources": sources})
