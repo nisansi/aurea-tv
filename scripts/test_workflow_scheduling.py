@@ -112,5 +112,23 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertLess(TEXT.index(supplement), TEXT.index(cache))
 
 
+    def test_free_epg_cache_is_saved_only_after_successful_import(self):
+        cache = step("Cache validated FreeEPG Spain guide for this Madrid day")
+        supplement = step("Supplement guide from FreeEPG Spain (daily cached)")
+        self.assertIn("steps.supplement_free_epg.outcome == 'success'", cache)
+        self.assertLess(TEXT.index(supplement), TEXT.index(cache))
+
+    def test_supplementary_sources_are_isolated_from_publication_failures(self):
+        for name in (
+            "Supplement guide from Orange TV sports EPG",
+            "Supplement guide from Movistar Plus sports XMLTV",
+            "Supplement guide from official Movistar OTT EPG API",
+            "Supplement guide from secondary XMLTV provider",
+            "Supplement guide from FreeEPG Spain (daily cached)",
+            "Supplement guide from Open-EPG Spain (daily cached)",
+        ):
+            self.assertIn("continue-on-error: true", step(name))
+
+
 if __name__ == "__main__":
     unittest.main()
