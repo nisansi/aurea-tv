@@ -145,8 +145,11 @@ def augment(package_dir: Path) -> dict:
             total_added_channels += added_channels
             provider_stats.append({
                 "name": provider_name,
-                "ok": bool(matches),
+                # A valid feed with no channel matches is reachable, but has no
+                # useful coverage. Keep transport health separate from coverage.
+                "ok": True,
                 "request_ok": True,
+                "coverage_ok": bool(matches),
                 "count": channels_with_data,
                 "matched": len(set(matches.values())),
                 "added_programmes": added_programmes,
