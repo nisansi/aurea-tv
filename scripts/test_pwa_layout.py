@@ -62,10 +62,17 @@ def validate(package: Path) -> dict[str, int]:
     if not design_system.is_file() or "./design-system.css?v=1" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
-    design_tokens = ("--aurea-font:", "--aurea-radius-md:", "--aurea-shadow-card:", "--aurea-motion:")
+    design_tokens = (
+        "--aurea-font:", "--aurea-radius-md:", "--aurea-shadow-card:",
+        "--aurea-motion:", "--aurea-content-width:", "--aurea-bg:",
+        "--aurea-surface:", "--aurea-accent:",
+    )
     missing_tokens = [token for token in design_tokens if token not in design_css]
     if missing_tokens:
         raise AssertionError("Faltan tokens del Design System: " + ", ".join(missing_tokens))
+    for selector in ("#pages button.on", "#update:hover", "prefers-reduced-motion:reduce", "header nav{height:72px}"):
+        if selector not in design_css:
+            raise AssertionError(f"Falta una regla visual compartida: {selector}")
 
     mobile_checks = {
         "mobile_breakpoint": "@media(max-width:790px)" in styles,
