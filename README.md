@@ -181,3 +181,17 @@ Resultados de las fuentes en esta ejecución:
 La auditoría de las señales deportivas continúa mostrando huecos reales: M+ LaLiga 4/5/6, HyperMotion 3/4/5, DAZN LaLiga 3/4/5, M+ Liga de Campeones 2–10, Primera Federación 2/3 y DAZN MotoGP no obtuvieron emisiones válidas en esta ventana. Los diagnósticos identifican para cada canal qué fuentes lo reconocen y si devuelven únicamente títulos genéricos, no programación útil o ninguna asociación. Los IDs OTT no asociados (incluidos los candidatos CHAP adicionales) siguen siendo datos de diagnóstico y no se importan automáticamente.
 
 La guía se validó y el paso **Publish** terminó correctamente. La ejecución 327 se conserva como fallo de regresión de la prueba antigua; la ejecución 328 confirma la corrección sin relajar las validaciones de datos.
+
+## Estado de salud de fuentes y validación (run 331, 31-12-2026)
+
+La ejecución [331](https://github.com/nisansi/aurea-tv/actions/runs/52883902373), basada en el commit `37fcc51301536c5c1625dcf0d02ac74d246b1e3e`, completó **9 pruebas del motor XMLTV y 149 pruebas de scripts (158 en total)**. Las comprobaciones PWA, sintaxis JavaScript, restauración/guardado del historial de salud, validación de la guía y publicación de GitHub Pages terminaron correctamente.
+
+La guía publicada contiene **35 canales, 2.468 programas y 2.369 emisiones vigentes o próximas**.
+
+La corrección del estado de Orange TV quedó confirmada con datos reales: el catálogo remoto devolvió una respuesta no JSON, pero los 21/21 segmentos EPG funcionaron usando los 39 IDs previamente verificados. Se incorporaron 695 programas en 19 canales. El estado global se conserva como degradado (`ok: false`, `catalog_ok: false`, `request_ok: true`) y el error queda persistido en el historial; la disponibilidad de los segmentos no oculta la caída del catálogo.
+
+Movistar Plus XMLTV/HTML aportó 57 programas netos y eliminó 197 bloques de relleno; 30 canales tuvieron programación útil. Movistar OTT completó 78/78 peticiones, identificó 33 canales y aportó seis programas netos en nueve canales con eventos válidos. FreeEPG asoció 43 IDs y detectó cero discrepancias de identidad; aportó 43 programas netos. El ID `DAZNMotoGP.es` siguió excluido por entregar programación general no relacionada con MotoGP. La descarga de Open-EPG no se ejecutó por estar fuera de su ventana diaria.
+
+La auditoría por canal confirma que algunos canales deportivos tienen asociaciones de fuente pero solo devuelven títulos genéricos (por ejemplo, M+ LaLiga 4 y varias señales de Liga de Campeones); otros no tienen ninguna asociación en determinadas fuentes. Se mantienen separados los estados `mapped_but_empty` y `no_source_mapping`: no se convierten en emisiones ficticias ni se completan mediante asociaciones inferidas.
+
+La ejecución 331 es la última publicación completa verificada de esta serie. Los cambios posteriores para separar disponibilidad de fuente y cobertura útil en los proveedores XMLTV secundarios están en validación y no deben considerarse publicados hasta que su ejecución de Actions termine correctamente.
