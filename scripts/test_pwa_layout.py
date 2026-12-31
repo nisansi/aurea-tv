@@ -59,7 +59,7 @@ def validate(package: Path) -> dict[str, int]:
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
     design_system = web / "design-system.css"
-    if not design_system.is_file() or "./design-system.css?v=1" not in html:
+    if not design_system.is_file() or "./design-system.css?v=2" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
     design_tokens = (
@@ -73,6 +73,17 @@ def validate(package: Path) -> dict[str, int]:
     for selector in ("#pages button.on", "#update:hover", "prefers-reduced-motion:reduce", "header nav{height:72px}"):
         if selector not in design_css:
             raise AssertionError(f"Falta una regla visual compartida: {selector}")
+
+    tablet_checks = {
+        "tablet_two_column_layout": "@media(min-width:791px) and (max-width:1024px)" in design_css and "#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}" in design_css,
+        "tablet_header_compaction": "header nav{height:68px;gap:9px}" in design_css,
+        "small_phone_header": "@media(max-width:380px)" in design_css,
+        "touch_target_floor": "#pages button,#update,#theme,.quick3 button,#cats button,#subs button,#leagues button,#load{min-height:44px}" in design_css,
+        "card_width_safety": "article{min-width:0}" in design_css,
+    }
+    failed_tablet = [name for name, ok in tablet_checks.items() if not ok]
+    if failed_tablet:
+        raise AssertionError("Faltan mejoras tablet/móvil: " + ", ".join(failed_tablet))
 
     mobile_checks = {
         "mobile_breakpoint": "@media(max-width:790px)" in styles,
@@ -126,6 +137,7 @@ def validate(package: Path) -> dict[str, int]:
         "service_worker_assets": len(assets),
         "manifest_icons": len(icons),
         "mobile_accessibility_checks": sum(mobile_checks.values()),
+        "tablet_responsive_checks": sum(tablet_checks.values()),
         "epg_scroll_panels": 2,
     }
 
