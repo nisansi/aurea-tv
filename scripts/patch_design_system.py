@@ -96,7 +96,6 @@ def main() -> int:
             raise ValueError("No se reconoce la caché ni la lista de recursos del Service Worker")
         version = int(cache.group(2)) + 1
         sw = sw[:cache.start(2)] + str(version) + sw[cache.end(2):]
-        assets = re.search(r"\\bassets\\s*=\\s*\\[", sw)
         sw = sw[:assets.end()] + "'./design-system.css'," + sw[assets.end():]
         sw_path.write_text(sw, encoding="utf-8")
     print("Design System 1.1 aplicado: navegación, controles, superficies, accesibilidad y caché offline.")
