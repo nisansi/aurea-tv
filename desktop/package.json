@@ -1,0 +1,15 @@
+{
+  "name": "aurea-tv-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Aplicación de escritorio de Áurea TV para Windows",
+  "scripts": {
+    "tauri": "tauri",
+    "icons": "tauri icon ./icons/aurea-tv-icon.svg --output ./src-tauri/icons",
+    "dev": "tauri dev",
+    "build": "tauri build --bundles nsis,msi"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
