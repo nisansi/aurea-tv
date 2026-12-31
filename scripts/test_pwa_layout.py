@@ -58,6 +58,15 @@ def validate(package: Path) -> dict[str, int]:
         raise AssertionError("Recursos locales referenciados que no existen: " + ", ".join(missing))
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
+    design_system = web / "design-system.css"
+    if not design_system.is_file() or "./design-system.css?v=1" not in html:
+        raise AssertionError("El Design System compartido debe existir y estar enlazado")
+    design_css = design_system.read_text(encoding="utf-8")
+    design_tokens = ("--aurea-font:", "--aurea-radius-md:", "--aurea-shadow-card:", "--aurea-motion:")
+    missing_tokens = [token for token in design_tokens if token not in design_css]
+    if missing_tokens:
+        raise AssertionError("Faltan tokens del Design System: " + ", ".join(missing_tokens))
+
     mobile_checks = {
         "mobile_breakpoint": "@media(max-width:790px)" in styles,
         "safe_area_bottom": "env(safe-area-inset-bottom)" in styles,
