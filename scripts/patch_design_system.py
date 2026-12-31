@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-CSS = r"""/* Áurea TV — Design System 1.1 */
+CSS = r"""/* Áurea TV — Design System 1.3 */
 :root{
   --aurea-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --aurea-display:Georgia,"Times New Roman",serif;
@@ -88,7 +88,21 @@ dialog{border-radius:var(--aurea-radius-lg);box-shadow:var(--aurea-shadow-float)
 #pages button,#update,#theme,.quick3 button,#cats button,#subs button,#leagues button,#load{min-height:44px}
 #pages button span{line-height:1.15}
 #cards{align-items:stretch}
-article{min-width:0}
+article{min-width:0}\n
+/* Navigation contrast: keep the sidebar aligned with the active theme. */
+#pages{background:var(--card)!important;color:var(--ink);border-color:var(--line)}
+#pages button{color:var(--soft)}
+#pages button svg{color:inherit}
+#pages button.on{background:var(--wash)!important;color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--line)}
+#pages button.on svg{color:var(--gold)!important}
+body.dark #pages{background:#171a19!important;color:#fff9e9;border-color:#383d39}
+body.dark #pages button{color:#c6c8c0}
+body.dark #pages button.on{background:#29352f!important;color:#f0d39a!important;box-shadow:inset 0 0 0 1px #46574b}
+body.dark #pages button.on svg{color:#f0d39a!important}
+@media(max-width:790px){
+  #pages{background:var(--card)!important;backdrop-filter:blur(22px) saturate(135%)}
+  body.dark #pages{background:rgba(23,26,25,.97)!important}
+}
 """
 
 def main() -> int:
@@ -104,7 +118,7 @@ def main() -> int:
     css_changed = previous_css != CSS
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
-    marker = '<link rel="stylesheet" href="./design-system.css?v=2">'
+    marker = '<link rel="stylesheet" href="./design-system.css?v=3">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=1">'
     if legacy_marker in html:
         html = html.replace(legacy_marker, marker, 1)
