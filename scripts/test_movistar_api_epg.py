@@ -91,6 +91,18 @@ class MovistarApiEpgTests(unittest.TestCase):
             "M+ LALIGA 2", start - 1000, end + 1000,
         ))
 
+
+    def test_parse_event_filters_channel_name_with_hd_sd_suffix(self):
+        for suffix in ("HD", "SD"):
+            event = {
+                "Titulo": "M+ LALIGA 2",
+                "FechaHoraInicio": 1798650000000,
+                "FechaHoraFin": 1798653600000,
+            }
+            self.assertIsNone(parse_event(
+                event, f"M+ LALIGA 2 {suffix}", 0, 9999999999999
+            ))
+
     def test_reject_invalid_or_out_of_window_event(self):
         self.assertIsNone(parse_event(
             {"Titulo": "Partido", "FechaHoraInicio": 1000, "FechaHoraFin": 500},
