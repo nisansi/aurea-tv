@@ -112,7 +112,7 @@ def main() -> int:
         if html.count(anchor) != 1:
             raise ValueError("No se reconoce el punto de inserción de estilos de Áurea")
         html = html.replace(anchor, anchor + marker, 1)
-        index.write_text(html, encoding="utf-8")
+    index.write_text(html, encoding="utf-8")
 
     # The visual foundation must remain available when the PWA is offline.
     sw_path = web / "sw.js"
