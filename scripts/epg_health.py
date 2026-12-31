@@ -35,6 +35,26 @@ def urlopen_with_retry(request, timeout: int = 30, attempts: int = 3,
 
 
 
+def read_response_limited(response, max_bytes: int) -> bytes:
+    """Read an HTTP body with a hard size cap, including chunked responses."""
+    if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes < 1:
+        raise ValueError("max_bytes debe ser un entero positivo")
+    headers = getattr(response, "headers", None)
+    if headers is not None:
+        raw_length = headers.get("Content-Length")
+        if raw_length is not None:
+            try:
+                declared_length = int(raw_length)
+            except (TypeError, ValueError):
+                raise ValueError("Content-Length HTTP inválido") from None
+            if declared_length < 0 or declared_length > max_bytes:
+                raise ValueError(f"Respuesta HTTP supera el límite de {max_bytes} bytes")
+    payload = response.read(max_bytes + 1)
+    if len(payload) > max_bytes:
+        raise ValueError(f"Respuesta HTTP supera el límite de {max_bytes} bytes")
+    return payload
+
+
 def _guide_path(package_dir: Path) -> Path:
     return Path(package_dir).resolve() / "dist" / "guide.json"
 
