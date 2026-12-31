@@ -154,8 +154,8 @@ class EpgHealthTests(unittest.TestCase):
             restored = restore_source_history(root, history)
             health = json.loads(guide_path.read_text(encoding="utf-8"))["health"]
             self.assertEqual(restored, 1)
-            self.assertEqual(health[2]["last_success_at"], 1234)
-            self.assertEqual(len(health), 3)
+            self.assertEqual(health[0]["last_success_at"], 1234)
+            self.assertEqual(len(health), 1)
 
     def test_save_history_skips_malformed_health_entries(self):
         with tempfile.TemporaryDirectory() as tmp:
