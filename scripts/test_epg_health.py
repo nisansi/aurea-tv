@@ -157,6 +157,41 @@ class EpgHealthTests(unittest.TestCase):
             self.assertEqual(health[2]["last_success_at"], 1234)
             self.assertEqual(len(health), 3)
 
+    def test_save_history_skips_malformed_health_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            (root / "dist" / "guide.json").write_text(json.dumps({
+                "health": [None, "invalid", {"name": "FreeEPG España", "last_success_at": 1234},
+                           {"name": "", "last_success_at": 9999}]
+            }), encoding="utf-8")
+            history = root / "history.json"
+
+            saved = save_source_history(root, history)
+
+            self.assertEqual(saved, 1)
+            self.assertEqual(json.loads(history.read_text(encoding="utf-8")), {
+                "sources": {"FreeEPG España": {"last_success_at": 1234}}
+            })
+
+    def test_record_source_check_repairs_malformed_health_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            guide_path.write_text(json.dumps({"health": [None, "invalid"]}), encoding="utf-8")
+
+            record_source_check(root, "Open-EPG Spain", True, now_ms=1234)
+
+            health = json.loads(guide_path.read_text(encoding="utf-8"))["health"]
+            self.assertEqual(health, [{
+                "name": "Open-EPG Spain",
+                "ok": True,
+                "last_attempt_at": 1234,
+                "last_checked_at": 1234,
+                "last_success_at": 1234,
+            }])
+
     def test_retries_temporary_network_errors_then_recovers(self):
         calls = {"count": 0}
         def flaky(request, timeout):
