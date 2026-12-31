@@ -169,6 +169,10 @@ def main() -> int:
     sports_test = Path(__file__).with_name("test_sports_center.py")
     subprocess.run([sys.executable, str(sports_patch), "--package", str(args.package)], check=True)
     subprocess.run([sys.executable, str(sports_test), "--package", str(args.package)], check=True)
+    match_patch = Path(__file__).with_name("patch_match_center.py")
+    match_test = Path(__file__).with_name("test_match_center.py")
+    subprocess.run([sys.executable, str(match_patch), "--package", str(args.package)], check=True)
+    subprocess.run([sys.executable, str(match_test), "--package", str(args.package)], check=True)
     print("Design System 1.4 aplicado: tema global coherente, responsive, controles táctiles y caché offline.")
     return 0
 
