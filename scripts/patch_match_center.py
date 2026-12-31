@@ -63,7 +63,8 @@ function mcTactical(t,d){
   starters.forEach(p=>{const k=mcRoleKey(p);if(buckets[k])buckets[k].push(p)});
   const expected=[1,lines[0],lines.slice(1,-1).reduce((a,b)=>a+b,0),lines.at(-1)];
   const actual=[buckets.gk.length,buckets.def.length,buckets.mid.length,buckets.fwd.length];
-  if(expected.every((n,i)=>n===actual[i]))rows=[buckets.gk,buckets.def,buckets.mid,buckets.fwd];
+  // Only collapse midfield rows when the published system has a single midfield line.
+  if(lines.length===3&&expected.every((n,i)=>n===actual[i]))rows=[buckets.gk,buckets.def,buckets.mid,buckets.fwd];
  }
  if(!rows)return '<div class="mc-no-formation"><b>'+esc(formation)+' · sistema publicado</b><span>La fuente ofrece el dibujo táctico, pero no una posición verificable para todos los titulares. Consulta las fichas individuales y el once confirmado.</span></div>';
  const visual=[...rows].reverse();
