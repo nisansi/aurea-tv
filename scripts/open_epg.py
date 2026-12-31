@@ -391,9 +391,17 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     guide["matched"] = sorted(set(guide.get("matched", [])) | matched)
     health = guide.setdefault("health", [])
     health[:] = [item for item in health if item.get("name") != "Open-EPG Spain"]
+    active_unmatched_sports = [
+        item for item in parsed["unmatched_sports_channels"]
+        if item.get("current_or_upcoming_rows", 0) > 0
+    ]
+    degraded = bool(parsed["identity_mismatches"] or active_unmatched_sports)
     health.append({
         "name": "Open-EPG Spain",
         "ok": True,
+: True,
+        "degraded": degraded,
+        "unmatched_active_sports_channels": active_unmatched_sports,
         "window_days": LOOKAHEAD_DAYS,
         "request_ok": True,
         "coverage_ok": parsed["programme_rows"] > 0,
@@ -417,6 +425,8 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
         "new_channels": new_channels,
         "added_programmes": added,
         "window_days": LOOKAHEAD_DAYS,
+        "degraded": degraded,
+        "unmatched_active_sports_channels": active_unmatched_sports,
     }
 
 
