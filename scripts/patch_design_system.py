@@ -103,6 +103,14 @@ body.dark #pages button.on svg{color:#f0d39a!important}
   #pages{background:var(--card)!important;backdrop-filter:blur(22px) saturate(135%)}
   body.dark #pages{background:rgba(23,26,25,.97)!important}
 }
+/* Global theme parity: the entire app follows the same body theme as navigation. */
+body.dark,body.dark main,body.dark #tv,body.dark #football,body.dark #extra{background-color:var(--paper)!important;color:var(--ink)!important}
+body.dark header,body.dark article,body.dark .scroll,body.dark .empty,body.dark .box5,body.dark .r5,body.dark #panel,body.dark label,body.dark select,body.dark .controls button,body.dark .controls select,body.dark #subs button,body.dark #leagues button,body.dark #load{background-color:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.dark section,body.dark details,body.dark .item,body.dark .watch,body.dark td,body.dark th{border-color:var(--line)!important}
+body.dark .active,body.dark #subs .on,body.dark #leagues .on,body.dark .controls button.on,body.dark .pill.on{background-color:var(--wash)!important;color:var(--gold)!important}
+body.dark h1,body.dark h2:not(.cover h2),body.dark h3,body.dark p,body.dark .row,body.dark .date,body.dark #sources{color:var(--ink)}
+body.dark small,body.dark time,body.dark .muted,body.dark .pitch{color:var(--soft)}
+body.dark #splash{background:var(--paper)!important;color:var(--gold)!important}
 """
 
 def main() -> int:
@@ -118,8 +126,8 @@ def main() -> int:
     css_changed = previous_css != CSS
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
-    marker = '<link rel="stylesheet" href="./design-system.css?v=3">'
-    for version in (1, 2):
+    marker = '<link rel="stylesheet" href="./design-system.css?v=4">'
+    for version in (1, 2, 3):
         legacy_marker = f'<link rel="stylesheet" href="./design-system.css?v={version}">'
         if legacy_marker in html:
             html = html.replace(legacy_marker, marker, 1)
@@ -146,7 +154,7 @@ def main() -> int:
             assets = re.search(r"\bassets\s*=\s*\[", sw)
             sw = sw[:assets.end()] + "'./design-system.css'," + sw[assets.end():]
         sw_path.write_text(sw, encoding="utf-8")
-    print("Design System 1.2 aplicado: tablet, móviles compactos, controles táctiles y caché offline.")
+    print("Design System 1.4 aplicado: tema global coherente, responsive, controles táctiles y caché offline.")
     return 0
 
 if __name__ == "__main__":
