@@ -59,7 +59,7 @@ def validate(package: Path) -> dict[str, int]:
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
     design_system = web / "design-system.css"
-    if not design_system.is_file() or "./design-system.css?v=6" not in html:
+    if not design_system.is_file() or "./design-system.css?v=7" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
     design_tokens = (
@@ -101,6 +101,24 @@ def validate(package: Path) -> dict[str, int]:
     failed_navigation = [name for name, ok in navigation_checks.items() if not ok]
     if failed_navigation:
         raise AssertionError("Faltan mejoras de cabecera/navegación: " + ", ".join(failed_navigation))
+
+    epg_checks = {
+        "guide_editorial_heading": "#tv .intro{" in design_css and "font-size:clamp(34px,4.2vw,50px);" in design_css,
+        "filter_toolbar": "#tv .bar{" in design_css and "backdrop-filter:blur(16px) saturate(130%);" in design_css,
+        "semantic_filter_pills": "#cats button.on,#subs button.on,#leagues button.on{" in design_css,
+        "responsive_programme_grid": "#cards{" in design_css and "repeat(auto-fit,minmax(min(100%,330px),1fr))" in design_css,
+        "programme_card_hierarchy": "#cards article .item{" in design_css and "#cards article .date{" in design_css,
+        "current_programme_emphasis": "#cards article .item.active,#cards article .item.on{" in design_css,
+        "progress_indicators": "#cards article progress" in design_css and "::-webkit-progress-value" in design_css,
+        "horizontal_time_navigation": "#tv .timeRow{" in design_css and "overscroll-behavior-x:contain;" in design_css,
+        "time_axis_controls": "#tv .axis button{" in design_css and "#tv .axis button.on{" in design_css,
+        "epg_coverage_status": "#epg-status{font-weight:700;color:var(--aurea-accent)}" in design_css,
+        "mobile_single_column_guide": "@media(max-width:790px)" in design_css and "#cards{grid-template-columns:1fr}" in design_css,
+        "dark_epg_parity": "body.dark #cards article .item.active" in design_css and "rgba(215,176,107,.13)" in design_css,
+    }
+    failed_epg = [name for name, ok in epg_checks.items() if not ok]
+    if failed_epg:
+        raise AssertionError("Faltan mejoras de la guía EPG: " + ", ".join(failed_epg))
 
     for selector in ("#pages button.on", "#update:hover", "prefers-reduced-motion:reduce", "header nav{height:72px}"):
         if selector not in design_css:
@@ -205,6 +223,7 @@ def validate(package: Path) -> dict[str, int]:
         "premium_palette_checks": len(premium_tokens),
         "ambient_identity_checks": sum(atmosphere_checks.values()),
         "premium_navigation_checks": sum(navigation_checks.values()),
+        "epg_redesign_checks": sum(epg_checks.values()),
         "epg_scroll_panels": 2,
     }
 

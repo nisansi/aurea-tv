@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-CSS = r"""/* Áurea TV — Design System 1.7 · premium masthead and navigation */
+CSS = r"""/* Áurea TV — Design System 1.8 · EPG editorial layout and programme cards */
 :root{
   --aurea-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --aurea-display:Georgia,"Times New Roman",serif;
@@ -426,6 +426,357 @@ body.dark #pages button.on::after{background:#e8c783}
 }
 
 
+/* Áurea TV — EPG editorial layout and programme cards */
+#tv .intro{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:clamp(16px,3vw,34px);
+  margin:0 auto 20px;
+  padding:clamp(18px,2.4vw,30px) 0 8px;
+}
+#tv .intro h1{
+  margin:0;
+  font-size:clamp(34px,4.2vw,50px);
+  letter-spacing:-.045em;
+  line-height:1.04;
+}
+#tv .intro p{
+  max-width:64ch;
+  margin:.6em 0 0;
+  color:var(--aurea-muted);
+  font-size:14px;
+  line-height:1.65;
+}
+#tv .bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:16px 0 18px;
+  padding:14px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 84%,transparent);
+  border-radius:20px;
+  background:var(--aurea-glass);
+  backdrop-filter:blur(16px) saturate(130%);
+  box-shadow:0 10px 28px rgba(0,0,0,.045);
+}
+#tv .controls{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:7px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 78%,transparent);
+  border-radius:15px;
+  background:color-mix(in srgb,var(--aurea-surface) 86%,transparent);
+}
+#tv .controls input,#tv .controls select,#tv .controls button{
+  min-height:42px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 86%,transparent);
+  border-radius:11px;
+  background:var(--aurea-surface);
+  color:var(--aurea-text);
+  font-size:13px;
+}
+#tv .controls input{min-width:min(220px,100%);padding:9px 12px}
+#tv .controls select,#tv .controls button{padding:8px 12px}
+#tv .controls button.on{
+  border-color:color-mix(in srgb,var(--aurea-accent) 48%,var(--aurea-border));
+  background:color-mix(in srgb,var(--aurea-accent) 12%,var(--aurea-surface));
+  color:var(--aurea-accent);
+}
+#tv .subhead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 18px;
+  margin:18px 0 12px;
+}
+#tv .subhead h2,#tv .subhead h3{
+  margin:0;
+  font-size:clamp(19px,2vw,25px);
+  letter-spacing:-.025em;
+}
+#cats,#subs,#leagues{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+#cats button,#subs button,#leagues button{
+  min-height:39px;
+  padding:8px 13px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 88%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--aurea-surface) 90%,transparent);
+  color:var(--aurea-muted);
+  font-size:12px;
+  font-weight:650;
+  letter-spacing:.01em;
+}
+#cats button.on,#subs button.on,#leagues button.on{
+  border-color:color-mix(in srgb,var(--aurea-accent) 44%,var(--aurea-border));
+  background:color-mix(in srgb,var(--aurea-accent) 13%,var(--aurea-surface));
+  color:var(--aurea-accent);
+  box-shadow:0 4px 14px var(--aurea-glow);
+}
+#cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));
+  align-items:stretch;
+  gap:clamp(13px,1.5vw,20px);
+  margin-top:14px;
+}
+#cards article{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:260px;
+  padding:0;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 88%,transparent);
+  border-radius:20px;
+  background:color-mix(in srgb,var(--aurea-surface) 96%,transparent);
+  box-shadow:0 9px 28px rgba(0,0,0,.045);
+  overflow:hidden;
+}
+#cards article h2,#cards article h3{
+  letter-spacing:-.025em;
+  line-height:1.18;
+}
+#cards article h3{
+  margin:0;
+  font-family:var(--aurea-font);
+  font-size:16px;
+  font-weight:750;
+}
+#cards article .row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:7px 12px;
+}
+#cards article .date{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  width:max-content;
+  max-width:100%;
+  padding:5px 9px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 75%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--aurea-surface) 88%,transparent);
+  color:var(--aurea-muted);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.025em;
+}
+#cards article section{
+  padding:12px 15px;
+}
+#cards article section+section{
+  border-top:1px solid color-mix(in srgb,var(--aurea-border) 72%,transparent);
+}
+#cards article .item{
+  position:relative;
+  margin:7px 10px;
+  padding:12px 13px;
+  border:1px solid transparent;
+  border-radius:13px;
+  background:color-mix(in srgb,var(--aurea-surface) 88%,transparent);
+  transition:background-color var(--aurea-motion),border-color var(--aurea-motion),transform var(--aurea-motion);
+}
+#cards article .item:first-child{margin-top:10px}
+#cards article .item:last-child{margin-bottom:10px}
+#cards article .item .row{gap:6px 10px}
+#cards article .item time,#cards article time{
+  color:var(--aurea-muted);
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+#cards article .item strong,#cards article .item b{
+  color:var(--aurea-text);
+  font-size:13px;
+  font-weight:700;
+}
+#cards article .item small{
+  display:block;
+  color:var(--aurea-muted);
+  font-size:11px;
+  line-height:1.5;
+}
+#cards article .item.active,#cards article .item.on{
+  border-color:color-mix(in srgb,var(--aurea-accent) 34%,var(--aurea-border));
+  background:linear-gradient(110deg,color-mix(in srgb,var(--aurea-accent) 10%,var(--aurea-surface)),var(--aurea-surface));
+  box-shadow:inset 3px 0 0 var(--aurea-accent);
+}
+#cards article .watch{
+  border:1px solid color-mix(in srgb,var(--aurea-border) 74%,transparent);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--aurea-surface) 90%,transparent);
+}
+#cards article img{
+  max-width:100%;
+  object-fit:contain;
+}
+#cards article progress,#cards article .progress,[role=progressbar]{
+  width:100%;
+  max-width:100%;
+  height:5px;
+  border:0;
+  border-radius:999px;
+  accent-color:var(--aurea-accent);
+  overflow:hidden;
+}
+#cards article progress::-webkit-progress-bar{border-radius:999px;background:color-mix(in srgb,var(--aurea-border) 58%,transparent)}
+#cards article progress::-webkit-progress-value{border-radius:999px;background:var(--aurea-accent)}
+#cards article progress::-moz-progress-bar{border-radius:999px;background:var(--aurea-accent)}
+#tv .timeRow{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+  margin:12px 0;
+  padding:8px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 82%,transparent);
+  border-radius:16px;
+  background:var(--aurea-glass);
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+#tv .timeRow>button{
+  flex:0 0 auto;
+  min-height:40px;
+  padding:8px 13px;
+  border:1px solid transparent;
+  border-radius:11px;
+  background:transparent;
+  color:var(--aurea-muted);
+  font-size:12px;
+  font-weight:650;
+  white-space:nowrap;
+}
+#tv .timeRow>button.on,#tv .timeRow>button[aria-pressed=true]{
+  border-color:color-mix(in srgb,var(--aurea-accent) 38%,var(--aurea-border));
+  background:color-mix(in srgb,var(--aurea-accent) 12%,var(--aurea-surface));
+  color:var(--aurea-accent);
+}
+#tv .axis{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  max-width:100%;
+  padding:7px 0;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+#tv .axis button{
+  flex:0 0 auto;
+  min-width:54px;
+  min-height:38px;
+  padding:7px 10px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 76%,transparent);
+  border-radius:10px;
+  background:color-mix(in srgb,var(--aurea-surface) 88%,transparent);
+  color:var(--aurea-muted);
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+#tv .axis button.on{
+  border-color:color-mix(in srgb,var(--aurea-accent) 42%,var(--aurea-border));
+  background:color-mix(in srgb,var(--aurea-accent) 11%,var(--aurea-surface));
+  color:var(--aurea-accent);
+}
+#tv #load{
+  min-height:44px;
+  padding:10px 16px;
+  border:1px solid color-mix(in srgb,var(--aurea-accent) 38%,var(--aurea-border));
+  border-radius:13px;
+  background:color-mix(in srgb,var(--aurea-accent) 11%,var(--aurea-surface));
+  color:var(--aurea-accent);
+  font-weight:700;
+}
+#sources{
+  margin-top:28px;
+  padding:15px 17px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 78%,transparent);
+  border-radius:16px;
+  background:color-mix(in srgb,var(--aurea-surface) 86%,transparent);
+  color:var(--aurea-muted);
+  font-size:11px;
+  line-height:1.8;
+}
+#sources a{
+  color:var(--aurea-muted);
+  text-decoration-color:color-mix(in srgb,var(--aurea-accent) 55%,transparent);
+  text-underline-offset:3px;
+}
+#sources a:hover{color:var(--aurea-accent)}
+#epg-status{font-weight:700;color:var(--aurea-accent)}
+#epg-coverage summary,#epg-source-health summary{
+  color:var(--aurea-text);
+  font-weight:700;
+  cursor:pointer;
+}
+body.dark #tv .bar,body.dark #tv .controls,body.dark #tv .timeRow,body.dark #tv .axis,
+body.dark #cards article,body.dark #cards article .item,body.dark #sources{
+  border-color:rgba(222,195,147,.14);
+}
+body.dark #tv .bar,body.dark #tv .timeRow{background:rgba(17,26,34,.86)}
+body.dark #tv .controls,body.dark #tv .controls input,body.dark #tv .controls select,
+body.dark #tv .controls button,body.dark #tv .axis button,body.dark #cards article .item{
+  background:rgba(24,34,43,.86);
+  color:#e9e5d9;
+}
+body.dark #tv .controls button.on,body.dark #cats button.on,body.dark #subs button.on,body.dark #leagues button.on,
+body.dark #tv .timeRow>button.on,body.dark #tv .timeRow>button[aria-pressed=true],body.dark #tv .axis button.on{
+  background:rgba(215,176,107,.15);
+  border-color:rgba(226,190,121,.32);
+  color:#f0d39a;
+}
+body.dark #cards article .item.active,body.dark #cards article .item.on{
+  background:linear-gradient(110deg,rgba(215,176,107,.13),rgba(24,34,43,.9));
+  box-shadow:inset 3px 0 0 #e6c27e;
+}
+body.dark #cards article .item strong,body.dark #cards article .item b{color:#f5f0e5}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #cards article .item:hover{
+    border-color:color-mix(in srgb,var(--aurea-accent) 24%,var(--aurea-border));
+    background:color-mix(in srgb,var(--aurea-accent) 6%,var(--aurea-surface));
+    transform:translateY(-1px);
+  }
+  #tv .timeRow>button:hover,#tv .axis button:hover{
+    border-color:color-mix(in srgb,var(--aurea-accent) 34%,var(--aurea-border));
+    color:var(--aurea-accent);
+  }
+}
+@media(max-width:790px){
+  #tv .intro{display:block;margin-bottom:12px;padding-top:16px}
+  #tv .intro h1{font-size:clamp(31px,8vw,40px)}
+  #tv .intro p{font-size:13px}
+  #tv .bar{gap:9px;padding:10px;border-radius:16px}
+  #tv .controls{width:100%;padding:6px}
+  #tv .controls input{flex:1 1 180px;min-width:0}
+  #tv .controls select{flex:1 1 120px;min-width:0}
+  #cats,#subs,#leagues{gap:6px}
+  #cats button,#subs button,#leagues button{min-height:38px;padding:7px 11px}
+  #cards{grid-template-columns:1fr;gap:12px}
+  #cards article{min-height:0;border-radius:17px}
+  #cards article section{padding:10px 12px}
+  #cards article .item{margin:6px 8px;padding:11px}
+  #tv .timeRow{margin-inline:0;padding:6px}
+  #tv .axis{padding-block:5px}
+  #sources{margin-top:20px;padding:12px}
+}
+@media(min-width:791px) and (max-width:1024px){
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+
+
 """
 
 def main() -> int:
@@ -485,14 +836,14 @@ def main() -> int:
     # Downstream visual patches still use v5 as their stable insertion anchor.
     # Bump the final shared stylesheet URL only after all of them have completed.
     html = index.read_text(encoding="utf-8")
-    final_marker = '<link rel="stylesheet" href="./design-system.css?v=6">'
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=7">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
     if legacy_marker not in html:
         raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
     html = html.replace(legacy_marker, final_marker, 1)
     index.write_text(html, encoding="utf-8")
 
-    print("Design System 1.7 aplicado: cabecera y navegación premium sobre identidad Áurea.")
+    print("Design System 1.8 aplicado: guía EPG editorial, tarjetas y línea temporal.")
     return 0
 
 if __name__ == "__main__":
