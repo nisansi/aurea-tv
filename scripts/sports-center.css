@@ -1,0 +1,61 @@
+/* Áurea Sports Center: editorial hierarchy, live pulse and match cards. */
+#football .sportsIntro{position:relative;overflow:hidden;isolation:isolate;padding:clamp(24px,3.2vw,42px);margin:8px 0 20px;border:1px solid color-mix(in srgb,var(--shine) 28%,var(--line));border-radius:24px;background:radial-gradient(ellipse at 86% 12%,color-mix(in srgb,var(--shine) 18%,transparent),transparent 42%),linear-gradient(125deg,var(--card),var(--paper));box-shadow:0 16px 42px #0000000b}
+#football .sportsIntro:after{content:'✦';position:absolute;right:5%;top:4%;font:clamp(90px,13vw,170px)/1 Georgia;color:color-mix(in srgb,var(--gold) 9%,transparent);z-index:-1}
+#football .sportsEyebrow{display:flex;align-items:center;gap:9px;color:var(--gold);font-size:10px;font-weight:750;letter-spacing:.2em;text-transform:uppercase}
+#football .sportsEyebrow:before{content:'';width:24px;height:1px;background:var(--shine)}
+#football .sportsIntro h2{font:normal clamp(30px,4vw,48px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:12px 0 9px;color:var(--ink)}
+#football .sportsIntro p{max-width:620px;margin:0;color:var(--soft);font-size:14px;line-height:1.6}
+#football .sportsPulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 20px}
+#football .sportsMetric{min-width:0;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;align-items:center;gap:12px}
+#football .sportsMetric i{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--wash);color:var(--gold);font-style:normal;font-size:17px}
+#football .sportsMetric b{display:block;font:normal 25px/1 Georgia;font-variant-numeric:tabular-nums;color:var(--ink)}
+#football .sportsMetric small{display:block;margin-top:5px;color:var(--soft);font-size:11px}
+#football .sportsFeatured{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;margin:0 0 22px;padding:18px 20px;border:1px solid color-mix(in srgb,var(--shine) 38%,var(--line));border-radius:18px;background:linear-gradient(110deg,var(--wash),var(--card) 76%)}
+#football .sportsFeatured .sportsEyebrow{font-size:9px}
+#football .sportsFeatured h3{margin:8px 0 5px;font:normal clamp(19px,2.1vw,25px)/1.15 Georgia;color:var(--ink)}
+#football .sportsFeatured h3 span{color:var(--gold)}
+#football .sportsFeatured p{margin:0;color:var(--soft);font-size:12px}
+#football .sportsFeatured button{border:1px solid var(--shine);border-radius:999px;padding:10px 15px;background:var(--card);color:var(--gold);font-size:12px;font-weight:650;white-space:nowrap}
+#football .sportsSectionHead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 0 13px}
+#football .sportsSectionHead h2{font:normal clamp(23px,2.4vw,30px)/1.1 Georgia;margin:0;color:var(--ink)}
+#football .sportsSectionHead p{margin:5px 0 0;color:var(--soft);font-size:12px}
+#football #games:not(.tiles){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#football #games .match{min-width:0;margin:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 8px 24px #00000008;transition:border-color .2s,transform .2s,box-shadow .2s}
+#football #games .match:hover{border-color:color-mix(in srgb,var(--shine) 65%,var(--line));transform:translateY(-2px);box-shadow:0 13px 30px #00000012}
+#football #games .match>.row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font-size:11px}
+#football #games .match>.row b{color:var(--gold);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+#football #games .sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,.65fr) minmax(0,1fr);align-items:center;gap:8px;margin:19px 0 16px}
+#football #games .side{min-width:0;font-size:14px}
+#football #games .side button{width:100%;min-width:0;gap:8px;font-size:inherit}
+#football #games .side .crest{width:48px;height:48px;padding:5px;border:1px solid var(--line);border-radius:15px;background:var(--paper)}
+#football #games .side span{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px;font-weight:650;line-height:1.25;text-align:center}
+#football #games .side small{font-size:10px}
+#football #games .kick{display:grid;justify-items:center;gap:6px;min-width:0;text-align:center}
+#football #games .kick small{max-width:100%;color:var(--soft);font-size:10px}
+#football #games .kick small.live{color:#d65b50;font-weight:750}
+#football #games .watch{display:flex;align-items:center;gap:7px;padding-top:12px;border-top:1px solid var(--line)}
+#football #games .watch>button[data-ch]{font-size:11px;max-width:100%;min-width:0}
+#football #games .watch .pill{padding:7px 10px;font-size:11px}
+#football #games .watch .star{margin-left:auto;min-width:34px}
+#football #pitch>.line{justify-content:space-between;margin:10px 0 0;padding:10px 2px;color:var(--soft)}
+#football .empty{padding:30px 20px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--card);color:var(--soft)}
+@media(max-width:790px){
+#football .sportsIntro{padding:23px 20px;border-radius:19px;margin-top:5px}
+#football .sportsIntro h2{font-size:32px;max-width:85%}
+#football .sportsIntro p{font-size:12px;max-width:90%}
+#football .sportsPulse{gap:7px;margin-bottom:14px}
+#football .sportsMetric{padding:11px 9px;display:block;text-align:center;border-radius:13px}
+#football .sportsMetric i{margin:0 auto 8px;width:30px;height:30px;font-size:14px}
+#football .sportsMetric b{font-size:21px}
+#football .sportsMetric small{font-size:9px;line-height:1.2}
+#football .sportsFeatured{grid-template-columns:1fr;gap:12px;padding:15px;margin-bottom:18px}
+#football .sportsFeatured button{justify-self:start}
+#football #games:not(.tiles){grid-template-columns:1fr;gap:10px}
+#football #games .match{padding:13px;border-radius:15px}
+#football #games .sides{margin:15px 0 13px;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr)}
+#football #games .side .crest{width:42px;height:42px}
+#football #games .watch{gap:5px}
+#football .sportsSectionHead{margin:21px 0 10px}
+}
+@media(min-width:1200px){#football #games:not(.tiles){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#football #games .match{transition:none}}
