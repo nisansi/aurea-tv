@@ -23,15 +23,25 @@ USER_AGENT = "AureaTV-EPG/1.0 (+https://github.com/nisansi/aurea-tv)"
 
 
 def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
-    """Append only non-overlapping, valid programmes; existing data has priority."""
-    merged = [dict(p) for p in existing if p.get("title") and p.get("start", 0) < p.get("end", 0)]
+    """Append only finite, valid, non-overlapping programmes; existing data has priority."""
+    import math
+
+    def valid_interval(programme: object) -> bool:
+        if not isinstance(programme, dict):
+            return False
+        start, end = programme.get("start"), programme.get("end")
+        return (
+            isinstance(start, (int, float)) and not isinstance(start, bool)
+            and isinstance(end, (int, float)) and not isinstance(end, bool)
+            and math.isfinite(start) and math.isfinite(end) and start < end
+            and bool(str(programme.get("title", "")).strip())
+        )
+
+    merged = [dict(p) for p in existing if valid_interval(p)]
+    candidates = [p for p in incoming if valid_interval(p)]
     added = 0
-    for candidate in sorted(incoming, key=lambda p: (p.get("start", 0), p.get("end", 0))):
-        start, end = candidate.get("start"), candidate.get("end")
-        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
-            continue
-        if start >= end or not str(candidate.get("title", "")).strip():
-            continue
+    for candidate in sorted(candidates, key=lambda p: (p["start"], p["end"])):
+        start, end = candidate["start"], candidate["end"]
         if any(p["start"] == start and p["title"] == candidate["title"] for p in merged):
             continue
         if any(p["start"] < end and p["end"] > start for p in merged):
