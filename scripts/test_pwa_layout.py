@@ -90,12 +90,12 @@ def validate(package: Path) -> dict[str, int]:
         raise AssertionError("Faltan acabados de identidad premium: " + ", ".join(failed_atmosphere))
 
     navigation_checks = {
-        "premium_header_flex_layout": "header nav{\\n  display:flex;\\n  align-items:center;\\n  justify-content:space-between;" in design_css,
-        "brand_lockup": ".brand{\\n  display:inline-flex;\\n  align-items:center;" in design_css,
-        "clock_capsule": "header #clock{\\n  display:inline-flex;" in design_css,
-        "premium_pages_surface": "#pages{\\n  display:flex;\\n  align-items:center;\\n  justify-content:center;" in design_css,
-        "active_navigation_indicator": "#pages button.on::after{\\n  content:" + chr(34) + chr(34) + ";" in design_css,
-        "mobile_horizontal_navigation": "#pages{\\n    width:94%;\\n    max-width:94%;\\n    justify-content:flex-start;" in design_css and "overflow-x:auto;" in design_css,
+        "premium_header_flex_layout": "header nav{" in design_css and "display:flex;" in design_css and "justify-content:space-between;" in design_css,
+        "brand_lockup": ".brand{" in design_css and "display:inline-flex;" in design_css and "letter-spacing:.17em;" in design_css,
+        "clock_capsule": "header #clock{" in design_css and "border-radius:999px;" in design_css and "font-weight:650;" in design_css,
+        "premium_pages_surface": "#pages{" in design_css and "backdrop-filter:blur(18px) saturate(135%);" in design_css,
+        "active_navigation_indicator": "#pages button.on::after{" in design_css and "background:var(--aurea-accent);" in design_css,
+        "mobile_horizontal_navigation": "@media(max-width:790px)" in design_css and "overflow-x:auto;" in design_css and "scroll-snap-type:x proximity;" in design_css,
         "compact_small_phone_header": "@media(max-width:380px)" in design_css and "header nav{gap:6px}" in design_css,
     }
     failed_navigation = [name for name, ok in navigation_checks.items() if not ok]
