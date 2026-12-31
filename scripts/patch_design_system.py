@@ -1103,6 +1103,22 @@ button[aria-label*="arriba" i],button[title*="arriba" i]{
   .tile img{transition:none!important}
 }
 
+
+/* Áurea TV — text surfaces inherit the page background */
+main :where(div,section):has(> :is(p,h1,h2,h3,h4,h5,small)):not(.tile):not(.cover):not(.ma-panel):not(.ma-welcome):not(#cards):not(:has(img,video,iframe,canvas,button,input,select,textarea)){
+  background:var(--aurea-bg)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+main :where(p,h1,h2,h3,h4,h5,small,.description,.eyebrow,.section-label){
+  background:transparent!important;
+}
+body.dark main :where(.subhead,.section-heading,.section-title,.text-block,.copy-block,.description-block,.intro-copy,.content-copy,.empty-state,.notice,.message,.info-block){
+  background:var(--aurea-bg)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+
 """
 
 def main() -> int:
