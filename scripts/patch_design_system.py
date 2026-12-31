@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-CSS = r"""/* Áurea TV — Design System 1.3 */
+CSS = r"""/* Áurea TV — Design System 1.4 · premium atmosphere and semantic palette */
 :root{
   --aurea-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --aurea-display:Georgia,"Times New Roman",serif;
@@ -121,6 +121,104 @@ body.dark .controls button,body.dark .controls select,body.dark .pill,body.dark 
 body.dark .controls button.on,body.dark .pill.on,body.dark .network button.on,body.dark #cats button.on,body.dark #subs button.on,body.dark #leagues button.on{background:var(--wash)!important;color:var(--gold)!important;border-color:var(--shine)!important}
 body.dark input,body.dark textarea,body.dark select{color:var(--ink)!important;background-color:var(--card)!important}
 body.dark #tv h1,body.dark #football h1,body.dark #extra h1,body.dark #tv h2,body.dark #football h2,body.dark #extra h2,body.dark #tv h3,body.dark #football h3,body.dark #extra h3,body.dark #tv p,body.dark #football p,body.dark #extra p{color:var(--ink)}
+/* Áurea TV — premium atmosphere and semantic palette */
+:root{
+  --aurea-night:#0b1118;
+  --aurea-night-soft:#111b25;
+  --aurea-gold-soft:#f2d9a0;
+  --aurea-success:#35b889;
+  --aurea-success-bg:color-mix(in srgb,var(--aurea-success) 13%,var(--aurea-surface));
+  --aurea-warning:#e7a943;
+  --aurea-warning-bg:color-mix(in srgb,var(--aurea-warning) 14%,var(--aurea-surface));
+  --aurea-danger:#e36b70;
+  --aurea-danger-bg:color-mix(in srgb,var(--aurea-danger) 13%,var(--aurea-surface));
+  --aurea-info:#6da9e8;
+  --aurea-info-bg:color-mix(in srgb,var(--aurea-info) 13%,var(--aurea-surface));
+  --aurea-cinema:#a78bfa;
+  --aurea-sport:#55b7a4;
+  --aurea-news:#6da9e8;
+  --aurea-movies:#d99a62;
+  --aurea-series:#a78bfa;
+  --aurea-kids:#e7a4c7;
+  --aurea-documentary:#7eaf83;
+  --aurea-glass:color-mix(in srgb,var(--aurea-surface) 82%,transparent);
+  --aurea-glow:color-mix(in srgb,var(--aurea-accent) 15%,transparent);
+}
+body{
+  background-color:var(--aurea-bg);
+  background-image:
+    radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--aurea-accent) 10%,transparent),transparent 38rem),
+    radial-gradient(ellipse at 92% 18%,color-mix(in srgb,var(--aurea-info) 7%,transparent),transparent 34rem),
+    linear-gradient(155deg,color-mix(in srgb,var(--aurea-bg) 96%,var(--aurea-night-soft)),var(--aurea-bg) 58%,color-mix(in srgb,var(--aurea-bg) 96%,var(--aurea-night)));
+  background-attachment:fixed;
+}
+header{
+  background:var(--aurea-glass);
+  border-bottom:1px solid color-mix(in srgb,var(--aurea-border) 78%,transparent);
+  box-shadow:0 10px 34px rgba(0,0,0,.045);
+}
+article,.scroll,.box5,.r5,#studio5>div{
+  border:1px solid color-mix(in srgb,var(--aurea-border) 84%,transparent);
+  box-shadow:var(--aurea-shadow-card);
+}
+article{
+  background:color-mix(in srgb,var(--aurea-surface) 96%,transparent);
+  overflow:hidden;
+}
+#pages{
+  box-shadow:0 12px 34px rgba(0,0,0,.07);
+}
+#pages button.on{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aurea-accent) 24%,var(--aurea-border)),0 5px 16px color-mix(in srgb,var(--aurea-accent) 10%,transparent);
+}
+#update,#theme,.controls button,.pill,.network button{
+  border:1px solid color-mix(in srgb,var(--aurea-border) 88%,transparent);
+}
+#update:hover,.controls button:hover,.pill:hover,.network button:hover{
+  box-shadow:0 5px 16px color-mix(in srgb,var(--aurea-accent) 9%,transparent);
+}
+#panel,dialog{
+  border:1px solid color-mix(in srgb,var(--aurea-border) 82%,transparent);
+  background:var(--aurea-glass);
+  backdrop-filter:blur(22px) saturate(145%);
+}
+body.dark{
+  --aurea-glass:rgba(17,25,32,.88);
+  --aurea-glow:rgba(226,190,121,.12);
+  background-color:#0b1118;
+  background-image:
+    radial-gradient(ellipse at 12% 0%,rgba(206,166,91,.13),transparent 42rem),
+    radial-gradient(ellipse at 92% 18%,rgba(83,137,166,.10),transparent 38rem),
+    linear-gradient(155deg,#0b1118 0%,#101923 54%,#0b1118 100%);
+}
+body.dark header{
+  background:rgba(14,21,28,.84);
+  border-bottom-color:rgba(224,195,139,.13);
+  box-shadow:0 12px 38px rgba(0,0,0,.2);
+}
+body.dark article,body.dark .scroll,body.dark .box5,body.dark .r5,body.dark #studio5>div{
+  border-color:rgba(221,195,147,.12);
+  box-shadow:0 12px 34px rgba(0,0,0,.18);
+}
+body.dark article{background:rgba(22,31,39,.94)}
+body.dark #pages{box-shadow:0 14px 38px rgba(0,0,0,.28)}
+body.dark #pages button.on{
+  box-shadow:inset 0 0 0 1px rgba(229,192,126,.25),0 5px 18px rgba(218,179,111,.08);
+}
+body.dark #panel,body.dark dialog{
+  background:rgba(18,26,34,.94);
+  border-color:rgba(221,195,147,.16);
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  article{transition:transform var(--aurea-motion),border-color var(--aurea-motion),box-shadow var(--aurea-motion)}
+  article:hover{transform:translateY(-2px);box-shadow:0 15px 38px rgba(0,0,0,.09)}
+  body.dark article:hover{box-shadow:0 17px 42px rgba(0,0,0,.26)}
+}
+@media(max-width:790px){
+  body{background-attachment:scroll}
+  article{overflow:visible}
+}
+
 """
 
 def main() -> int:
@@ -136,8 +234,8 @@ def main() -> int:
     css_changed = previous_css != CSS
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
-    marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
-    for version in (1, 2, 3, 4):
+    marker = '<link rel="stylesheet" href="./design-system.css?v=6">'
+    for version in (1, 2, 3, 4, 5):
         legacy_marker = f'<link rel="stylesheet" href="./design-system.css?v={version}">'
         if legacy_marker in html:
             html = html.replace(legacy_marker, marker, 1)
@@ -177,7 +275,7 @@ def main() -> int:
     luxury_test = Path(__file__).with_name("test_match_center_luxury.py")
     subprocess.run([sys.executable, str(luxury_patch), "--package", str(args.package)], check=True)
     subprocess.run([sys.executable, str(luxury_test), "--package", str(args.package)], check=True)
-    print("Design System 1.5 aplicado: centro deportivo y Match Center Luxury.")
+    print("Design System 1.6 aplicado: identidad premium, atmósfera ambiental y paleta semántica.")
     return 0
 
 if __name__ == "__main__":
