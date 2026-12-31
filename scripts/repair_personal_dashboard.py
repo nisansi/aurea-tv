@@ -113,7 +113,7 @@ def replace_js_function(source: str, signature: str, replacement: str) -> str:
             if escaped: escaped = False
             elif ch == "\\\\": escaped = True
             elif ch == quote: quote = None
-        elif ch in ("'", '"', "\`"): quote = ch
+        elif ch in ("'", '"', "`"): quote = ch
         elif ch == "{": depth += 1
         elif ch == "}":
             depth -= 1
@@ -151,11 +151,11 @@ def patch_repair(package: Path) -> None:
     if "#extra .ma-dashboard section" not in css:
         style.write_text(css + "\\n" + CSS_FIX, encoding="utf-8")
     link = '<link rel="stylesheet" href="./mi-aurea.css?v=2">'
-    html, count = re.subn(r'<link rel="stylesheet" href="\\./mi-aurea\\.css(?:\\?v=\\d+)?">', link, html, count=1)
+    html, count = re.subn(r'<link rel="stylesheet" href="\./mi-aurea\.css(?:\?v=\d+)?">', link, html, count=1)
     if count != 1: raise ValueError("No se pudo actualizar la versión de mi-aurea.css")
     index_path.write_text(html, encoding="utf-8")
     sw = sw_path.read_text(encoding="utf-8")
-    cache = re.search(r"const CACHE='aurea-shell-v(\\d+)'", sw)
+    cache = re.search(r"const CACHE='aurea-shell-v(\d+)'", sw)
     if not cache: raise ValueError("No se reconoce la caché del service worker")
     if int(cache.group(1)) < 30:
         sw = sw[:cache.start()] + "const CACHE='aurea-shell-v30'" + sw[cache.end():]
