@@ -117,7 +117,7 @@ const __aureaSportsCenterV2 = (() => {
   if(!isFootball&&group!=='Todas')programs=programs.filter(p=>norm((p.genre||'').split(',')[0]).includes(norm(group)));
   const allRelevantPrograms=events.filter(p=>programSport(p,sport));
   const livePrograms=allRelevantPrograms.filter(p=>live(p)).sort((a,b)=>a.start-b.start);
-  const liveFixtures=matches.filter(m=>isLiveMatch(m)&&!isEndedMatch(m));
+  const liveFixtures=isFootball?matches.filter(m=>isLiveMatch(m)&&!isEndedMatch(m)):[];
   const followedMatches=matches.filter(follow);
   const followedTeams=unique(followedMatches.flatMap(m=>[m.home,m.away]).filter(n=>has('t:'+n)));
   const selectedItems=isFootball?fixtures:programs;
