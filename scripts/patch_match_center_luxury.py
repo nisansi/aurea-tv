@@ -160,6 +160,8 @@ function mcStandingConfig(league,count){
   return {promotion:[1,2],promotionPlayoff:[3,6],relegation:[Math.max(1,last-3),last]};
  if(/championship|segunda division|segunda division espanola/.test(name))
   return {promotion:[1,2],promotionPlayoff:[3,6],relegation:[Math.max(1,last-3),last]};
+ if(/laliga|la liga|primera division/.test(name))
+  return {ucl:[1,4],uel:[5,5],conference:[6,6],relegation:[18,20]};
  if(/bundesliga/.test(name))
   return {ucl:[1,4],uel:[5,5],conference:[6,6],relegationPlayoff:[last-2,last-2],relegation:[last-1,last]};
  if(/ligue 1/.test(name))

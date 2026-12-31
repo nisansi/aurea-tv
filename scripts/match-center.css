@@ -424,3 +424,4 @@
 @media(hover:hover){#stats .mc-standing-row:hover{filter:brightness(1.13)}}
 @media(max-width:790px){#stats .mc-standings-legend{padding:11px}#stats .mc-standings-key{flex:1;min-width:calc(50% - 5px)}#stats .mc-standing-badge{display:table;margin:4px 0 2px;white-space:normal}}
 @media(prefers-reduced-motion:reduce){#stats .mc-standing-row{transition:none!important}}
+/* AUREA_MATCH_CENTER_STANDINGS_V2_LALIGA_RELEGATION_18_20 */

@@ -13,7 +13,7 @@ def validate(package: Path) -> dict[str, int]:
     sw = (web / "sw.js").read_text(encoding="utf-8")
     assert "AUREA_MATCH_CENTER_LUXURY_V1" in js, "Falta el runtime de paleta dinámica"
     assert "AUREA_MATCH_CENTER_LUXURY_V1" in css, "Falta la estética luxury"
-    for needle in ("mcTeamPalette", "mcApplyTeamPalette", "mcSafeHex", "mcRemoveControlCenter", "MutationObserver", "control-center", "centro-control", "function mcMatchHeader(m,s)", "AUREA_MATCH_CENTER_STANDINGS_V1", "mcLeagueTableWithZones", "mcStandingsEntries", "mcStandingConfig", "mcStandingZone", "mc-standings-legend", "mc-standing-badge", "tbody tr", "mc-standing-row", "if(rows.length<8)return markup"):
+    for needle in ("mcTeamPalette", "mcApplyTeamPalette", "mcSafeHex", "mcRemoveControlCenter", "MutationObserver", "control-center", "centro-control", "function mcMatchHeader(m,s)", "AUREA_MATCH_CENTER_STANDINGS_V1", "mcLeagueTableWithZones", "mcStandingsEntries", "mcStandingConfig", "mcStandingZone", "relegation:[18,20]", "mc-standings-legend", "mc-standing-badge", "tbody tr", "mc-standing-row", "if(rows.length<8)return markup"):
         assert needle in js, f"Falta lógica de Match Center: {needle}"
     for needle in ("--mc-home-color", "--mc-away-color", "mc-team-bloom", "mc-possession-values>span", "--mc-possession", "mc-statistics:before", "AUREA_TACTICAL_PITCH_V2", "mc-pitch-statline", "mc-pitch-goal", "mc-pitch-legend", "aria-pressed", "prefers-reduced-motion:reduce", "@media(max-width:790px)", "AUREA_MATCH_CENTER_STANDINGS_V1", "#stats .mc-standings-legend", "#stats .mc-standing-row.mc-zone-champion", "#stats .mc-standing-row.mc-zone-ucl", "#stats .mc-standing-row.mc-zone-relegation"):
         assert needle in css, f"Falta regla visual: {needle}"
@@ -24,7 +24,7 @@ def validate(package: Path) -> dict[str, int]:
     assert cache, "Caché PWA no reconocida"
     labels = re.findall(r'<(?:button|a)[^>]*>(.*?)</(?:button|a)>', html, re.I | re.S)
     assert not any(re.sub(r'<[^>]+>', '', x).strip().casefold() == "centro de control" for x in labels), "Centro de control sigue en el menú estático"
-    return {"luxury_checks": 42, "cache_version": int(cache.group(1))}
+    return {"luxury_checks": 43, "cache_version": int(cache.group(1))}
 
 def main() -> None:
     parser = argparse.ArgumentParser()
