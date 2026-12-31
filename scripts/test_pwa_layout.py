@@ -108,6 +108,8 @@ def validate(package: Path) -> dict[str, int]:
         raise AssertionError("El Service Worker precachea recursos inexistentes: " + ", ".join(missing_assets))
     if "./guide.json" not in assets:
         raise AssertionError("guide.json debe formar parte de la caché offline")
+    if "./design-system.css" not in assets:
+        raise AssertionError("design-system.css debe formar parte de la caché offline")
     if "X-Aurea-Stale" not in sw or "Cache-Control" not in sw:
         raise AssertionError("El fallback offline debe marcar guide.json como potencialmente desactualizada")
 
