@@ -233,26 +233,40 @@ function mcDecorateStandingsMarkup(markup,data){
  const template=document.createElement('template');template.innerHTML=markup;
  const root=template.content||template;
  const entries=mcStandingsEntries(data);
- const rows=mcStandingRows(root,entries);
+ // ESPN's rendered classification uses ordinary tbody/tr rows. Select them first:
+ // the previous fallback accidentally discarded every tr whose parent was tbody.
+ let rows=[...root.querySelectorAll('tbody tr')].filter(row=>row.querySelectorAll('td').length>=3);
+ if(rows.length<8)rows=[...root.querySelectorAll('tr')].filter(row=>row.querySelectorAll('td,th').length>=3&&row.querySelectorAll('th').length===0);
+ if(rows.length<8)rows=[...root.querySelectorAll('[role="row"],li,[class*="standing" i],[class*="table-row" i],[class*="team-row" i]')].filter(row=>row.children.length>=3&&(row.textContent||'').trim().length<650);
+ if(rows.length<8&&entries.length){
+  const names=entries.flatMap(x=>x.names);
+  const candidates=[...root.querySelectorAll('*')].filter(el=>
+   el.children.length>=3&&(el.textContent||'').trim().length<650&&
+   names.filter(name=>mcStandingNormal(el.textContent||'').includes(name)).length===1
+  );
+  const leafRows=candidates.filter(el=>!candidates.some(other=>other!==el&&other.contains(el)&&other.children.length>=3));
+  if(leafRows.length>=8)rows=leafRows;
+ }
  if(rows.length<8)return markup;
  const league=currentGame?.m?.league||currentGame?.m?.competition||'';
  const config=mcStandingConfig(league,entries.length||rows.length);
- const entryNames=entries.flatMap(x=>x.names);
- const legendItems=new Map();
+ const entryNames=entries.flatMap(x=>x.names),legendItems=new Map();
  rows.forEach((row,index)=>{
-  const raw=String(row.className||'');
-  row.className=(raw+' mc-standing-row').trim();
-  let matched=entries.find(x=>x.names.some(n=>mcStandingNormal(row.textContent||'').includes(n)));
-  const rank=matched?.rank||(()=>{const first=row.querySelector('td,[class*="rank" i],[class*="position" i]')||row.firstElementChild;const m=String(first?.textContent||'').trim().match(/^(\d{1,2})/);return m?Number(m[1]):index+1})();
+  row.classList.add('mc-standing-row');
+  let matched=entries.find(x=>x.names.some(name=>mcStandingNormal(row.textContent||'').includes(name)));
+  const first=row.querySelector('td, [class*="rank" i], [class*="position" i]')||row.firstElementChild;
+  const foundRank=String(first?.textContent||'').trim().match(/^(\d{1,2})(?:\D|$)/);
+  const rank=matched?.rank||(foundRank?Number(foundRank[1]):index+1);
   const zone=mcStandingZone(rank,config);if(!zone)return;
   row.classList.add('mc-zone-'+zone.key);row.dataset.mcZone=zone.key;
   row.setAttribute('aria-label',(row.getAttribute('aria-label')||row.textContent||'').trim()+'. '+zone.description);
   const cells=[...row.children];
   const teamNode=[...row.querySelectorAll('*')].filter(el=>{
+   if(el.children.length>2)return false;
    const text=mcStandingNormal(el.textContent||'');
-   return text.length<120&&entryNames.some(n=>text===n||text.includes(n));
+   return text.length<120&&entryNames.some(name=>text===name||text.includes(name));
   }).sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length)[0];
-  const target=teamNode?.parentElement||cells.find((el,i)=>i>0&&/(team|club|name|equipo)/i.test(String(el.className||'')))||cells[1]||row;
+  const target=teamNode?.parentElement||cells[1]||cells[0]||row;
   const badge=document.createElement('span');badge.className='mc-standing-badge mc-standing-badge--'+zone.key;
   badge.textContent=zone.label;badge.title=zone.description;badge.setAttribute('aria-label',zone.description);
   target.appendChild(badge);
@@ -262,7 +276,7 @@ function mcDecorateStandingsMarkup(markup,data){
  const legend=document.createElement('section');legend.className='mc-standings-legend';legend.setAttribute('role','region');legend.setAttribute('aria-label','Leyenda de clasificación');
  const legendNames={champion:'Líder / campeón',ucl:'Champions League','ucl-qual':'Previa Champions',uel:'Europa League',conference:'Conference League',promotion:'Ascenso directo','promotion-playoff':'Play-off de ascenso','relegation-playoff':'Play-off de descenso',relegation:'Descenso'};
  const order=['champion','ucl','ucl-qual','uel','conference','promotion','promotion-playoff','relegation-playoff','relegation'];
- legend.innerHTML='<div class="mc-standings-legend__head"><b>Zonas de clasificación</b><span>Consulta qué significa cada color</span></div><div class="mc-standings-legend__items">'+order.filter(k=>legendItems.has(k)).map(k=>'<span class="mc-standings-key mc-standings-key--'+k+'"><i aria-hidden="true"></i><b>'+legendNames[k]+'</b></span>').join('')+'</div><small>La clasificación es provisional. Las plazas europeas pueden variar por copas nacionales y cupos UEFA.</small>';
+ legend.innerHTML='<div class="mc-standings-legend__head"><b>Zonas de clasificación</b><span>Consulta qué significa cada color</span></div><div class="mc-standings-legend__items">'+order.filter(key=>legendItems.has(key)).map(key=>'<span class="mc-standings-key mc-standings-key--'+key+'"><i aria-hidden="true"></i><b>'+legendNames[key]+'</b></span>').join('')+'</div><small>La clasificación es provisional. Las plazas europeas pueden variar por copas nacionales y cupos UEFA.</small>';
  root.insertBefore(legend,root.firstChild);
  return template.innerHTML;
 }
