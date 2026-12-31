@@ -149,7 +149,7 @@ def patch_repair(package: Path) -> None:
     style = web/"mi-aurea.css"
     css = style.read_text(encoding="utf-8")
     if "#extra .ma-dashboard section" not in css:
-        style.write_text(css + "\\n" + CSS_FIX, encoding="utf-8")
+        style.write_text(css + "\n" + CSS_FIX, encoding="utf-8")
     link = '<link rel="stylesheet" href="./mi-aurea.css?v=2">'
     html, count = re.subn(r'<link rel="stylesheet" href="\./mi-aurea\.css(?:\?v=\d+)?">', link, html, count=1)
     if count != 1: raise ValueError("No se pudo actualizar la versión de mi-aurea.css")
