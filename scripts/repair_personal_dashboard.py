@@ -177,6 +177,23 @@ def patch_repair(package: Path) -> None:
   body.fold4 #pages{width:82px!important;min-width:82px!important;max-width:82px!important}
   body.fold4 #pages button{justify-content:center!important}
 }
+@media(max-width:790px){
+  body:not(.focus4) #pages{
+    position:fixed!important;top:auto!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;left:10px!important;
+    width:auto!important;max-width:540px!important;height:auto!important;min-height:54px!important;max-height:none!important;
+    margin-inline:auto!important;padding:3px 4px!important;display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;
+    gap:0!important;overflow:visible!important;
+  }
+  body:not(.focus4) #pages button{
+    display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;min-height:54px!important;
+    align-items:center!important;justify-content:center!important;gap:5px!important;padding:9px 2px!important;
+    overflow:hidden!important;
+  }
+  body:not(.focus4) #pages button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+  body:not(.focus4) #pages button svg{width:18px;height:18px}
+}
 """
     if "/* Desktop sidebar geometry: isolate the fixed rail" not in layout_css:
         layout_path.write_text(layout_css + "\n" + sidebar_fix, encoding="utf-8")
