@@ -1169,6 +1169,26 @@ body.dark :where(main,#app,#root,#content) :where(div,section,nav):has(> a):not(
   box-shadow:none!important;
 }
 
+
+/* Cinema filters: these are layout rails, not cards. The buttons inside
+   them keep their own surface, while the rail itself reveals the page canvas. */
+body.dark #extra > .controls{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding-inline:0!important;
+}
+body.dark #extra > .controls > button,
+body.dark #extra > .controls > select{
+  background-color:var(--card)!important;
+  border-color:var(--line)!important;
+}
+body.dark #extra > .controls > button.on{
+  background-color:var(--wash)!important;
+  border-color:var(--shine)!important;
+}
+
 """
 
 def main() -> int:
@@ -1228,7 +1248,7 @@ def main() -> int:
     # Downstream visual patches still use v5 as their stable insertion anchor.
     # Bump the final shared stylesheet URL only after all of them have completed.
     html = index.read_text(encoding="utf-8")
-    final_marker = '<link rel="stylesheet" href="./design-system.css?v=8">'
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=9">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
     if legacy_marker not in html:
         raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
