@@ -347,6 +347,11 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     window_start = int((now - timedelta(hours=6)).timestamp() * 1000)
     window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
     incoming, parsed = parse_feed(load_xml(xml_path), window_start, window_end)
+    if parsed["programme_rows"] == 0:
+        raise ValueError(
+            "Open-EPG no contiene programación utilizable para los canales verificados "
+            "en la ventana de siete días; no se importará ni se marcará como éxito"
+        )
     channel_diagnostics = build_channel_diagnostics(
         catalog, parsed["mapped_ids"], incoming,
         now_ms=int(now.timestamp() * 1000),
