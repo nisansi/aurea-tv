@@ -154,10 +154,36 @@ def patch_repair(package: Path) -> None:
     html, count = re.subn(r'<link rel="stylesheet" href="\./mi-aurea\.css(?:\?v=\d+)?">', link, html, count=1)
     if count != 1: raise ValueError("No se pudo actualizar la versión de mi-aurea.css")
     index_path.write_text(html, encoding="utf-8")
+    # Keep the fixed desktop sidebar from being widened by generic #pages styles.
+    layout_path = web/"design-system.css"
+    layout_css = layout_path.read_text(encoding="utf-8")
+    sidebar_fix = r"""
+/* Desktop sidebar geometry: isolate the fixed rail from generic navigation styles. */
+@media(min-width:1050px){
+  body:not(.focus4) #pages{
+    position:fixed!important;inset:0 auto 0 0!important;
+    width:var(--side)!important;min-width:var(--side)!important;max-width:var(--side)!important;
+    height:100dvh!important;margin:0!important;padding:98px 13px 20px!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    justify-content:flex-start!important;gap:8px!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+  }
+  body:not(.focus4) #pages button{
+    display:flex!important;flex:0 0 48px!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    min-height:48px!important;align-items:center!important;justify-content:flex-start!important;
+    padding:13px 14px!important;
+  }
+  body.fold4 #pages{width:82px!important;min-width:82px!important;max-width:82px!important}
+  body.fold4 #pages button{justify-content:center!important}
+}
+"""
+    if "/* Desktop sidebar geometry: isolate the fixed rail" not in layout_css:
+        layout_path.write_text(layout_css + "\\n" + sidebar_fix, encoding="utf-8")
     sw = sw_path.read_text(encoding="utf-8")
     cache = re.search(r"const CACHE='aurea-shell-v(\d+)'", sw)
     if not cache: raise ValueError("No se reconoce la caché del service worker")
-    if int(cache.group(1)) < 30:
-        sw = sw[:cache.start()] + "const CACHE='aurea-shell-v30'" + sw[cache.end():]
+    if int(cache.group(1)) < 31:
+        sw = sw[:cache.start()] + "const CACHE='aurea-shell-v31'" + sw[cache.end():]
         sw_path.write_text(sw, encoding="utf-8")
-    print("Reparación Mi Áurea aplicada: CSS aislado, skeletons por página y caché v30", flush=True)
+    print("Reparación Mi Áurea aplicada: CSS aislado, skeletons por página y caché v31", flush=True)

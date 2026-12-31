@@ -11,6 +11,7 @@ def validate(package: Path) -> dict[str, int]:
     html=(web/"index.html").read_text(encoding="utf-8")
     css=(web/"mi-aurea.css").read_text(encoding="utf-8")
     sw=(web/"sw.js").read_text(encoding="utf-8")
+    layout=(web/"design-system.css").read_text(encoding="utf-8")
     checks={
         "personal_dashboard_root": "<div class=\"ma-dashboard\">" in js,
         "profile_badge": "ma-profile-badge" in js and "profile()" in js,
@@ -30,7 +31,8 @@ def validate(package: Path) -> dict[str, int]:
         "dashboard_css_modules": all(x in css for x in (".ma-welcome", ".ma-metrics", ".ma-panel", ".ma-dashboard-grid", ".ma-alert-row")),
         "skeleton_css_motion": "@keyframes aurea-shimmer" in css and "prefers-reduced-motion:reduce" in css,
         "dashboard_layout_isolation": all(x in css for x in ("#extra .ma-dashboard section", "#extra .ma-dashboard b", "ma-personal-config .opts", "body[data-page=\"3\"] main>.intro")),
-        "service_worker_cache_bump": "aurea-shell-v30" in sw,
+        "desktop_sidebar_geometry": all(x in layout for x in ("Desktop sidebar geometry", "width:var(--side)!important", "align-items:stretch!important", "flex:0 0 48px!important", "body.fold4 #pages{width:82px!important")),
+        "service_worker_cache_bump": "aurea-shell-v31" in sw,
         "dashboard_offline_asset": "'./mi-aurea.css'" in sw,
     }
     failed=[k for k,v in checks.items() if not v]
