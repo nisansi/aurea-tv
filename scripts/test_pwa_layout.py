@@ -142,6 +142,15 @@ def validate(package: Path) -> dict[str, int]:
     if failed_cover:
         raise AssertionError("Las portadas de emisiones no se adaptan al marco: " + ", ".join(failed_cover))
 
+    page_background_checks = {
+        "guide_surface_reveals_ambient_background": "body.dark #tv,\nbody.dark #football,\nbody.dark #extra{" in design_css and "background-color:transparent!important;" in design_css,
+        "main_page_panels_do_not_paint_opaque_paper": "body.dark #tv,body.dark #football,body.dark #extra{background:var(--paper)!important}" not in design_css,
+        "channel_cards_keep_individual_surface": "body.dark #cards article{background:var(--card)!important" in design_css,
+    }
+    failed_page_background = [name for name, ok in page_background_checks.items() if not ok]
+    if failed_page_background:
+        raise AssertionError("El fondo general no se integra con los paneles: " + ", ".join(failed_page_background))
+
     player_checks = {
         "cinematic_video_stage": "video{" in design_css and "aspect-ratio:16/9;" in design_css and "object-fit:contain;" in design_css and "background:#05080c;" in design_css,
         "panel_premium_surface": "#panel{" in design_css and "border-radius:24px;" in design_css and "backdrop-filter:blur(24px) saturate(145%);" in design_css,
