@@ -173,7 +173,11 @@ def main() -> int:
     match_test = Path(__file__).with_name("test_match_center.py")
     subprocess.run([sys.executable, str(match_patch), "--package", str(args.package)], check=True)
     subprocess.run([sys.executable, str(match_test), "--package", str(args.package)], check=True)
-    print("Design System 1.4 aplicado: tema global coherente, responsive, controles táctiles y caché offline.")
+    luxury_patch = Path(__file__).with_name("patch_match_center_luxury.py")
+    luxury_test = Path(__file__).with_name("test_match_center_luxury.py")
+    subprocess.run([sys.executable, str(luxury_patch), "--package", str(args.package)], check=True)
+    subprocess.run([sys.executable, str(luxury_test), "--package", str(args.package)], check=True)
+    print("Design System 1.5 aplicado: base Áurea, centro deportivo anterior y Match Center Luxury.")
     return 0
 
 if __name__ == "__main__":
