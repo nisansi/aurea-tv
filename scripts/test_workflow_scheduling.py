@@ -40,6 +40,17 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertIn("steps.download_open_epg.outputs.downloaded != 'true'", record)
         self.assertNotIn("eligible == 'false'", record)
 
+    def test_pre_20_skip_is_logged_without_changing_source_health(self):
+        status = step("Report Open-EPG daily window status")
+        self.assertIn("steps.open_epg_day.outputs.eligible != 'true'", status)
+        self.assertIn("anterior a las 20:00", status)
+        self.assertNotIn("record_source_check", status)
+
+    def test_open_epg_download_failure_message_does_not_claim_time_skip(self):
+        record = step("Record Open-EPG attempt when no daily feed was imported")
+        self.assertIn("la descarga falló o el XMLTV no superó la validación", record)
+        self.assertNotIn("no se ejecutó por la franja horaria", record)
+
     def test_cache_restore_and_cached_feed_import_remain_available(self):
         restore = step("Restore Open-EPG Spain daily guide")
         supplement = step("Supplement guide from Open-EPG Spain (daily cached)")
