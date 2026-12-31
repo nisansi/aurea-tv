@@ -119,9 +119,10 @@ def main() -> int:
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
     marker = '<link rel="stylesheet" href="./design-system.css?v=3">'
-    legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=1">'
-    if legacy_marker in html:
-        html = html.replace(legacy_marker, marker, 1)
+    for version in (1, 2):
+        legacy_marker = f'<link rel="stylesheet" href="./design-system.css?v={version}">'
+        if legacy_marker in html:
+            html = html.replace(legacy_marker, marker, 1)
     if marker not in html:
         anchor = '<link rel="stylesheet" href="./elite.css">'
         if html.count(anchor) != 1:
