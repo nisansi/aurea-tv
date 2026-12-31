@@ -51,12 +51,14 @@ function mcNormaliseControlLabel(value){
 function mcRemoveControlCenter(){
  const targets=[...document.querySelectorAll('#pages button,#pages a,[role="tab"],nav button,nav a')];
  for(const el of targets){
-  const label=mcNormaliseControlLabel(el.innerText||el.textContent||el.getAttribute('aria-label')||el.title);
-  if(label==='centro de control'||label==='control center')el.remove();
+  const labels=[el.innerText,el.textContent,el.getAttribute('aria-label'),el.getAttribute('title'),el.getAttribute('data-label')].map(mcNormaliseControlLabel);
+  if(labels.some(label=>label==='centro de control'||label==='control center'))el.remove();
  }
+ const named=document.querySelectorAll('[id*="control-center" i],[class*="control-center" i],[data-page*="control-center" i],[id*="controlcenter" i],[class*="controlcenter" i],[data-page*="controlcenter" i],[id*="centro-control" i],[class*="centro-control" i],[data-page*="centro-control" i]');
+ named.forEach(el=>{if(el!==document.body)el.remove()});
  for(const heading of document.querySelectorAll('h1,h2,h3,h4,[data-title]')){
-  const label=mcNormaliseControlLabel(heading.innerText||heading.textContent||heading.getAttribute('data-title'));
-  if(label!=='centro de control'&&label!=='control center')continue;
+  const labels=[heading.innerText,heading.textContent,heading.getAttribute('data-title')].map(mcNormaliseControlLabel);
+  if(!labels.some(label=>label==='centro de control'||label==='control center'))continue;
   const section=heading.closest('section,article,[data-page],.page,.view')||heading.parentElement;
   if(section&&section!==document.body)section.remove();
  }

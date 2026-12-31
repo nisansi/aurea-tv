@@ -13,7 +13,7 @@ def validate(package: Path) -> dict[str, int]:
     sw = (web / "sw.js").read_text(encoding="utf-8")
     assert "AUREA_MATCH_CENTER_LUXURY_V1" in js, "Falta el runtime de paleta dinámica"
     assert "AUREA_MATCH_CENTER_LUXURY_V1" in css, "Falta la estética luxury"
-    for needle in ("mcTeamPalette", "mcApplyTeamPalette", "mcSafeHex", "mcRemoveControlCenter", "MutationObserver", "function mcMatchHeader(m,s)"):
+    for needle in ("mcTeamPalette", "mcApplyTeamPalette", "mcSafeHex", "mcRemoveControlCenter", "MutationObserver", "control-center", "centro-control", "function mcMatchHeader(m,s)"):
         assert needle in js, f"Falta lógica de Match Center: {needle}"
     for needle in ("--mc-home-color", "--mc-away-color", "mc-team-bloom", "mc-possession-values>span", "--mc-possession", "mc-statistics:before", "prefers-reduced-motion:reduce", "@media(max-width:790px)"):
         assert needle in css, f"Falta regla visual: {needle}"
