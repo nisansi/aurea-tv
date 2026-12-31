@@ -214,6 +214,24 @@ class EpgHealthTests(unittest.TestCase):
             self.assertNotIn("last_checked_at", entry)
             self.assertEqual(entry["last_success_at"], 2000)
 
+    def test_restore_accepts_large_integer_timestamps_without_overflow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            guide_path.write_text('{"health":[{"name":"Open-EPG Spain"}]}', encoding="utf-8")
+            history = root / "history.json"
+            history.write_text(
+                '{"sources":{"Open-EPG Spain":{"last_success_at":' + ("9" * 400) + '}}}',
+                encoding="utf-8",
+            )
+
+            restored = restore_source_history(root, history)
+
+            entry = json.loads(guide_path.read_text(encoding="utf-8"))["health"][0]
+            self.assertEqual(restored, 1)
+            self.assertEqual(entry["last_success_at"], int("9" * 400))
+
     def test_save_history_filters_invalid_timestamps_and_truncates_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
