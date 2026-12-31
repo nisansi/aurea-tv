@@ -89,6 +89,19 @@ def validate(package: Path) -> dict[str, int]:
     if failed_atmosphere:
         raise AssertionError("Faltan acabados de identidad premium: " + ", ".join(failed_atmosphere))
 
+    navigation_checks = {
+        "premium_header_flex_layout": "header nav{\\n  display:flex;\\n  align-items:center;\\n  justify-content:space-between;" in design_css,
+        "brand_lockup": ".brand{\\n  display:inline-flex;\\n  align-items:center;" in design_css,
+        "clock_capsule": "header #clock{\\n  display:inline-flex;" in design_css,
+        "premium_pages_surface": "#pages{\\n  display:flex;\\n  align-items:center;\\n  justify-content:center;" in design_css,
+        "active_navigation_indicator": "#pages button.on::after{\\n  content:" + chr(34) + chr(34) + ";" in design_css,
+        "mobile_horizontal_navigation": "#pages{\\n    width:94%;\\n    max-width:94%;\\n    justify-content:flex-start;" in design_css and "overflow-x:auto;" in design_css,
+        "compact_small_phone_header": "@media(max-width:380px)" in design_css and "header nav{gap:6px}" in design_css,
+    }
+    failed_navigation = [name for name, ok in navigation_checks.items() if not ok]
+    if failed_navigation:
+        raise AssertionError("Faltan mejoras de cabecera/navegación: " + ", ".join(failed_navigation))
+
     for selector in ("#pages button.on", "#update:hover", "prefers-reduced-motion:reduce", "header nav{height:72px}"):
         if selector not in design_css:
             raise AssertionError(f"Falta una regla visual compartida: {selector}")
@@ -191,6 +204,7 @@ def validate(package: Path) -> dict[str, int]:
         "content_surface_checks": sum(content_surface_checks.values()),
         "premium_palette_checks": len(premium_tokens),
         "ambient_identity_checks": sum(atmosphere_checks.values()),
+        "premium_navigation_checks": sum(navigation_checks.values()),
         "epg_scroll_panels": 2,
     }
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-CSS = r"""/* Áurea TV — Design System 1.4 · premium atmosphere and semantic palette */
+CSS = r"""/* Áurea TV — Design System 1.7 · premium masthead and navigation */
 :root{
   --aurea-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --aurea-display:Georgia,"Times New Roman",serif;
@@ -219,6 +219,213 @@ body.dark #panel,body.dark dialog{
   article{overflow:visible}
 }
 
+/* Áurea TV — premium masthead and navigation */
+header{
+  position:relative;
+  isolation:isolate;
+}
+header nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:72px;
+  height:auto;
+  gap:clamp(12px,2.2vw,26px);
+  padding-block:9px;
+}
+.brand{
+  display:inline-flex;
+  align-items:center;
+  flex:0 0 auto;
+  gap:10px;
+  color:var(--aurea-text);
+  font-family:var(--aurea-display);
+  font-size:clamp(21px,2vw,26px);
+  font-weight:700;
+  letter-spacing:.17em;
+  line-height:1;
+  text-decoration:none;
+  white-space:nowrap;
+  text-shadow:0 2px 18px var(--aurea-glow);
+}
+.brand svg{
+  flex:0 0 auto;
+  filter:drop-shadow(0 3px 10px var(--aurea-glow));
+}
+header #clock{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:38px;
+  padding:7px 13px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 84%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--aurea-surface) 82%,transparent);
+  color:var(--aurea-muted);
+  font-size:13px;
+  font-weight:650;
+  letter-spacing:.055em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+header #theme,header #update{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:40px;
+  padding:8px 14px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 84%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--aurea-surface) 88%,transparent);
+  color:var(--aurea-text);
+  font-size:12px;
+  font-weight:650;
+  letter-spacing:.015em;
+  box-shadow:0 3px 12px rgba(0,0,0,.035);
+}
+header #theme:hover,header #update:hover{
+  border-color:color-mix(in srgb,var(--aurea-accent) 48%,var(--aurea-border));
+  background:color-mix(in srgb,var(--aurea-accent) 8%,var(--aurea-surface));
+  box-shadow:0 7px 20px var(--aurea-glow);
+}
+#pages{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(4px,.7vw,9px);
+  width:min(var(--aurea-content-width),91%);
+  margin:0 auto 22px;
+  padding:7px;
+  border:1px solid color-mix(in srgb,var(--aurea-border) 82%,transparent);
+  border-radius:18px;
+  background:var(--aurea-glass);
+  backdrop-filter:blur(18px) saturate(135%);
+  box-shadow:0 10px 28px rgba(0,0,0,.055);
+}
+#pages button{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:1 1 auto;
+  gap:8px;
+  min-width:max-content;
+  min-height:46px;
+  padding:9px clamp(10px,1.25vw,17px);
+  border:1px solid transparent;
+  border-radius:12px;
+  color:var(--aurea-muted);
+  font-size:13px;
+  font-weight:650;
+  letter-spacing:.005em;
+  line-height:1.2;
+  white-space:nowrap;
+}
+#pages button svg{
+  width:17px;
+  height:17px;
+  flex:0 0 auto;
+  opacity:.88;
+}
+#pages button.on{
+  border-color:color-mix(in srgb,var(--aurea-accent) 24%,var(--aurea-border));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--aurea-accent) 15%,var(--aurea-surface)),color-mix(in srgb,var(--aurea-accent) 6%,var(--aurea-surface)));
+  color:var(--aurea-accent);
+  box-shadow:0 5px 16px var(--aurea-glow),inset 0 1px 0 rgba(255,255,255,.24);
+}
+#pages button.on::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:3px;
+  width:18px;
+  height:2px;
+  border-radius:999px;
+  background:var(--aurea-accent);
+  box-shadow:0 0 10px var(--aurea-glow);
+  transform:translateX(-50%);
+}
+#pages button:not(.on):hover{
+  border-color:color-mix(in srgb,var(--aurea-border) 72%,transparent);
+  background:color-mix(in srgb,var(--aurea-accent) 6%,var(--aurea-surface));
+  color:var(--aurea-text);
+}
+body.dark header #clock{
+  background:rgba(23,33,42,.78);
+  border-color:rgba(225,194,139,.15);
+  color:#d5d4cb;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+body.dark header #theme,body.dark header #update{
+  background:rgba(24,34,43,.9);
+  border-color:rgba(225,194,139,.16);
+  color:#eee9dc;
+  box-shadow:0 4px 14px rgba(0,0,0,.14);
+}
+body.dark header #theme:hover,body.dark header #update:hover{
+  background:rgba(51,62,64,.92);
+  border-color:rgba(226,190,121,.4);
+}
+body.dark #pages{
+  background:rgba(17,26,34,.9);
+  border-color:rgba(225,194,139,.13);
+  box-shadow:0 14px 36px rgba(0,0,0,.22);
+}
+body.dark #pages button.on{
+  background:linear-gradient(145deg,rgba(218,179,111,.18),rgba(218,179,111,.07));
+  border-color:rgba(226,190,121,.26);
+  color:#f0d39a;
+  box-shadow:0 5px 18px rgba(218,179,111,.09),inset 0 1px 0 rgba(255,255,255,.05);
+}
+body.dark #pages button.on::after{background:#e8c783}
+@media(min-width:791px) and (max-width:1024px){
+  #pages{width:94%;gap:5px;padding:6px}
+  #pages button{padding-inline:9px;font-size:12px}
+  .brand{font-size:23px;letter-spacing:.14em}
+}
+@media(max-width:790px){
+  header nav{
+    width:94%;
+    min-height:64px;
+    height:auto;
+    flex-wrap:wrap;
+    gap:8px;
+    padding-block:8px;
+  }
+  .brand{font-size:21px;letter-spacing:.14em;gap:7px}
+  header #clock{margin-left:auto;min-height:36px;padding:6px 10px;font-size:12px}
+  header #theme,header #update{min-height:38px;padding:7px 11px}
+  #pages{
+    width:94%;
+    max-width:94%;
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    scroll-snap-type:x proximity;
+    margin-bottom:16px;
+    padding:6px;
+  }
+  #pages::-webkit-scrollbar{display:none}
+  #pages button{
+    flex:0 0 auto;
+    min-height:46px;
+    padding-inline:12px;
+    scroll-snap-align:start;
+  }
+}
+@media(max-width:380px){
+  header nav{gap:6px}
+  .brand{font-size:18px;letter-spacing:.11em;gap:5px}
+  .brand svg{width:29px;height:29px}
+  header #clock{font-size:11px;padding-inline:8px}
+  header #theme,header #update{padding-inline:9px;font-size:11px}
+  #pages button{padding-inline:10px;font-size:11px}
+}
+
+
 """
 
 def main() -> int:
@@ -285,7 +492,7 @@ def main() -> int:
     html = html.replace(legacy_marker, final_marker, 1)
     index.write_text(html, encoding="utf-8")
 
-    print("Design System 1.6 aplicado: identidad premium, atmósfera ambiental y paleta semántica.")
+    print("Design System 1.7 aplicado: cabecera y navegación premium sobre identidad Áurea.")
     return 0
 
 if __name__ == "__main__":
