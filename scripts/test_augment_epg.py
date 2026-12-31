@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import ModuleType
 from unittest.mock import patch
 
 from scripts.augment_epg import augment, build_channel_diagnostics, merge_programmes
@@ -32,15 +33,14 @@ class MergeProgrammesTests(unittest.TestCase):
             (package / "dist" / "guide.json").write_text(
                 json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
             )
-            (package / "epg_engine.py").write_text(
-                "def parse_xmltv(stream, source, catalog, start_ms, end_ms):\n"
-                "    return {}, {}, {}\n",
-                encoding="utf-8",
-            )
-            with patch("scripts.augment_epg.FEEDS", [
-                ("Provider A", "https://example.invalid/a.xml"),
-                ("Provider B", "https://example.invalid/b.xml"),
-            ]), patch(
+            fake_engine = ModuleType("epg_engine")
+            fake_engine.parse_xmltv = lambda stream, source, catalog, start_ms, end_ms: ({}, {}, {})
+            with patch.dict("sys.modules", {"epg_engine": fake_engine}), patch(
+                "scripts.augment_epg.FEEDS", [
+                    ("Provider A", "https://example.invalid/a.xml"),
+                    ("Provider B", "https://example.invalid/b.xml"),
+                ]
+            ), patch(
                 "scripts.augment_epg.fetch_feed", return_value=b"<?xml version='1.0'?><tv></tv>"
             ):
                 stats = augment(package)
