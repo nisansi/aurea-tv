@@ -148,6 +148,13 @@ Se reforzó la restauración del historial de salud: un JSON corrupto o con una 
 
 La caché opcional de historial tiene ahora un límite de lectura de **2 MiB** para evitar que un archivo anormalmente grande consuma recursos o interrumpa la publicación. Se están ampliando las pruebas para cubrir también registros malformados y entradas no válidas dentro del historial y de la guía; esos cambios posteriores se documentarán cuando sus ejecuciones de CI terminen correctamente.
 
+
+## Resiliencia de registros de salud EPG (run 362, 31-12-2026)
+
+La ejecución [362](https://github.com/nisansi/aurea-tv/actions/runs/52964935581) completó correctamente **9 pruebas del motor XMLTV y 166 pruebas de scripts (175 en total)**. La guía validada contenía **35 canales, 2.444 programas y 2.286 emisiones vigentes o próximas**. Open-EPG se omitió deliberadamente porque la ejecución tuvo lugar antes de las 20:00 de Madrid.
+
+La restauración del historial de salud también se ha endurecido frente a entradas malformadas en la lista de fuentes y en los registros individuales. El guardado y la actualización de salud descartan elementos inválidos en vez de interrumpir la ejecución. Las siguientes mejoras añaden validación de timestamps finitos, exclusión de booleanos, límites para mensajes de error y protección frente a enteros grandes; se documentarán cuando la validación correspondiente termine correctamente.
+
 ## Actualizar la aplicación
 
 1. Sustituir en la raíz el archivo \`Aurea-TV-6.0-Elite-AutoEPG-2h.zip\` por una versión nueva con el mismo nombre.
