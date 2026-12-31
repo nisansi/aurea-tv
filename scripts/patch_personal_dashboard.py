@@ -6,6 +6,7 @@ import atexit, sys
 def _run_miaurea_repair():
     try:
         from pathlib import Path
+        sys.path.insert(0, str(Path.cwd()))
         from scripts.repair_personal_dashboard import patch_repair
         index = sys.argv.index("--package")
         patch_repair(Path(sys.argv[index + 1]))
