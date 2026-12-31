@@ -198,14 +198,22 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     channels = channels_payload if channels_payload is not None else fetch_channel_catalog()
     selected = {}
     unmatched = []
+    sports_tokens = ("laliga", "hypermotion", "campeones", "dazn", "motogp",
+                     "federacion", "federación", "baloncesto", "basket", "acb")
     for channel in channels:
         name = " ".join(str(channel.get("Nombre") or channel.get("name") or "").split())
         channel_id = str(channel.get("CodCadenaTv") or channel.get("site_id") or "").strip()
         index = channel_index(name)
-        if not channel_id or index is None:
+        if not channel_id or not name:
+            continue
+        if index is None:
+            normalized_name = normalize(name)
+            if any(normalize(token) in normalized_name for token in sports_tokens):
+                unmatched.append({"source_id": channel_id, "display_name": name})
             continue
         if index < len(catalog) and catalog[index].get("name"):
             selected.setdefault(index, (channel_id, name))
+    unmatched.sort(key=lambda item: (item["display_name"].casefold(), item["source_id"]))
 
     now = datetime.now(MADRID)
     now_ms = int(now.timestamp() * 1000)
@@ -334,6 +342,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         "channels_with_programmes": channels_with_data,
         "added_programmes": added,
         "channel_diagnostics": source_diagnostics,
+        "unmatched_sports_channels": unmatched,
     })
     temp = guide_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -361,6 +370,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
         ],
         "api_channels_queried": len(queried),
         "channels_skipped_as_already_covered": [catalog[index]["name"] for index in sorted(skipped_covered)],
+        "unmatched_sports_channels": unmatched,
     }
 
 
