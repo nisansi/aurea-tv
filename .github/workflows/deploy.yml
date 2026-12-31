@@ -74,10 +74,10 @@ jobs:
           from pathlib import Path
           index = Path(os.environ["SITE_DIR"]) / "index.html"
           html = index.read_text(encoding="utf-8")
-          old = './design-system.css?v=11'
+          old = './design-system.css?v=12'
           new = './design-system.css?v=8'
           if html.count(old) != 1:
-              raise SystemExit("No se encontró el enlace v11 del Design System")
+              raise SystemExit("No se encontró el enlace v12 del Design System")
           index.write_text(html.replace(old, new, 1), encoding="utf-8")
           PY
 
@@ -98,7 +98,7 @@ jobs:
           index = Path(os.environ["SITE_DIR"]) / "index.html"
           html = index.read_text(encoding="utf-8")
           old = './design-system.css?v=8'
-          new = './design-system.css?v=11'
+          new = './design-system.css?v=12'
           if html.count(old) != 1:
               raise SystemExit("No se encontró el enlace v8 del Design System tras las pruebas")
           index.write_text(html.replace(old, new, 1), encoding="utf-8")
