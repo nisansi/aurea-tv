@@ -1,0 +1,29 @@
+/* Áurea standings — readable qualification and relegation zones */
+.aurea-standings-legend{display:grid;gap:12px;margin:0 0 14px;padding:15px 17px;border:1px solid #344052;border-radius:14px;background:linear-gradient(135deg,#141c29,#101621 75%,#1a2432);color:#f3f1e9}
+.aurea-standings-legend__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.aurea-standings-legend__head>b{font:normal 17px/1.2 Georgia,serif;letter-spacing:-.01em}
+.aurea-standings-legend__head>span,.aurea-standings-legend>p{color:#a7b1c0;font-size:10px;line-height:1.55}
+.aurea-standings-legend__items{display:flex;flex-wrap:wrap;gap:8px}
+.aurea-zone-key{display:grid;grid-template-columns:12px auto;grid-template-rows:auto auto;align-items:center;column-gap:7px;min-width:145px;padding:8px 10px;border:1px solid #ffffff18;border-radius:9px;background:#ffffff06}
+.aurea-zone-key>i{grid-row:1/3;width:9px;height:26px;border-radius:5px;background:#8993a3}
+.aurea-zone-key>b{color:#f3f1e9;font-size:10px;font-weight:750}
+.aurea-zone-key>small{margin-top:2px;color:#aab3c0;font-size:8px;line-height:1.35}
+.aurea-zone-key--champion>i{background:#e8c46f}.aurea-zone-key--ucl>i{background:#4b9ce7}.aurea-zone-key--ucl-qual>i{background:#79b9f1}.aurea-zone-key--uel>i{background:#38b88b}.aurea-zone-key--conference>i{background:#a88be8}.aurea-zone-key--promotion>i{background:#35bd8a}.aurea-zone-key--promotion-playoff>i{background:#d7a64e}.aurea-zone-key--relegation-playoff>i{background:#e58a58}.aurea-zone-key--relegation>i{background:#e36c73}
+.aurea-standings-legend>p{margin:0;padding-top:8px;border-top:1px solid #ffffff15}
+table.aurea-standings-table{border-collapse:separate;border-spacing:0 3px}
+table.aurea-standings-table tbody tr{transition:background-color .18s ease,box-shadow .18s ease}
+table.aurea-standings-table tbody tr.aurea-zone--champion{background:linear-gradient(90deg,#e8c46f2b,#e8c46f08 72%)!important;box-shadow:inset 3px 0 #e8c46f}
+table.aurea-standings-table tbody tr.aurea-zone--ucl{background:linear-gradient(90deg,#4b9ce72b,#4b9ce708 72%)!important;box-shadow:inset 3px 0 #4b9ce7}
+table.aurea-standings-table tbody tr.aurea-zone--ucl-qual{background:linear-gradient(90deg,#79b9f126,#79b9f106 72%)!important;box-shadow:inset 3px 0 #79b9f1}
+table.aurea-standings-table tbody tr.aurea-zone--uel{background:linear-gradient(90deg,#38b88b2b,#38b88b08 72%)!important;box-shadow:inset 3px 0 #38b88b}
+table.aurea-standings-table tbody tr.aurea-zone--conference{background:linear-gradient(90deg,#a88be82b,#a88be808 72%)!important;box-shadow:inset 3px 0 #a88be8}
+table.aurea-standings-table tbody tr.aurea-zone--promotion{background:linear-gradient(90deg,#35bd8a2b,#35bd8a08 72%)!important;box-shadow:inset 3px 0 #35bd8a}
+table.aurea-standings-table tbody tr.aurea-zone--promotion-playoff{background:linear-gradient(90deg,#d7a64e2b,#d7a64e08 72%)!important;box-shadow:inset 3px 0 #d7a64e}
+table.aurea-standings-table tbody tr.aurea-zone--relegation-playoff{background:linear-gradient(90deg,#e58a582b,#e58a5808 72%)!important;box-shadow:inset 3px 0 #e58a58}
+table.aurea-standings-table tbody tr.aurea-zone--relegation{background:linear-gradient(90deg,#e36c732b,#e36c7308 72%)!important;box-shadow:inset 3px 0 #e36c73}
+.aurea-zone-tag{display:inline-flex;align-items:center;max-width:100%;margin:4px 0 4px 7px;padding:3px 6px;border:1px solid currentColor;border-radius:5px;font:800 8px/1.2 system-ui,sans-serif;letter-spacing:.045em;white-space:nowrap;vertical-align:middle}
+.aurea-zone-tag--champion{color:#f0cf7e;background:#e8c46f18}.aurea-zone-tag--ucl{color:#87c4fa;background:#4b9ce71a}.aurea-zone-tag--ucl-qual{color:#a8d7ff;background:#79b9f11a}.aurea-zone-tag--uel{color:#72dbb3;background:#38b88b1a}.aurea-zone-tag--conference{color:#c6aefa;background:#a88be81a}.aurea-zone-tag--promotion{color:#71dfb2;background:#35bd8a1a}.aurea-zone-tag--promotion-playoff{color:#f0c879;background:#d7a64e1a}.aurea-zone-tag--relegation-playoff{color:#ffb18b;background:#e58a581a}.aurea-zone-tag--relegation{color:#ff9da3;background:#e36c731a}
+table.aurea-standings-table tbody tr:focus-within{outline:2px solid #e8c46f;outline-offset:1px}
+@media(hover:hover){table.aurea-standings-table tbody tr:hover{filter:brightness(1.12)}}
+@media(max-width:700px){.aurea-standings-legend{padding:12px}.aurea-zone-key{min-width:calc(50% - 5px);flex:1}.aurea-zone-tag{display:table;margin:4px 0 2px;font-size:7px;white-space:normal}.aurea-standings-legend__head>b{font-size:15px}}
+@media(prefers-reduced-motion:reduce){table.aurea-standings-table tbody tr{transition:none!important}}
