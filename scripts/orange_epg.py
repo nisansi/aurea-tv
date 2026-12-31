@@ -332,6 +332,8 @@ def augment(package_dir: Path) -> dict:
     window_start = now_ms - 6 * 60 * 60 * 1000
     window_end = int((now + timedelta(days=LOOKAHEAD_DAYS)).timestamp() * 1000)
 
+    catalog_ok = True
+    catalog_error = None
     try:
         remote_catalog = get_channel_catalog()
         available_ids = {item["externalChannelId"] for item in remote_catalog}
@@ -347,7 +349,9 @@ def augment(package_dir: Path) -> dict:
             f"{len(unmatched_sports_channels)} candidatos deportivos adicionales sin asociación"
         )
     except Exception as exc:
-        print(f"Orange TV: catálogo remoto no disponible ({type(exc).__name__}: {exc}); se probarán IDs verificados")
+        catalog_ok = False
+        catalog_error = f"{type(exc).__name__}: {exc}"
+        print(f"Orange TV: catálogo remoto no disponible ({catalog_error}); se probarán IDs verificados")
         known_available = set(CHANNEL_MAP)
         unmatched_sports_channels = []
         channel_names = {
@@ -399,11 +403,14 @@ def augment(package_dir: Path) -> dict:
     guide["matched"] = sorted(set(guide.get("matched", [])) | matched_indices)
     health = guide.setdefault("health", [])
     health[:] = [item for item in health if item.get("name") != "Orange TV EPG"]
+    overall_ok = catalog_ok and successful_segments > 0 and failed_segments == 0
     health.append({
         "name": "Orange TV EPG",
-        "ok": successful_segments > 0,
+        "ok": overall_ok,
         "window_days": LOOKAHEAD_DAYS,
         "request_ok": successful_segments > 0,
+        "catalog_ok": catalog_ok,
+        "catalog_error": catalog_error,
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
@@ -417,6 +424,10 @@ def augment(package_dir: Path) -> dict:
     temp.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     temp.replace(guide_path)
     return {
+        "ok": overall_ok,
+        "request_ok": successful_segments > 0,
+        "catalog_ok": catalog_ok,
+        "catalog_error": catalog_error,
         "segments_ok": successful_segments,
         "segments_total": total_segments,
         "segments_failed": failed_segments,
@@ -434,7 +445,16 @@ def main() -> int:
     try:
         stats = augment(args.package)
         print("Orange TV EPG:", json.dumps(stats, ensure_ascii=False))
-        record_source_check(args.package, "Orange TV EPG", stats.get("segments_ok", 0) > 0)
+        record_source_check(
+            args.package,
+            "Orange TV EPG",
+            stats.get("ok", False),
+            stats.get("catalog_error") or (
+                f"Fallaron {stats.get('segments_failed', 0)} de "
+                f"{stats.get('segments_total', 0)} segmentos EPG"
+                if stats.get("segments_failed", 0) else None
+            ),
+        )
     except Exception as exc:
         print(f"Orange TV EPG no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
         record_source_check(args.package, "Orange TV EPG", False, str(exc))
