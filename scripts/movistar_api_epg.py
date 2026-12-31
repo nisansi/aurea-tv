@@ -250,6 +250,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     added_counts: dict[int, int] = {}
     errors = {}
     successful = 0
+    successful_by_index: dict[int, int] = {}
 
     def run(job):
         index, channel_id, name, day = job
@@ -262,6 +263,7 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             try:
                 _, _, _, raw_events = future.result()
                 successful += 1
+                successful_by_index[index] = successful_by_index.get(index, 0) + 1
                 raw_counts[index] = raw_counts.get(index, 0) + len(raw_events)
                 samples = raw_title_samples.setdefault(index, [])
                 for raw in raw_events:
@@ -321,10 +323,13 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
             "source_ids": [channel_id],
             "raw_events": raw_counts.get(index, 0),
             "valid_events": valid_counts.get(index, 0),
+            "requests_ok": successful_by_index.get(index, 0),
+            "requests_total": 3,
             "status": (
                 "skipped_covered" if index in skipped_covered else
                 "has_valid_events" if valid_counts.get(index, 0) else
-                "source_error" if had_errors and not raw_counts.get(index, 0) else
+                "partial_source_error" if had_errors and successful_by_index.get(index, 0) else
+                "source_error" if had_errors else
                 "mapped_no_programmes"
             ),
         })
@@ -363,8 +368,14 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
                 "sample_titles": raw_title_samples.get(index, []),
                 "valid_events": valid_counts.get(index, 0),
                 "added_events": added_counts.get(index, 0),
+                "requests_ok": successful_by_index.get(index, 0),
+                "requests_total": 3,
                 "status": ("skipped_covered" if index in skipped_covered else
-                           ("has_valid_events" if valid_counts.get(index, 0) else "no_valid_events")),
+                           ("has_valid_events" if valid_counts.get(index, 0) else
+                            "partial_source_error" if any(key.startswith(channel_id + ":") for key in errors)
+                            and successful_by_index.get(index, 0) else
+                            "source_error" if any(key.startswith(channel_id + ":") for key in errors)
+                            else "no_valid_events")),
             }
             for index, (channel_id, _name) in sorted(selected.items())
         ],
