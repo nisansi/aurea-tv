@@ -74,6 +74,16 @@ def validate(package: Path) -> dict[str, int]:
         if selector not in design_css:
             raise AssertionError(f"Falta una regla visual compartida: {selector}")
 
+    menu_contrast_checks = {
+        "menu_uses_theme_surface": "#pages{background:var(--card)!important;color:var(--ink);border-color:var(--line)}" in design_css,
+        "menu_selected_item_contrast": "#pages button.on{background:var(--wash)!important;color:var(--gold)!important" in design_css,
+        "dark_menu_has_opaque_surface": "body.dark #pages{background:#171a19!important;color:#fff9e9" in design_css,
+        "dark_menu_selected_item": "body.dark #pages button.on{background:#29352f!important;color:#f0d39a!important" in design_css,
+    }
+    failed_menu = [name for name, ok in menu_contrast_checks.items() if not ok]
+    if failed_menu:
+        raise AssertionError("Faltan correcciones de contraste del menú: " + ", ".join(failed_menu))
+
     tablet_checks = {
         "tablet_two_column_layout": "@media(min-width:791px) and (max-width:1024px)" in design_css and "#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}" in design_css,
         "tablet_header_compaction": "header nav{height:68px;gap:9px}" in design_css,
@@ -138,6 +148,7 @@ def validate(package: Path) -> dict[str, int]:
         "manifest_icons": len(icons),
         "mobile_accessibility_checks": sum(mobile_checks.values()),
         "tablet_responsive_checks": sum(tablet_checks.values()),
+        "menu_contrast_checks": sum(menu_contrast_checks.values()),
         "epg_scroll_panels": 2,
     }
 
