@@ -75,7 +75,13 @@ def record_source_check(package_dir: Path, source_name: str, ok: bool,
         return
     guide = json.loads(guide_path.read_text(encoding="utf-8"))
     health = guide.setdefault("health", [])
-    entry = next((item for item in health if item.get("name") == source_name), None)
+    if not isinstance(health, list):
+        health = []
+        guide["health"] = health
+    entry = next(
+        (item for item in health if isinstance(item, dict) and item.get("name") == source_name),
+        None,
+    )
     if entry is None:
         entry = {"name": source_name}
         health.append(entry)
@@ -156,9 +162,14 @@ def save_source_history(package_dir: Path, history_path: Path) -> int:
     guide_path = _guide_path(package_dir)
     guide = json.loads(guide_path.read_text(encoding="utf-8"))
     sources = {}
-    for entry in guide.get("health", []):
+    health = guide.get("health", [])
+    if not isinstance(health, list):
+        health = []
+    for entry in health:
+        if not isinstance(entry, dict):
+            continue
         name = entry.get("name")
-        if not name:
+        if not isinstance(name, str) or not name:
             continue
         saved = {field: entry[field] for field in HISTORY_FIELDS if field in entry}
         if saved:
