@@ -131,7 +131,7 @@ const __aureaSportsCenterV2 = (() => {
   const livePanel = liveRows||liveProgrammeRows||'<div class="spro-side-empty"><span>◷</span><b>Sin emisiones en directo ahora</b><small>La agenda mostrará aquí los encuentros cuando estén en juego.</small></div>';
   const followingPanel = followedTeams.length
    ? followedTeams.map(n=>'<div class="spro-follow-row">'+crest(n)+'<b>'+esc(n)+'</b><span>Siguiendo</span>'+ '<button data-star="t:'+attr(n)+'" aria-label="Dejar de seguir '+attr(n)+'">×</button></div>').join('')
-   : '<div class="spro-side-empty"><span>☆</span><b>Tu zona de equipos</b><small>Usa la estrella de un equipo para crear tu selección personal.</small><a href="#" data-go="3">Abrir Mi Áurea ↗</a></div>';
+   : '<div class="spro-side-empty"><span>☆</span><b>Tu zona de equipos</b><small>Usa la estrella de un equipo para crear tu selección personal.</small><button class="spro-side-link" data-go="3">Abrir Mi Áurea ↗</button></div>';
   const agendaMarkup = isFootball
    ? (fixtures.length?fixtures.map(fixtureCard).join(''):'<div class="spro-empty"><span>⚽</span><h3>No hay partidos para estos filtros</h3><p>Prueba otra competición o consulta la programación de los canales deportivos.</p><button data-sx="reset">Restablecer filtros</button></div>')
    : (programs.length?programs.slice(0,60).map(eventCard).join(''):'<div class="spro-empty"><span>✦</span><h3>Sin emisiones para esta selección</h3><p>La guía no contiene eventos deportivos válidos para este deporte y periodo. No añadimos horarios inventados.</p><button data-sx="reset">Restablecer filtros</button></div>');
