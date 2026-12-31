@@ -330,7 +330,6 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     health.append({
         "name": "FreeEPG España",
         "ok": True,
-: True,
         "degraded": degraded,
         "unmatched_active_sports_channels": active_unmatched_sports,
         "request_ok": True,
