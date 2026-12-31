@@ -1233,6 +1233,16 @@ body.dark #extra{
   background-color:transparent!important;
 }
 
+
+/* Guide TV: #cards is a layout grid, not a visual card.
+   Its children (#cards article) keep their individual dark surfaces. */
+body.dark #tv #cards{
+  background:transparent!important;
+  background-color:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+
 """
 
 def main() -> int:
@@ -1292,7 +1302,7 @@ def main() -> int:
     # Downstream visual patches still use v5 as their stable insertion anchor.
     # Bump the final shared stylesheet URL only after all of them have completed.
     html = index.read_text(encoding="utf-8")
-    final_marker = '<link rel="stylesheet" href="./design-system.css?v=11">'
+    final_marker = '<link rel="stylesheet" href="./design-system.css?v=12">'
     legacy_marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
     if legacy_marker not in html:
         raise ValueError("No se encontró el enlace v5 del Design System tras aplicar los parches visuales")
