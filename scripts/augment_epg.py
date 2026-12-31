@@ -30,12 +30,18 @@ def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[d
         if not isinstance(programme, dict):
             return False
         start, end = programme.get("start"), programme.get("end")
-        return (
-            isinstance(start, (int, float)) and not isinstance(start, bool)
-            and isinstance(end, (int, float)) and not isinstance(end, bool)
-            and math.isfinite(start) and math.isfinite(end) and start < end
-            and bool(str(programme.get("title", "")).strip())
-        )
+        title = programme.get("title")
+        if not isinstance(title, str) or not title.strip():
+            return False
+        if (
+            not isinstance(start, (int, float)) or isinstance(start, bool)
+            or not isinstance(end, (int, float)) or isinstance(end, bool)
+        ):
+            return False
+        try:
+            return math.isfinite(start) and math.isfinite(end) and start < end
+        except (OverflowError, TypeError, ValueError):
+            return False
 
     merged = [dict(p) for p in existing if valid_interval(p)]
     candidates = [p for p in incoming if valid_interval(p)]
