@@ -84,7 +84,7 @@ def main() -> int:
             raise ValueError("No se reconoce el punto de inserción de estilos de Áurea")
         html = html.replace(anchor, anchor + marker, 1)
         index.write_text(html, encoding="utf-8")
-    print("Design System 1.0 aplicado: tokens, tipografía, superficies, foco y movimiento reducido.")
+    print("Design System 1.1 aplicado: tokens, navegación, controles, superficies y accesibilidad.")
     return 0
 
 if __name__ == "__main__":
