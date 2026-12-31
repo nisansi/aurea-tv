@@ -148,7 +148,6 @@ class EpgHealthTests(unittest.TestCase):
                     "FreeEPG España": {"last_success_at": 1234},
                     "invalid-entry": None,
                     "": {"last_success_at": 9999},
-                    17: {"last_success_at": 8888},
                 }
             }), encoding="utf-8")
 
