@@ -143,7 +143,7 @@ drawGame = function(){
   ()=>pitch3(d),
   ()=>shot3(d),
   ()=>duel3(d),
-  ()=>league3(d),
+  ()=>mcLeagueTableWithZones(d),
   ()=>extras3(d),
   ()=>'<section class="mc-info-section"><div class="mc-content-head"><div><span class="mc-overline">DETALLES DEL ESCENARIO</span><h3>Información del partido</h3></div></div><div class="mc-info-grid"><div><small>Estadio</small><b>'+esc(v?.fullName||'Sin confirmar')+'</b></div><div><small>Ciudad</small><b>'+esc(v?.address?.city||'Sin confirmar')+'</b></div><div><small>Asistencia</small><b>'+esc(g.attendance??'Sin confirmar')+'</b></div><div><small>Árbitros</small><b>'+esc(refs.map(o=>o.displayName||o.fullName||o.athlete?.displayName||'').filter(Boolean).join(' · ')||'Sin confirmar')+'</b></div></div></section>'
  ][section]();

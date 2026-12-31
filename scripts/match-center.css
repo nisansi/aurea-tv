@@ -380,3 +380,47 @@
  #stats .mc-pitch-player{transition:none!important}
  #stats .mc-pitch-player:hover{transform:none!important}
 }
+
+/* AUREA_MATCH_CENTER_STANDINGS_V1 — applies inside Estadísticas > Clasificación */
+#stats .mc-standings-legend{display:grid;gap:11px;margin:12px 0 15px;padding:14px 15px;border:1px solid #ffffff20;border-radius:15px;background:linear-gradient(135deg,#121c2c,#0d1320 76%,#171c2b);color:#f4f1e8}
+#stats .mc-standings-legend__head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#stats .mc-standings-legend__head>b{font:normal 18px Georgia,serif;color:#f5f0e5}
+#stats .mc-standings-legend__head>span,#stats .mc-standings-legend>small{font-size:9px;color:#aab5c5;line-height:1.55}
+#stats .mc-standings-legend__items{display:flex;flex-wrap:wrap;gap:7px}
+#stats .mc-standings-key{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #ffffff1c;border-radius:8px;background:#ffffff08}
+#stats .mc-standings-key>i{width:8px;height:23px;border-radius:5px;background:#9299a7}
+#stats .mc-standings-key>b{font-size:9px;color:#f2f1ed}
+#stats .mc-standings-key--champion>i{background:#e8c46f}
+#stats .mc-standings-key--ucl>i{background:#4b9ce7}
+#stats .mc-standings-key--ucl-qual>i{background:#79b9f1}
+#stats .mc-standings-key--uel>i{background:#38b88b}
+#stats .mc-standings-key--conference>i{background:#a88be8}
+#stats .mc-standings-key--promotion>i{background:#35bd8a}
+#stats .mc-standings-key--promotion-playoff>i{background:#d7a64e}
+#stats .mc-standings-key--relegation-playoff>i{background:#e58a58}
+#stats .mc-standings-key--relegation>i{background:#e36c73}
+#stats .mc-standings-legend>small{display:block;padding-top:8px;border-top:1px solid #ffffff16}
+#stats .mc-standing-row{transition:background-color .18s ease,box-shadow .18s ease}
+#stats .mc-standing-row.mc-zone-champion{background:linear-gradient(90deg,#e8c46f36,#e8c46f0a 78%)!important;box-shadow:inset 3px 0 #e8c46f}
+#stats .mc-standing-row.mc-zone-ucl{background:linear-gradient(90deg,#4b9ce736,#4b9ce70a 78%)!important;box-shadow:inset 3px 0 #4b9ce7}
+#stats .mc-standing-row.mc-zone-ucl-qual{background:linear-gradient(90deg,#79b9f133,#79b9f108 78%)!important;box-shadow:inset 3px 0 #79b9f1}
+#stats .mc-standing-row.mc-zone-uel{background:linear-gradient(90deg,#38b88b36,#38b88b0a 78%)!important;box-shadow:inset 3px 0 #38b88b}
+#stats .mc-standing-row.mc-zone-conference{background:linear-gradient(90deg,#a88be836,#a88be80a 78%)!important;box-shadow:inset 3px 0 #a88be8}
+#stats .mc-standing-row.mc-zone-promotion{background:linear-gradient(90deg,#35bd8a36,#35bd8a0a 78%)!important;box-shadow:inset 3px 0 #35bd8a}
+#stats .mc-standing-row.mc-zone-promotion-playoff{background:linear-gradient(90deg,#d7a64e36,#d7a64e0a 78%)!important;box-shadow:inset 3px 0 #d7a64e}
+#stats .mc-standing-row.mc-zone-relegation-playoff{background:linear-gradient(90deg,#e58a5836,#e58a580a 78%)!important;box-shadow:inset 3px 0 #e58a58}
+#stats .mc-standing-row.mc-zone-relegation{background:linear-gradient(90deg,#e36c7336,#e36c730a 78%)!important;box-shadow:inset 3px 0 #e36c73}
+#stats .mc-standing-badge{display:inline-flex;align-items:center;margin:3px 0 3px 7px;padding:3px 6px;border:1px solid currentColor;border-radius:5px;font:800 7px/1.2 system-ui,sans-serif;letter-spacing:.04em;vertical-align:middle}
+#stats .mc-standing-badge--champion{color:#f0cf7e;background:#e8c46f1b}
+#stats .mc-standing-badge--ucl{color:#87c4fa;background:#4b9ce71b}
+#stats .mc-standing-badge--ucl-qual{color:#a8d7ff;background:#79b9f11b}
+#stats .mc-standing-badge--uel{color:#72dbb3;background:#38b88b1b}
+#stats .mc-standing-badge--conference{color:#c6aefa;background:#a88be81b}
+#stats .mc-standing-badge--promotion{color:#71dfb2;background:#35bd8a1b}
+#stats .mc-standing-badge--promotion-playoff{color:#f0c879;background:#d7a64e1b}
+#stats .mc-standing-badge--relegation-playoff{color:#ffb18b;background:#e58a581b}
+#stats .mc-standing-badge--relegation{color:#ff9da3;background:#e36c731b}
+#stats .mc-standing-row:focus-within{outline:2px solid #e8c46f;outline-offset:1px}
+@media(hover:hover){#stats .mc-standing-row:hover{filter:brightness(1.13)}}
+@media(max-width:790px){#stats .mc-standings-legend{padding:11px}#stats .mc-standings-key{flex:1;min-width:calc(50% - 5px)}#stats .mc-standing-badge{display:table;margin:4px 0 2px;white-space:normal}}
+@media(prefers-reduced-motion:reduce){#stats .mc-standing-row{transition:none!important}}

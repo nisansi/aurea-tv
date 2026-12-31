@@ -125,6 +125,153 @@ document.addEventListener('click',e=>{
  button.classList.add('selected');
 });
 
+/* AUREA_MATCH_CENTER_STANDINGS_V1 */
+const mcStandingNormal = value => String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function mcStandingTeam(entry){
+ const team=entry?.team||entry?.competitor||entry?.entity||entry||{};
+ const names=[team.displayName,team.shortDisplayName,team.name,team.abbreviation,team.location].filter(Boolean).map(String);
+ if(team.location&&team.name)names.push(team.location+' '+team.name);
+ return {names:[...new Set(names.map(mcStandingNormal).filter(x=>x.length>2))],label:team.displayName||team.shortDisplayName||team.name||team.abbreviation||''};
+}
+function mcStandingRank(entry,index){
+ const stats=entry?.stats||entry?.statistics||[];
+ const stat=Array.isArray(stats)?stats.find(x=>/^(rank|position|leagueposition|standing|place)$/i.test(String(x?.name||x?.abbreviation||x?.displayName||x?.type||'').replace(/[\s_-]+/g,''))):null;
+ const value=Number(stat?.value??stat?.displayValue??entry?.rank??entry?.position);
+ return Number.isFinite(value)&&value>0?value:index+1;
+}
+function mcStandingsEntries(data){
+ const arrays=[],seen=new Set();let visits=0;
+ const visit=(value,depth)=>{
+  if(!value||typeof value!=='object'||depth>7||visits++>5000)return;
+  if(Array.isArray(value)){
+   if(value.length>=8&&value.filter(x=>x&&typeof x==='object'&&(x.team||x.competitor||x.entity)).length>=Math.min(8,Math.ceil(value.length*.7)))arrays.push(value);
+   value.slice(0,80).forEach(x=>visit(x,depth+1));return;
+  }
+  Object.keys(value).slice(0,80).forEach(k=>visit(value[k],depth+1));
+ };
+ visit(data,0);
+ const entries=arrays.sort((a,b)=>b.length-a.length)[0]||[];
+ return entries.map((entry,index)=>({entry,...mcStandingTeam(entry),rank:mcStandingRank(entry,index)}))
+  .filter(x=>x.names.length).sort((a,b)=>a.rank-b.rank);
+}
+function mcStandingConfig(league,count){
+ const name=mcStandingNormal(league),last=Math.max(1,count);
+ if(/segunda|hypermotion|laliga 2|liga smartbank/.test(name))
+  return {promotion:[1,2],promotionPlayoff:[3,6],relegation:[Math.max(1,last-3),last]};
+ if(/championship|segunda division|segunda division espanola/.test(name))
+  return {promotion:[1,2],promotionPlayoff:[3,6],relegation:[Math.max(1,last-3),last]};
+ if(/bundesliga/.test(name))
+  return {ucl:[1,4],uel:[5,5],conference:[6,6],relegationPlayoff:[last-2,last-2],relegation:[last-1,last]};
+ if(/ligue 1/.test(name))
+  return {ucl:[1,3],uclQual:[4,4],uel:[5,5],conference:[6,6],relegation:[last-1,last]};
+ if(/eredivisie|primeira liga|liga portugal/.test(name))
+  return {ucl:[1,2],uclQual:[3,3],uel:[4,4],conference:[5,5],relegation:[last-1,last]};
+ if(count===20||/la liga|laliga|premier league|serie a|liga mx/.test(name))
+  return {ucl:[1,4],uel:[5,5],conference:[6,6],relegation:[last-2,last]};
+ if(count===18)
+  return {ucl:[1,4],uel:[5,5],conference:[6,6],relegation:[last-1,last]};
+ return {relegation:[Math.max(1,last-2),last]};
+}
+function mcStandingZone(rank,config){
+ if(rank===1)return {key:'champion',label:'LÍDER · CAMPEÓN PROVISIONAL',description:'Primer puesto de la liga. Campeón si termina la competición en esta posición.'};
+ const ranges=[
+  ['promotion',config.promotion,'ASCENSO DIRECTO','Puesto de ascenso directo.'],
+  ['promotion-playoff',config.promotionPlayoff,'PLAY-OFF ASCENSO','Puesto de promoción mediante play-off.'],
+  ['ucl',config.ucl,'CHAMPIONS','Clasificación para la UEFA Champions League.'],
+  ['ucl-qual',config.uclQual,'PREVIA CHAMPIONS','Clasificación previa para la UEFA Champions League.'],
+  ['uel',config.uel,'EUROPA LEAGUE','Clasificación para la UEFA Europa League.'],
+  ['conference',config.conference,'CONFERENCE','Clasificación para la UEFA Conference League.'],
+  ['relegation-playoff',config.relegationPlayoff,'PLAY-OFF DESCENSO','Puesto de play-off de descenso.'],
+  ['relegation',config.relegation,'DESCENSO','Puesto de descenso.']
+ ];
+ const found=ranges.find(([key,range])=>range&&rank>=range[0]&&rank<=range[1]);
+ return found?{key:found[0],label:found[2],description:found[3]}:null;
+}
+function mcStandingRows(root,entries){
+ const all=[...root.querySelectorAll('tr,[role="row"],li,[class]')];
+ if(entries.length){
+  const names=entries.flatMap(x=>x.names);
+  const output=[];
+  for(const entry of entries){
+   const leaves=all.filter(el=>{
+    const value=mcStandingNormal(el.textContent||'');
+    return value.length<500&&entry.names.some(n=>value.includes(n))&&(el.children.length>=2||el.matches('tr,li,[role="row"]'));
+   }).sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length);
+   let selected=null;
+   for(const leaf of leaves){
+    for(let node=leaf;node&&node!==root;node=node.parentElement){
+     const siblings=node.parentElement?[...node.parentElement.children]:[];
+     const matches=siblings.filter(s=>{
+      const text=mcStandingNormal(s.textContent||'');
+      return names.some(n=>text.includes(n))&&text.length<650;
+     }).length;
+     if(matches>=Math.min(8,Math.ceil(entries.length*.55))){selected=node;break;}
+    }
+    if(selected)break;
+   }
+   if(selected&&!output.includes(selected))output.push(selected);
+  }
+  if(output.length>=Math.min(8,Math.ceil(entries.length*.55)))return output;
+ }
+ const candidates=all.filter(el=>{
+  const text=(el.textContent||'').trim();
+  return text.length>8&&text.length<650&&(el.matches('tr,li,[role="row"]')||/(row|standing|team|club|table__tr|statstable)/i.test(String(el.className||'')))&&el.children.length>=2;
+ });
+ const filtered=candidates.filter((el,i)=>!candidates.some((other,j)=>i!==j&&other!==el&&other.contains(el)&&other.textContent.length<el.textContent.length));
+ const parentGroups=new Map();
+ all.forEach(parent=>{
+  const children=[...parent.children];
+  if(children.length<Math.min(8,Math.ceil((entries.length||20)*.55)))return;
+  const rows=children.filter(child=>(child.textContent||'').trim().length>8&&(child.textContent||'').length<650);
+  if(rows.length>=Math.min(8,Math.ceil((entries.length||20)*.55)))parentGroups.set(parent,rows);
+ });
+ const group=[...parentGroups.values()].sort((a,b)=>b.length-a.length)[0];
+ return group||filtered.filter(x=>!x.parentElement?.matches('tbody'));
+}
+function mcDecorateStandingsMarkup(markup,data){
+ if(typeof markup!=='string'||!markup.trim()||typeof document==='undefined')return markup;
+ const template=document.createElement('template');template.innerHTML=markup;
+ const root=template.content||template;
+ const entries=mcStandingsEntries(data);
+ const rows=mcStandingRows(root,entries);
+ if(rows.length<8)return markup;
+ const league=currentGame?.m?.league||currentGame?.m?.competition||'';
+ const config=mcStandingConfig(league,entries.length||rows.length);
+ const entryNames=entries.flatMap(x=>x.names);
+ const legendItems=new Map();
+ rows.forEach((row,index)=>{
+  const raw=String(row.className||'');
+  row.className=(raw+' mc-standing-row').trim();
+  let matched=entries.find(x=>x.names.some(n=>mcStandingNormal(row.textContent||'').includes(n)));
+  const rank=matched?.rank||(()=>{const first=row.querySelector('td,[class*="rank" i],[class*="position" i]')||row.firstElementChild;const m=String(first?.textContent||'').trim().match(/^(\d{1,2})/);return m?Number(m[1]):index+1})();
+  const zone=mcStandingZone(rank,config);if(!zone)return;
+  row.classList.add('mc-zone-'+zone.key);row.dataset.mcZone=zone.key;
+  row.setAttribute('aria-label',(row.getAttribute('aria-label')||row.textContent||'').trim()+'. '+zone.description);
+  const cells=[...row.children];
+  const teamNode=[...row.querySelectorAll('*')].filter(el=>{
+   const text=mcStandingNormal(el.textContent||'');
+   return text.length<120&&entryNames.some(n=>text===n||text.includes(n));
+  }).sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length)[0];
+  const target=teamNode?.parentElement||cells.find((el,i)=>i>0&&/(team|club|name|equipo)/i.test(String(el.className||'')))||cells[1]||row;
+  const badge=document.createElement('span');badge.className='mc-standing-badge mc-standing-badge--'+zone.key;
+  badge.textContent=zone.label;badge.title=zone.description;badge.setAttribute('aria-label',zone.description);
+  target.appendChild(badge);
+  legendItems.set(zone.key,zone.label);
+ });
+ if(!legendItems.size)return markup;
+ const legend=document.createElement('section');legend.className='mc-standings-legend';legend.setAttribute('role','region');legend.setAttribute('aria-label','Leyenda de clasificación');
+ const legendNames={champion:'Líder / campeón',ucl:'Champions League','ucl-qual':'Previa Champions',uel:'Europa League',conference:'Conference League',promotion:'Ascenso directo','promotion-playoff':'Play-off de ascenso','relegation-playoff':'Play-off de descenso',relegation:'Descenso'};
+ const order=['champion','ucl','ucl-qual','uel','conference','promotion','promotion-playoff','relegation-playoff','relegation'];
+ legend.innerHTML='<div class="mc-standings-legend__head"><b>Zonas de clasificación</b><span>Consulta qué significa cada color</span></div><div class="mc-standings-legend__items">'+order.filter(k=>legendItems.has(k)).map(k=>'<span class="mc-standings-key mc-standings-key--'+k+'"><i aria-hidden="true"></i><b>'+legendNames[k]+'</b></span>').join('')+'</div><small>La clasificación es provisional. Las plazas europeas pueden variar por copas nacionales y cupos UEFA.</small>';
+ root.insertBefore(legend,root.firstChild);
+ return template.innerHTML;
+}
+function mcLeagueTableWithZones(data){
+ const source=league3(data);
+ return mcDecorateStandingsMarkup(source,data);
+}
+
+
 """
 
 def apply(package: Path) -> dict[str, int]:
