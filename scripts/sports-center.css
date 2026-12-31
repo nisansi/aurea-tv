@@ -94,7 +94,7 @@
 #football .spro-side-empty>span{font-size:22px;color:#e5c27b}
 #football .spro-side-empty>b{color:#f0ede6;font-size:12px}
 #football .spro-side-empty>small{font-size:10px;line-height:1.55}
-#football .spro-side-empty>a{margin-top:3px;color:#e5c27b;font-size:10px}
+#football .spro-side-empty>a,#football .spro-side-link{margin-top:3px;border:0;background:none;color:#e5c27b;font-size:10px;text-align:left}
 #football .spro-see-agenda,#football .spro-bottom-link{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding:10px 0 0;border:0;background:none;color:#e5c27b;font-size:10px;text-align:left}
 #football .spro-agenda-section{margin:0 0 28px}
 #football .spro-agenda-actions{display:flex;gap:7px;flex-wrap:wrap}
