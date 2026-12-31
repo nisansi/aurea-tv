@@ -206,14 +206,24 @@ body.dark #extra{
   background:transparent!important;
   background-color:transparent!important;
 }
+/* Editorial section headings are text, not cards: keep the page backdrop visible. */
+body.dark .subhead,
+body.dark #extra .shelf4>.subhead{
+  background:transparent!important;
+  background-color:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
 """
     if "/* Seamless scrolling canvas: use the same gradient as the page backdrop. */" not in layout_css:
+        layout_css += "\n" + surface_fix
+    elif "/* Editorial section headings are text, not cards: keep the page backdrop visible. */" not in layout_css:
         layout_css += "\n" + surface_fix
     layout_path.write_text(layout_css, encoding="utf-8")
     sw = sw_path.read_text(encoding="utf-8")
     cache = re.search(r"const CACHE='aurea-shell-v(\d+)'", sw)
     if not cache: raise ValueError("No se reconoce la caché del service worker")
-    if int(cache.group(1)) < 32:
-        sw = sw[:cache.start()] + "const CACHE='aurea-shell-v32'" + sw[cache.end():]
+    if int(cache.group(1)) < 33:
+        sw = sw[:cache.start()] + "const CACHE='aurea-shell-v33'" + sw[cache.end():]
         sw_path.write_text(sw, encoding="utf-8")
-    print("Reparación Mi Áurea aplicada: CSS aislado, skeletons por página y caché v32", flush=True)
+    print("Reparación Mi Áurea aplicada: CSS aislado, skeletons por página y caché v33", flush=True)
