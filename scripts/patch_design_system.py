@@ -111,6 +111,16 @@ body.dark .active,body.dark #subs .on,body.dark #leagues .on,body.dark .controls
 body.dark h1,body.dark h2:not(.cover h2),body.dark h3,body.dark p,body.dark .row,body.dark .date,body.dark #sources{color:var(--ink)}
 body.dark small,body.dark time,body.dark .muted,body.dark .pitch{color:var(--soft)}
 body.dark #splash{background:var(--paper)!important;color:var(--gold)!important}
+/* Explicitly theme the primary guide surfaces and every control group. */
+body.dark #tv,body.dark #football,body.dark #extra,body.dark #cards,body.dark .bar,body.dark .controls,body.dark .subhead,body.dark .network,body.dark .scroll,body.dark .timeRow,body.dark .timeRow>button,body.dark .timeRow>div:first-child,body.dark .axis button,body.dark #panel,body.dark dialog{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.dark #tv,body.dark #football,body.dark #extra{background:var(--paper)!important}
+body.dark #cards article{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.dark #cards article section,body.dark #cards article details,body.dark #cards article .item{background:transparent!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.dark #cards article .row,body.dark #cards article .date,body.dark #cards article small,body.dark #cards article time{color:var(--soft)!important}
+body.dark .controls button,body.dark .controls select,body.dark .pill,body.dark .network button,body.dark #cats button,body.dark #subs button,body.dark #leagues button{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.dark .controls button.on,body.dark .pill.on,body.dark .network button.on,body.dark #cats button.on,body.dark #subs button.on,body.dark #leagues button.on{background:var(--wash)!important;color:var(--gold)!important;border-color:var(--shine)!important}
+body.dark input,body.dark textarea,body.dark select{color:var(--ink)!important;background-color:var(--card)!important}
+body.dark #tv h1,body.dark #football h1,body.dark #extra h1,body.dark #tv h2,body.dark #football h2,body.dark #extra h2,body.dark #tv h3,body.dark #football h3,body.dark #extra h3,body.dark #tv p,body.dark #football p,body.dark #extra p{color:var(--ink)}
 """
 
 def main() -> int:
@@ -126,8 +136,8 @@ def main() -> int:
     css_changed = previous_css != CSS
     css_path.write_text(CSS, encoding="utf-8")
     html = index.read_text(encoding="utf-8")
-    marker = '<link rel="stylesheet" href="./design-system.css?v=4">'
-    for version in (1, 2, 3):
+    marker = '<link rel="stylesheet" href="./design-system.css?v=5">'
+    for version in (1, 2, 3, 4):
         legacy_marker = f'<link rel="stylesheet" href="./design-system.css?v={version}">'
         if legacy_marker in html:
             html = html.replace(legacy_marker, marker, 1)
