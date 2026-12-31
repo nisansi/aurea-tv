@@ -86,8 +86,8 @@ class MovistarApiEpgTests(unittest.TestCase):
                 fetcher=lambda channel_id, day: [],
             )
             expected = [
-                {"source_id": "CHAMP_11", "display_name": "M+ Liga de Campeones 11"},
                 {"source_id": "MOTOGP_EXTRA", "display_name": "DAZN MotoGP Extra"},
+                {"source_id": "CHAMP_11", "display_name": "M+ Liga de Campeones 11"},
             ]
             self.assertEqual(stats["unmatched_sports_channels"], expected)
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
