@@ -9,6 +9,49 @@ from scripts.epg_health import record_source_check, read_response_limited, resto
 
 
 class EpgHealthTests(unittest.TestCase):
+    def test_multi_source_history_survives_multiple_restore_cycles_independently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            history = root / "history.json"
+
+            guide_path.write_text(json.dumps({"health": [
+                {"name": "Source A", "ok": True},
+                {"name": "Source B", "ok": True},
+            ]}), encoding="utf-8")
+            record_source_check(root, "Source A", True, now_ms=1000)
+            record_source_check(root, "Source B", True, now_ms=1500)
+            save_source_history(root, history)
+
+            next_run = root / "next"
+            (next_run / "dist").mkdir(parents=True)
+            next_guide = next_run / "dist" / "guide.json"
+            next_guide.write_text(json.dumps({"health": [
+                {"name": "Source A", "ok": True, "channels": 12},
+                {"name": "Source B", "ok": True, "channels": 8},
+            ]}), encoding="utf-8")
+            self.assertEqual(restore_source_history(next_run, history), 2)
+            record_source_check(next_run, "Source A", False, "temporary timeout", now_ms=2000)
+            record_source_check(next_run, "Source B", True, now_ms=2500)
+            save_source_history(next_run, history)
+
+            final_run = root / "final"
+            (final_run / "dist").mkdir(parents=True)
+            final_guide = final_run / "dist" / "guide.json"
+            final_guide.write_text(json.dumps({"health": []}), encoding="utf-8")
+            self.assertEqual(restore_source_history(final_run, history), 2)
+            health = {entry["name"]: entry for entry in json.loads(
+                final_guide.read_text(encoding="utf-8")
+            )["health"]}
+
+            self.assertEqual(health["Source A"]["last_success_at"], 1000)
+            self.assertEqual(health["Source A"]["last_attempt_at"], 2000)
+            self.assertEqual(health["Source A"]["last_error"], "temporary timeout")
+            self.assertEqual(health["Source B"]["last_success_at"], 2500)
+            self.assertEqual(health["Source B"]["last_attempt_at"], 2500)
+            self.assertNotIn("last_error", health["Source B"])
+
     def test_records_attempt_and_preserves_last_success_after_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
