@@ -412,10 +412,16 @@ def augment(package_dir: Path) -> dict:
     guide["matched"] = sorted(set(guide.get("matched", [])) | matched_indices)
     health = guide.setdefault("health", [])
     health[:] = [item for item in health if item.get("name") != "Orange TV EPG"]
-    overall_ok = catalog_ok and successful_segments > 0 and failed_segments == 0
+    # The catalogue is an optional discovery layer: verified static IDs still
+    # provide a complete EPG fetch when Orange blocks or changes that endpoint.
+    # Report the source as operational when every schedule segment succeeded,
+    # while exposing catalogue degradation separately for diagnostics.
+    overall_ok = successful_segments > 0 and failed_segments == 0
+    degraded = not catalog_ok or failed_segments > 0
     health.append({
         "name": "Orange TV EPG",
         "ok": overall_ok,
+        "degraded": degraded,
         "window_days": LOOKAHEAD_DAYS,
         "request_ok": successful_segments > 0,
         "catalog_ok": catalog_ok,
@@ -434,6 +440,7 @@ def augment(package_dir: Path) -> dict:
     temp.replace(guide_path)
     return {
         "ok": overall_ok,
+        "degraded": degraded,
         "request_ok": successful_segments > 0,
         "catalog_ok": catalog_ok,
         "catalog_error": catalog_error,
@@ -458,7 +465,7 @@ def main() -> int:
             args.package,
             "Orange TV EPG",
             stats.get("ok", False),
-            stats.get("catalog_error") or (
+            (stats.get("catalog_error") if not stats.get("ok") else None) or (
                 f"Fallaron {stats.get('segments_failed', 0)} de "
                 f"{stats.get('segments_total', 0)} segmentos EPG"
                 if stats.get("segments_failed", 0) else None
