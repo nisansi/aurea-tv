@@ -771,6 +771,11 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
     health.append({
         "name": "Movistar Plus EPG",
         "ok": True,
+        "degraded": bool(html_errors),
+        "request_ok": True,
+        "html_error_samples": [
+            f"{key}: {value}" for key, value in sorted(html_errors.items())[:5]
+        ],
         "window_days": LOOKAHEAD_DAYS,
         "html_window_days": HTML_LOOKAHEAD_DAYS,
         "catalog_channels": mapped_found,
@@ -792,6 +797,7 @@ def augment(package_dir: Path, payload: bytes | None = None) -> dict:
         "added_programmes": added_programmes,
         "removed_fillers": removed_fillers,
         "html_errors": html_errors,
+        "degraded": bool(html_errors),
         "currently_airing_channels": len(live_now),
         "html_channels_with_programmes": sum(1 for index in set(HTML_CHANNEL_MAP.values()) | {value[0] for value in LANDING_CHANNEL_MAP.values()} if index in programmes and programmes[index]),
         "window_days": LOOKAHEAD_DAYS,
