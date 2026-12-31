@@ -52,6 +52,24 @@ class OpenEpgTests(unittest.TestCase):
         self.assertEqual(rows[55][0]["title"], "Euroliga: Bayern Munich - Besiktas")
         self.assertEqual(stats["identity_mismatches"], 0)
 
+    def test_unmapped_sports_ids_are_reported_without_being_imported(self):
+        xml = b'''<?xml version="1.0"?><tv>
+          <channel id="MotoGP.es"><display-name>Moto GP.es</display-name></channel>
+          <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="MotoGP.es">
+            <title>MotoGP: Gran Premio de prueba</title>
+          </programme>
+        </tv>'''
+        rows, stats = parse_feed(xml, self.start, self.end)
+        self.assertEqual(rows, {})
+        self.assertEqual(stats["mapped_source_channels"], 0)
+        self.assertEqual(stats["unmatched_sports_channels"], [{
+            "source_id": "MotoGP.es",
+            "display_name": "Moto GP.es",
+            "programme_rows": 1,
+            "current_or_upcoming_rows": 1,
+            "sample_titles": ["MotoGP: Gran Premio de prueba"],
+        }])
+
     def test_channel_diagnostics_report_mapped_empty_and_unmapped(self):
         catalog = [{"name": f"Channel {i}"} for i in range(50)]
         catalog[43] = {"name": "DAZN 2"}
