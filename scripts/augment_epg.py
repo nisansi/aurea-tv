@@ -7,9 +7,9 @@ import gzip
 import io
 import json
 try:
-    from scripts.epg_health import record_source_check, urlopen_with_retry
+    from scripts.epg_health import record_source_check, read_response_limited, urlopen_with_retry
 except ModuleNotFoundError:
-    from epg_health import record_source_check, urlopen_with_retry
+    from epg_health import record_source_check, read_response_limited, urlopen_with_retry
 import sys
 import urllib.request
 from datetime import datetime, timedelta
@@ -42,15 +42,25 @@ def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[d
     return merged, added
 
 
+MAX_COMPRESSED_BYTES = 30 * 1024 * 1024
+MAX_XML_BYTES = 100 * 1024 * 1024
+
+
 def fetch_feed(url: str, timeout: int = 120) -> bytes:
     request = urllib.request.Request(
         url,
         headers={"User-Agent": USER_AGENT, "Accept": "application/gzip, application/xml, */*"},
     )
     with urlopen_with_retry(request, timeout=timeout) as response:
-        payload = response.read()
+        payload = read_response_limited(response, MAX_COMPRESSED_BYTES)
     if payload[:2] == b"\x1f\x8b":
-        payload = gzip.decompress(payload)
+        import io
+        with gzip.GzipFile(fileobj=io.BytesIO(payload)) as stream:
+            payload = stream.read(MAX_XML_BYTES + 1)
+        if len(payload) > MAX_XML_BYTES:
+            raise ValueError("La fuente supera el límite XML descomprimido")
+    elif len(payload) > MAX_XML_BYTES:
+        raise ValueError("La fuente supera el límite XML permitido")
     if not payload.lstrip().startswith(b"<?xml") and b"<tv" not in payload[:4096]:
         raise ValueError("La fuente no ha devuelto un documento XMLTV reconocible")
     return payload
