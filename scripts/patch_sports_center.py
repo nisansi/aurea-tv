@@ -51,6 +51,7 @@ const __aureaSportsCenterV2 = (() => {
   const s = fixtureState(m);
   if (mask(m)) return '<button class="spro-reveal" data-reveal="'+m.idx+'">Ver marcador</button>';
   if (s.score) return '<strong class="spro-score">'+esc(s.score)+'</strong>';
+  if (s.kind === 'done') return '<strong class="spro-vs">FT</strong>';
   return '<strong class="spro-vs">VS</strong>';
  };
  const channelsMarkup = m => (m.channels||[]).map(n=>catalog.findIndex(c=>c.name===n)).filter(i=>i>=0).map(i=>channel(i)).join('');
