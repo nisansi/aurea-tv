@@ -236,3 +236,10 @@ Se ha hecho explícito el registro de esa omisión deliberada en el workflow: cu
 La ejecución [350](https://github.com/nisansi/aurea-tv/actions/runs/52958735551) verificó el cambio y publicó la guía con **35 canales, 2.474 programas y 2.297 emisiones vigentes o próximas**. La ejecución [352](https://github.com/nisansi/aurea-tv/actions/runs/52958759484) añadió dos pruebas de regresión para la omisión antes de las 20:00 y el mensaje de error de descarga. Terminó correctamente con **9 pruebas del motor XMLTV y 161 pruebas de scripts (170 en total)**, comprobaciones PWA y JavaScript, guía válida y publicación de GitHub Pages.
 
 Open-EPG se omitió de forma deliberada en estas ejecuciones diurnas; por tanto, todavía queda pendiente verificar en una ejecución posterior a las 20:00 que se descargue el XMLTV del día, se valide y se guarde en caché, y que una ejecución posterior restaure esa misma caché.
+
+## Estado de salud de importaciones desde caché (runs 355–356, 31-12-2026)
+
+La ejecución [355](https://github.com/nisansi/aurea-tv/actions/runs/52959996098) corrigió las pruebas que todavía esperaban el nombre anterior del paso de Open-EPG y confirmó que los fallos al importar un feed restaurado desde caché se registran como errores de fuente. Superó **9 pruebas del motor XMLTV y 162 pruebas de scripts (171 en total)**. La guía publicada quedó en **35 canales, 2.447 programas y 2.296 emisiones vigentes o próximas**.
+
+La ejecución [356](https://github.com/nisansi/aurea-tv/actions/runs/52960160359) validó la documentación y volvió a publicar correctamente la misma guía. En ambas ejecuciones diurnas, Open-EPG se omitió deliberadamente por estar antes de las 20:00 de Madrid; todavía no se ha verificado la descarga diaria nocturna.
+
