@@ -210,6 +210,8 @@ class MovistarApiEpgTests(unittest.TestCase):
             self.assertEqual(skipped["requests_total"], 0)
             api_health = next(item for item in health if item["name"] == "Movistar OTT API EPG")
             self.assertEqual(api_health["channels_skipped_as_already_covered"], ["M+ LaLiga 1"])
+            self.assertTrue(api_health["request_ok"])
+            self.assertEqual(api_health["request_coverage_percent"], 100.0)
             self.assertEqual(calls, ["MLIG1", "MLIG1", "MLIG1"])
 
     def test_augment_diagnostics_exclude_recently_expired_api_events(self):
