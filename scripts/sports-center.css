@@ -1,61 +1,219 @@
-/* Áurea Sports Center: editorial hierarchy, live pulse and match cards. */
-#football .sportsIntro{position:relative;overflow:hidden;isolation:isolate;padding:clamp(24px,3.2vw,42px);margin:8px 0 20px;border:1px solid color-mix(in srgb,var(--shine) 28%,var(--line));border-radius:24px;background:radial-gradient(ellipse at 86% 12%,color-mix(in srgb,var(--shine) 18%,transparent),transparent 42%),linear-gradient(125deg,var(--card),var(--paper));box-shadow:0 16px 42px #0000000b}
-#football .sportsIntro:after{content:'✦';position:absolute;right:5%;top:4%;font:clamp(90px,13vw,170px)/1 Georgia;color:color-mix(in srgb,var(--gold) 9%,transparent);z-index:-1}
-#football .sportsEyebrow{display:flex;align-items:center;gap:9px;color:var(--gold);font-size:10px;font-weight:750;letter-spacing:.2em;text-transform:uppercase}
-#football .sportsEyebrow:before{content:'';width:24px;height:1px;background:var(--shine)}
-#football .sportsIntro h2{font:normal clamp(30px,4vw,48px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:12px 0 9px;color:var(--ink)}
-#football .sportsIntro p{max-width:620px;margin:0;color:var(--soft);font-size:14px;line-height:1.6}
-#football .sportsPulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 20px}
-#football .sportsMetric{min-width:0;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;align-items:center;gap:12px}
-#football .sportsMetric i{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--wash);color:var(--gold);font-style:normal;font-size:17px}
-#football .sportsMetric b{display:block;font:normal 25px/1 Georgia;font-variant-numeric:tabular-nums;color:var(--ink)}
-#football .sportsMetric small{display:block;margin-top:5px;color:var(--soft);font-size:11px}
-#football .sportsFeatured{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;margin:0 0 22px;padding:18px 20px;border:1px solid color-mix(in srgb,var(--shine) 38%,var(--line));border-radius:18px;background:linear-gradient(110deg,var(--wash),var(--card) 76%)}
-#football .sportsFeatured .sportsEyebrow{font-size:9px}
-#football .sportsFeatured h3{margin:8px 0 5px;font:normal clamp(19px,2.1vw,25px)/1.15 Georgia;color:var(--ink)}
-#football .sportsFeatured h3 span{color:var(--gold)}
-#football .sportsFeatured p{margin:0;color:var(--soft);font-size:12px}
-#football .sportsFeatured button{border:1px solid var(--shine);border-radius:999px;padding:10px 15px;background:var(--card);color:var(--gold);font-size:12px;font-weight:650;white-space:nowrap}
-#football .sportsSectionHead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 0 13px}
-#football .sportsSectionHead h2{font:normal clamp(23px,2.4vw,30px)/1.1 Georgia;margin:0;color:var(--ink)}
-#football .sportsSectionHead p{margin:5px 0 0;color:var(--soft);font-size:12px}
-#football #games:not(.tiles){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-#football #games .match{min-width:0;margin:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 8px 24px #00000008;transition:border-color .2s,transform .2s,box-shadow .2s}
-#football #games .match:hover{border-color:color-mix(in srgb,var(--shine) 65%,var(--line));transform:translateY(-2px);box-shadow:0 13px 30px #00000012}
-#football #games .match>.row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font-size:11px}
-#football #games .match>.row b{color:var(--gold);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
-#football #games .sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,.65fr) minmax(0,1fr);align-items:center;gap:8px;margin:19px 0 16px}
-#football #games .side{min-width:0;font-size:14px}
-#football #games .side button{width:100%;min-width:0;gap:8px;font-size:inherit}
-#football #games .side .crest{width:48px;height:48px;padding:5px;border:1px solid var(--line);border-radius:15px;background:var(--paper)}
-#football #games .side span{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px;font-weight:650;line-height:1.25;text-align:center}
-#football #games .side small{font-size:10px}
-#football #games .kick{display:grid;justify-items:center;gap:6px;min-width:0;text-align:center}
-#football #games .kick small{max-width:100%;color:var(--soft);font-size:10px}
-#football #games .kick small.live{color:#d65b50;font-weight:750}
-#football #games .watch{display:flex;align-items:center;gap:7px;padding-top:12px;border-top:1px solid var(--line)}
-#football #games .watch>button[data-ch]{font-size:11px;max-width:100%;min-width:0}
-#football #games .watch .pill{padding:7px 10px;font-size:11px}
-#football #games .watch .star{margin-left:auto;min-width:34px}
-#football #pitch>.line{justify-content:space-between;margin:10px 0 0;padding:10px 2px;color:var(--soft)}
-#football .empty{padding:30px 20px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--card);color:var(--soft)}
+/* ÁUREA SPORT — complete Match Center rebuild */
+#football{--spro-ink:#f2f0e9;--spro-muted:#a8abb5;--spro-deep:#0b0e16;--spro-panel:#121722;--spro-panel-2:#171e2b;--spro-line:#293140;--spro-gold:#e5c27b;--spro-green:#a4e7b6;max-width:1440px;margin:0 auto;padding:10px 0 42px;color:var(--ink)}
+#football .spro-topbar{display:flex;align-items:center;justify-content:space-between;margin:5px 0 14px;padding:0 2px;color:var(--soft);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+#football .spro-topbar>div{display:flex;align-items:center;gap:8px}
+#football .spro-brand-mark{width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--shine);border-radius:8px;color:var(--gold);font:italic 19px Georgia}
+#football .spro-topbar b{font-size:11px;letter-spacing:.18em;color:var(--ink)}
+#football .spro-topbar b i{font-style:normal;color:var(--gold)}
+#football .spro-topbar small{font-size:8px;color:var(--soft);padding-left:9px;border-left:1px solid var(--line)}
+#football .spro-hero{position:relative;overflow:hidden;isolation:isolate;min-height:300px;padding:clamp(26px,4vw,48px);border:1px solid #293447;border-radius:22px;background:radial-gradient(ellipse at 80% 45%,#202e45 0%,transparent 42%),linear-gradient(112deg,#0c111b 0%,#111827 56%,#182234 100%);color:#f5f2e9;display:flex;align-items:center;justify-content:space-between;gap:24px;box-shadow:0 20px 55px #080b1418}
+#football .spro-hero:before{content:'';position:absolute;inset:0;z-index:-1;opacity:.25;background:repeating-linear-gradient(115deg,transparent 0 47px,#344155 48px 49px,transparent 50px 96px)}
+#football .spro-hero-copy{position:relative;z-index:2;max-width:650px}
+#football .spro-eyebrow{display:flex;align-items:center;gap:9px;color:#e5c27b;font-size:9px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+#football .spro-eyebrow i{width:7px;height:7px;border-radius:50%;background:#a4e7b6;box-shadow:0 0 0 5px #a4e7b61c}
+#football .spro-hero h2{margin:17px 0 11px;color:#f5f2e9;font:normal clamp(39px,5.6vw,68px)/.95 Georgia,serif;letter-spacing:-.045em}
+#football .spro-hero h2 em{font-weight:normal;color:#e5c27b}
+#football .spro-hero p{max-width:490px;margin:0;color:#aab3c1;font-size:13px;line-height:1.75}
+#football .spro-hero-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+#football .spro-hero-actions button{min-height:40px;padding:0 15px;border:1px solid #ffffff36;border-radius:999px;background:#ffffff0b;color:#f5f2e9;font-size:11px;font-weight:650}
+#football .spro-hero-actions button:first-child{background:#e5c27b;border-color:#e5c27b;color:#171c26}
+#football .spro-hero-actions b{margin-left:9px}
+#football .spro-hero-visual{position:relative;width:min(34%,310px);aspect-ratio:1;flex:none;display:grid;place-items:center}
+#football .spro-orbit{position:absolute;border:1px solid #d6bd8360;border-radius:50%;inset:8%}
+#football .spro-orbit-one{transform:rotateX(63deg) rotate(-24deg)}
+#football .spro-orbit-two{inset:18%;transform:rotateY(64deg) rotate(35deg);border-color:#a4e7b65a}
+#football .spro-ball{position:relative;width:94px;height:94px;display:grid;place-items:center;border:1px solid #e8d29a88;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9d39f,#9d7740 54%,#263349 56%,#131c2b 80%);box-shadow:0 0 70px #d9b66f55;color:#fff4d8;font-size:36px}
+#football .spro-hero-visual>small{position:absolute;right:2%;bottom:8%;color:#e5c27b;font:10px/1.5 monospace;letter-spacing:.18em}
+#football .spro-hero-foot{position:absolute;left:clamp(26px,4vw,48px);right:clamp(26px,4vw,48px);bottom:13px;display:flex;justify-content:space-between;color:#718096;font:8px monospace;letter-spacing:.18em}
+#football .spro-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 27px}
+#football .spro-stats>div{display:grid;grid-template-columns:35px auto;grid-template-rows:auto auto;align-items:center;column-gap:11px;padding:14px 16px;border:1px solid var(--spro-line);border-radius:13px;background:linear-gradient(145deg,var(--spro-panel),var(--spro-panel-2));color:#f2f0e9}
+#football .spro-stats>div>span{grid-row:1/3;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#e5c27b16;color:var(--spro-gold);font-size:16px}
+#football .spro-stats b{font:normal 23px/1 Georgia;font-variant-numeric:tabular-nums}
+#football .spro-stats small{margin-top:5px;color:#929bad;font-size:9px}
+#football .spro-section-title{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 14px}
+#football .spro-section-title>div>span,#football .spro-panel-heading>div>span{display:block;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+#football .spro-section-title h2{margin:6px 0 0;color:var(--ink);font:normal clamp(26px,3vw,34px)/1.08 Georgia,serif;letter-spacing:-.025em}
+#football .spro-section-title p{margin:7px 0 0;color:var(--soft);font-size:11px;line-height:1.55}
+#football .spro-section-title>small{color:var(--soft);font-size:10px}
+#football .spro-sports-explorer{margin-bottom:28px}
+#football .spro-sport-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#football .spro-sport-chip{min-width:0;min-height:91px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:12px;border:1px solid var(--spro-line);border-radius:13px;background:var(--spro-panel);color:#f1eee8;text-align:left;transition:transform .18s,border-color .18s,background .18s}
+#football .spro-sport-chip:hover{transform:translateY(-2px);border-color:#b89a5c}
+#football .spro-sport-chip.on{border-color:#a88b53;background:linear-gradient(150deg,#222a39,#242a32);box-shadow:inset 0 0 0 1px #e5c27b28}
+#football .spro-sport-chip>span{font-size:20px;line-height:1.2}
+#football .spro-sport-chip b{font-size:11px;font-weight:700}
+#football .spro-sport-chip small{color:#8e9aaa;font-size:9px}
+#football .spro-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 17px}
+#football .spro-search{min-width:210px;max-width:430px;flex:1;display:flex;align-items:center;gap:9px;min-height:42px;padding:0 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--soft)}
+#football .spro-search>span{font-size:22px;line-height:1}
+#football .spro-search input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:var(--ink)!important;font-size:11px}
+#football .spro-search kbd{padding:3px 5px;border:1px solid var(--line);border-radius:4px;color:var(--soft);font-size:8px;white-space:nowrap}
+#football .spro-toolbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#football .spro-toolbar-actions button,#football .spro-agenda-actions button{min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:10px}
+#football .spro-feature-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,.82fr);gap:13px;margin:0 0 34px}
+#football .spro-feature{position:relative;overflow:hidden;isolation:isolate;min-height:280px;padding:24px 25px;border:1px solid #354258;border-radius:18px;background:linear-gradient(115deg,#101723,#1b2637 70%,#273142);color:#f4f0e7;box-shadow:0 16px 38px #090d1716}
+#football .spro-feature-art{position:absolute;inset:0;z-index:-1;overflow:hidden;opacity:.7}
+#football .spro-feature-art:before{content:'';position:absolute;width:420px;height:420px;right:-110px;top:-75px;border:1px solid #e5c27b2b;border-radius:50%;box-shadow:0 0 0 30px #e5c27b08,0 0 0 80px #e5c27b06,0 0 0 130px #e5c27b04}
+#football .spro-feature-art:after{content:'';position:absolute;right:0;top:0;width:38%;height:100%;border-left:1px solid #ffffff13;background:repeating-linear-gradient(0deg,transparent 0 42px,#ffffff08 43px 44px)}
+#football .spro-art-circle{position:absolute;right:9%;top:29%;width:115px;height:115px;border:1px solid #c8d3df24;border-radius:50%}
+#football .spro-art-line{position:absolute;right:0;top:50%;width:42%;height:1px;background:#ffffff18}
+#football .spro-art-label{position:absolute;right:6%;bottom:9%;color:#e5c27b65;font:11px/1.4 monospace;letter-spacing:.25em}
+#football .spro-feature-copy{position:relative;z-index:1;max-width:760px}
+#football .spro-feature-meta{display:flex;align-items:center;gap:9px;margin:11px 0 20px;color:#aeb8c6;font-size:10px}
+#football .spro-feature-meta>span{color:#58677c}
+#football .spro-feature .spro-state{margin-left:7px}
+#football .spro-feature-teams{display:grid;grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);align-items:center;gap:15px;max-width:690px}
+#football .spro-feature-team{min-width:0;display:grid;justify-items:center;gap:10px;text-align:center}
+#football .spro-feature-team>.crest{width:64px;height:64px;border:1px solid #ffffff26;border-radius:20px;background:#ffffff0b;color:#f4ebd8;font-size:17px}
+#football .spro-feature-team>.crest img{object-fit:contain}
+#football .spro-feature-team>b{max-width:100%;color:#f3f0e9;font:normal clamp(15px,1.8vw,22px)/1.15 Georgia;text-wrap:balance}
+#football .spro-feature-score{display:grid;justify-items:center;gap:7px}
+#football .spro-feature-score>.spro-score{color:#fff;font:normal clamp(27px,3vw,39px)/1 Georgia;font-variant-numeric:tabular-nums;white-space:nowrap}
+#football .spro-feature-score>.spro-vs{color:#e5c27b;font:italic 25px Georgia}
+#football .spro-feature-score>small{color:#909caf;font-size:8px;letter-spacing:.15em}
+#football .spro-feature-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:21px;padding-top:13px;border-top:1px solid #ffffff19;color:#9daabd;font-size:10px}
+#football .spro-feature-bottom button{padding:9px 13px;border:1px solid #d9bd7a70;border-radius:999px;background:#e5c27b;color:#151c27;font-size:10px;font-weight:750;white-space:nowrap}
+#football .spro-feature-bottom button b{margin-left:9px}
+#football .spro-program-feature h2{margin:14px 0 8px;color:#f6f1e7;font:normal clamp(26px,3vw,38px)/1.05 Georgia}
+#football .spro-program-description{max-width:580px;color:#aeb8c6;font-size:12px;line-height:1.6}
+#football .spro-no-feature{display:flex;align-items:center}
+#football .spro-no-feature .spro-feature-copy>h2{max-width:540px;margin:15px 0 10px;color:#f5f1e8;font:normal clamp(27px,3vw,40px)/1.08 Georgia}
+#football .spro-no-feature .spro-feature-copy>p{max-width:540px;color:#aeb8c6;font-size:12px;line-height:1.7}
+#football .spro-live-panel,#football .spro-bottom-panel{min-width:0;padding:19px;border:1px solid var(--spro-line);border-radius:18px;background:linear-gradient(145deg,var(--spro-panel),var(--spro-panel-2));color:#f4f0e8}
+#football .spro-panel-heading{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:12px}
+#football .spro-panel-heading h3{margin:5px 0 0;color:#f3efe6;font:normal 22px/1.1 Georgia}
+#football .spro-live-count{padding:5px 8px;border:1px solid #a4e7b62b;border-radius:99px;color:#a4e7b6;font-size:8px;letter-spacing:.1em}
+#football .spro-live-row{width:100%;min-width:0;display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border:0;border-bottom:1px solid #ffffff13;background:transparent;color:#f0eee8;text-align:left}
+#football .spro-live-dot{width:7px;height:7px;border-radius:50%;background:#e36d67;box-shadow:0 0 0 4px #e36d6720}
+#football .spro-live-row>span:nth-child(2){min-width:0}
+#football .spro-live-row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+#football .spro-live-row b i{color:#a1aab8;font-style:normal}
+#football .spro-live-row small{display:block;margin-top:4px;color:#939eaf;font-size:9px}
+#football .spro-live-row>strong{color:#e5c27b;font-size:11px;font-variant-numeric:tabular-nums}
+#football .spro-side-empty{display:grid;justify-items:start;gap:7px;padding:24px 2px;color:#aab3c0}
+#football .spro-side-empty>span{font-size:22px;color:#e5c27b}
+#football .spro-side-empty>b{color:#f0ede6;font-size:12px}
+#football .spro-side-empty>small{font-size:10px;line-height:1.55}
+#football .spro-side-empty>a{margin-top:3px;color:#e5c27b;font-size:10px}
+#football .spro-see-agenda,#football .spro-bottom-link{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding:10px 0 0;border:0;background:none;color:#e5c27b;font-size:10px;text-align:left}
+#football .spro-agenda-section{margin:0 0 28px}
+#football .spro-agenda-actions{display:flex;gap:7px;flex-wrap:wrap}
+#football .spro-agenda-actions button{white-space:nowrap}
+#football .spro-filters{margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+#football .spro-day-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:11px;margin-bottom:10px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#football .spro-day-tabs button,#football .spro-filter-line button{flex:none;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--soft);font-size:10px;white-space:nowrap}
+#football .spro-day-tabs button.on,#football .spro-filter-line button.on{border-color:var(--shine);background:var(--wash);color:var(--gold)}
+#football .spro-filter-line{display:flex;align-items:flex-start;gap:13px;padding:6px 0}
+#football .spro-filter-line>span{width:82px;flex:none;padding-top:9px;color:var(--soft);font-size:8px;font-weight:800;letter-spacing:.12em}
+#football .spro-filter-line>div{display:flex;gap:6px;flex-wrap:wrap}
+#football .spro-agenda-count{display:flex;align-items:center;gap:5px;margin:15px 1px 12px;color:var(--soft);font-size:10px}
+#football .spro-agenda-count>b{color:var(--ink);font-size:14px}
+#football .spro-agenda-count button{margin-left:auto;border:0;background:transparent;color:var(--gold);font-size:9px}
+#football .spro-match-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#football .spro-match-card{min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px #00000006;transition:transform .18s,border-color .18s,box-shadow .18s}
+#football .spro-match-card:hover{transform:translateY(-2px);border-color:var(--shine);box-shadow:0 14px 28px #00000010}
+#football .spro-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#football .spro-competition{overflow:hidden;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.1em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+#football .spro-state{display:inline-flex;align-items:center;gap:5px;color:var(--soft);font-size:8px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+#football .spro-state.live{color:#d86d65}
+#football .spro-state.done{color:#8792a2}
+#football .spro-state i{width:6px;height:6px;border-radius:50%;background:#d86d65;box-shadow:0 0 0 4px #d86d651c}
+#football .spro-card-date{margin-top:8px;color:var(--soft);font-size:9px}
+#football .spro-card-date b{margin-left:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+#football .spro-card-teams{display:grid;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr);align-items:center;gap:6px;margin:17px 0 14px}
+#football .spro-team-follow{min-width:0;display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:var(--ink);text-align:center}
+#football .spro-team-follow>.spro-crest{width:49px;height:49px;display:grid;place-items:center;border:1px solid var(--line);border-radius:15px;background:var(--paper)}
+#football .spro-team-follow .crest{width:100%;height:100%;display:grid;place-items:center;background:transparent;border:0;color:var(--soft);font-size:12px}
+#football .spro-team-follow .crest img{object-fit:contain}
+#football .spro-team-follow>b{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10px;line-height:1.25}
+#football .spro-team-follow>small{color:var(--soft);font-size:8px}
+#football .spro-team-follow[aria-pressed=true]>small{color:var(--gold)}
+#football .spro-score-wrap{display:grid;justify-items:center;gap:5px;min-width:0}
+#football .spro-score{color:var(--ink);font:normal 21px Georgia;font-variant-numeric:tabular-nums;white-space:nowrap}
+#football .spro-vs{color:var(--gold);font:italic 19px Georgia}
+#football .spro-score-wrap>small{color:var(--soft);font-size:7px;letter-spacing:.12em;text-align:center}
+#football .spro-reveal{padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--gold);font-size:8px}
+#football .spro-card-channels{display:flex;gap:6px;align-items:center;min-height:28px;padding-top:10px;border-top:1px solid var(--line);overflow-x:auto}
+#football .spro-card-channels>button{flex:none;display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font-size:8px;white-space:nowrap}
+#football .spro-card-channels .logo{width:23px;height:19px;flex:none}
+#football .spro-card-channels .logo em{font-size:6px}
+#football .spro-no-channel{color:var(--soft);font-size:8px}
+#football .spro-card-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}
+#football .spro-card-actions .star{min-width:29px;min-height:29px;padding:4px 7px;border-radius:8px;font-size:14px}
+#football .spro-quiet-action,#football .spro-card-actions .pill{min-height:29px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--soft);font-size:8px}
+#football .spro-card-actions .pill{color:var(--gold)}
+#football .spro-event-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#football .spro-event-card{min-width:0;display:grid;grid-template-columns:110px minmax(0,1fr) 31px;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+#football .spro-event-time{color:var(--gold);font-size:9px;font-weight:750}
+#football .spro-event-info{min-width:0}
+#football .spro-event-info>b{display:block;overflow:hidden;color:var(--ink);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+#football .spro-event-info>small{display:block;margin-top:4px;color:var(--soft);font-size:9px}
+#football .spro-event-card>button{width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--gold)}
+#football .spro-empty{grid-column:1/-1;display:grid;justify-items:center;gap:8px;padding:34px 20px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center}
+#football .spro-empty>span{font-size:24px;color:var(--gold)}
+#football .spro-empty h3{margin:0;color:var(--ink);font:normal 22px Georgia}
+#football .spro-empty p{max-width:450px;margin:0;color:var(--soft);font-size:11px;line-height:1.6}
+#football .spro-empty button{margin-top:7px;padding:8px 13px;border:1px solid var(--shine);border-radius:99px;background:var(--wash);color:var(--gold);font-size:10px}
+#football .spro-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#football .spro-follow-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #ffffff14}
+#football .spro-follow-row>.crest{width:32px;height:32px;flex:none;border-radius:9px;background:#ffffff0c;color:#f4f0e8;font-size:9px}
+#football .spro-follow-row>.crest img{object-fit:contain}
+#football .spro-follow-row>b{min-width:0;flex:1;overflow:hidden;color:#f0eee8;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+#football .spro-follow-row>span{color:#a4e7b6;font-size:8px}
+#football .spro-follow-row>button{border:0;background:none;color:#a8b1c0;font-size:18px}
+#football .spro-channel-list{display:flex;gap:7px;flex-wrap:wrap}
+#football .spro-channel-list>button{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #ffffff21;border-radius:9px;background:#ffffff08;color:#f0eee8;font-size:9px}
+#football .spro-channel-list .logo{width:26px;height:22px}
+#football .spro-footnote{display:block;margin-top:13px;color:#8f9aaa;font-size:8px;line-height:1.5}
+#football .spro-footer{display:flex;justify-content:space-between;gap:12px;margin-top:19px;padding:12px 2px;border-top:1px solid var(--line);color:var(--soft);font-size:8px;letter-spacing:.09em}
+#football .spro-footer>span:first-child{color:var(--gold);font-weight:800}
+@media(min-width:1200px){#football .spro-match-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1050px){#football .spro-sport-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#football .spro-feature-grid{grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr)}#football .spro-match-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:790px){
-#football .sportsIntro{padding:23px 20px;border-radius:19px;margin-top:5px}
-#football .sportsIntro h2{font-size:32px;max-width:85%}
-#football .sportsIntro p{font-size:12px;max-width:90%}
-#football .sportsPulse{gap:7px;margin-bottom:14px}
-#football .sportsMetric{padding:11px 9px;display:block;text-align:center;border-radius:13px}
-#football .sportsMetric i{margin:0 auto 8px;width:30px;height:30px;font-size:14px}
-#football .sportsMetric b{font-size:21px}
-#football .sportsMetric small{font-size:9px;line-height:1.2}
-#football .sportsFeatured{grid-template-columns:1fr;gap:12px;padding:15px;margin-bottom:18px}
-#football .sportsFeatured button{justify-self:start}
-#football #games:not(.tiles){grid-template-columns:1fr;gap:10px}
-#football #games .match{padding:13px;border-radius:15px}
-#football #games .sides{margin:15px 0 13px;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr)}
-#football #games .side .crest{width:42px;height:42px}
-#football #games .watch{gap:5px}
-#football .sportsSectionHead{margin:21px 0 10px}
+ #football{padding:4px 0 24px}
+ #football .spro-topbar{font-size:8px}
+ #football .spro-topbar small{display:none}
+ #football .spro-hero{min-height:285px;padding:25px 20px;border-radius:17px}
+ #football .spro-hero h2{font-size:clamp(38px,10vw,54px)}
+ #football .spro-hero p{max-width:85%;font-size:11px}
+ #football .spro-hero-visual{position:absolute;right:0;bottom:20px;width:42%;opacity:.55}
+ #football .spro-ball{width:66px;height:66px;font-size:26px}
+ #football .spro-hero-foot{left:20px;right:20px;font-size:7px}
+ #football .spro-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 24px}
+ #football .spro-stats>div{padding:11px 10px;grid-template-columns:30px auto;column-gap:8px}
+ #football .spro-stats>div>span{width:29px;height:29px}
+ #football .spro-stats b{font-size:20px}
+ #football .spro-stats small{font-size:8px}
+ #football .spro-section-title{align-items:flex-start}
+ #football .spro-section-title h2{font-size:27px}
+ #football .spro-sport-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #football .spro-sport-chip{min-height:70px;display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:10px}
+ #football .spro-sport-chip>span{grid-row:1/3;font-size:20px}
+ #football .spro-sport-chip b{font-size:10px}
+ #football .spro-sport-chip small{font-size:8px}
+ #football .spro-toolbar{align-items:stretch;flex-direction:column}
+ #football .spro-search{max-width:none;min-height:44px}
+ #football .spro-toolbar-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #football .spro-toolbar-actions button{padding:0 5px;font-size:9px}
+ #football .spro-feature-grid{grid-template-columns:1fr;gap:9px;margin-bottom:26px}
+ #football .spro-feature{min-height:265px;padding:18px 15px;border-radius:15px}
+ #football .spro-feature-teams{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:8px}
+ #football .spro-feature-team>.crest{width:52px;height:52px;border-radius:15px}
+ #football .spro-feature-team>b{font-size:14px}
+ #football .spro-feature-score>.spro-score{font-size:25px}
+ #football .spro-feature-bottom{align-items:flex-start;flex-direction:column;font-size:9px}
+ #football .spro-live-panel,#football .spro-bottom-panel{padding:15px;border-radius:15px}
+ #football .spro-filter-line{display:block}
+ #football .spro-filter-line>span{display:block;width:auto;padding:3px 0 7px}
+ #football .spro-day-tabs{margin-right:-3px}
+ #football .spro-match-grid,#football .spro-event-list{grid-template-columns:1fr;gap:8px}
+ #football .spro-match-card{padding:13px}
+ #football .spro-card-teams{grid-template-columns:minmax(0,1fr) 75px minmax(0,1fr);margin:14px 0 12px}
+ #football .spro-team-follow>.spro-crest{width:44px;height:44px}
+ #football .spro-event-card{grid-template-columns:85px minmax(0,1fr) 30px;padding:11px;gap:8px}
+ #football .spro-event-time{font-size:8px}
+ #football .spro-bottom-grid{grid-template-columns:1fr}
+ #football .spro-footer{flex-direction:column}
 }
-@media(min-width:1200px){#football #games:not(.tiles){grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){#football #games .match{transition:none}}
+@media(max-width:370px){#football .spro-toolbar-actions button{font-size:8px}#football .spro-card-actions{gap:4px}#football .spro-card-actions .spro-quiet-action{font-size:7px;padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){#football .spro-sport-chip,#football .spro-match-card{transition:none!important;transform:none!important}}
