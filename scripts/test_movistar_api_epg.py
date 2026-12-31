@@ -56,6 +56,21 @@ class MovistarApiEpgTests(unittest.TestCase):
             "DAZN 1", 3000, 4000,
         ))
 
+    def test_parse_event_rejects_boolean_timestamps_and_overlong_programmes(self):
+        now = datetime.now(MADRID)
+        start = int((now + timedelta(hours=1)).timestamp() * 1000)
+        end = start + 25 * 60 * 60 * 1000
+        self.assertIsNone(parse_event(
+            {"Titulo": "Partido real", "FechaHoraInicio": True,
+             "FechaHoraFin": end},
+            "DAZN 1", start - 1000, end + 1000,
+        ))
+        self.assertIsNone(parse_event(
+            {"Titulo": "Partido real", "FechaHoraInicio": start,
+             "FechaHoraFin": end},
+            "DAZN 1", start - 1000, end + 1000,
+        ))
+
     def test_merge_preserves_existing_and_avoids_overlaps(self):
         existing = [{"start": 100, "end": 200, "title": "Original"}]
         incoming = [

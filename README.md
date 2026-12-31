@@ -127,6 +127,17 @@ La ejecución 311 se realizó antes de la ventana diaria de Open-EPG (20:00, hor
 
 La ejecución 312 añadió una prueba para validar el orden determinista de los candidatos OTT no asociados. La prueba detectó una expectativa ordenada incorrectamente, no un fallo de la importación: el orden real se basa en el nombre visible. La expectativa se corrigió en el commit `6bdde20`; la ejecución 313 terminó correctamente y validó 9 pruebas del motor XMLTV y 135 pruebas de scripts (144 en total). La ejecución 314 publicó después la misma revisión de README sin errores.
 
+## Diagnóstico por canal de Movistar OTT
+
+El diagnóstico de Movistar OTT distingue ahora cuatro resultados de consulta para cada canal asociado:
+
+- `has_valid_events`: hay emisiones válidas vigentes o futuras.
+- `mapped_no_programmes`: el identificador está asociado, pero las respuestas correctas no contienen emisiones utilizables.
+- `partial_source_error`: algunas consultas diarias fallaron y otras respondieron, por lo que la cobertura es parcial.
+- `source_error`: fallaron todas las consultas previstas para ese canal.
+
+Cada diagnóstico incluye el número de consultas correctas y el total previsto. Así, una caída parcial de la API ya no se confunde con un canal vacío ni con un fallo completo. Las señales deportivas no asociadas siguen apareciendo solo como candidatos de diagnóstico y nunca se importan automáticamente. También se comprueban los límites de duración y los timestamps para descartar eventos malformados.
+
 ## Actualizar la aplicación
 
 1. Sustituir en la raíz el archivo \`Aurea-TV-6.0-Elite-AutoEPG-2h.zip\` por una versión nueva con el mismo nombre.
