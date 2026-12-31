@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import timezone
 from types import ModuleType
 from unittest.mock import patch
 
@@ -34,6 +35,7 @@ class MergeProgrammesTests(unittest.TestCase):
                 json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
             )
             fake_engine = ModuleType("epg_engine")
+            fake_engine.MADRID = timezone.utc
             fake_engine.parse_xmltv = lambda stream, source, catalog, start_ms, end_ms: ({}, {}, {})
             with patch.dict("sys.modules", {"epg_engine": fake_engine}), patch(
                 "scripts.augment_epg.FEEDS", [
