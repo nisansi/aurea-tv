@@ -109,7 +109,7 @@ class OrangeEpgTests(unittest.TestCase):
             self.assertEqual(health["segments_total"], 21)
             self.assertEqual(health["window_days"], 7)
 
-    def test_catalogue_outage_is_reported_as_degraded_even_when_verified_segments_work(self):
+    def test_catalogue_outage_keeps_verified_schedule_fetch_operational_and_marks_degradation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "dist").mkdir()
@@ -129,11 +129,13 @@ class OrangeEpgTests(unittest.TestCase):
 
             guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
             health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
-            self.assertFalse(stats["ok"])
+            self.assertTrue(stats["ok"])
+            self.assertTrue(stats["degraded"])
             self.assertTrue(stats["request_ok"])
             self.assertFalse(stats["catalog_ok"])
             self.assertIn("respuesta no JSON", stats["catalog_error"])
-            self.assertFalse(health["ok"])
+            self.assertTrue(health["ok"])
+            self.assertTrue(health["degraded"])
             self.assertTrue(health["request_ok"])
             self.assertFalse(health["catalog_ok"])
             self.assertIn("respuesta no JSON", health["catalog_error"])
