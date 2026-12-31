@@ -59,7 +59,7 @@ def validate(package: Path) -> dict[str, int]:
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
     design_system = web / "design-system.css"
-    if not design_system.is_file() or "./design-system.css?v=5" not in html:
+    if not design_system.is_file() or "./design-system.css?v=6" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
     design_tokens = (
@@ -70,6 +70,25 @@ def validate(package: Path) -> dict[str, int]:
     missing_tokens = [token for token in design_tokens if token not in design_css]
     if missing_tokens:
         raise AssertionError("Faltan tokens del Design System: " + ", ".join(missing_tokens))
+    premium_tokens = (
+        "--aurea-success:", "--aurea-warning:", "--aurea-danger:",
+        "--aurea-info:", "--aurea-cinema:", "--aurea-sport:",
+        "--aurea-movies:", "--aurea-series:", "--aurea-kids:",
+        "--aurea-documentary:", "--aurea-glass:", "--aurea-glow:",
+    )
+    missing_premium = [token for token in premium_tokens if token not in design_css]
+    if missing_premium:
+        raise AssertionError("Faltan tokens de color semántico/premium: " + ", ".join(missing_premium))
+    atmosphere_checks = {
+        "ambient_background_layers": "radial-gradient(ellipse at 12% 0%" in design_css and "radial-gradient(ellipse at 92% 18%" in design_css,
+        "dark_premium_atmosphere": "body.dark{\n  --aurea-glass:rgba(17,25,32,.88)" in design_css,
+        "glass_header": "header{\n  background:var(--aurea-glass)" in design_css,
+        "reduced_motion_safe_hover": "@media(hover:hover) and (prefers-reduced-motion:no-preference)" in design_css,
+    }
+    failed_atmosphere = [name for name, ok in atmosphere_checks.items() if not ok]
+    if failed_atmosphere:
+        raise AssertionError("Faltan acabados de identidad premium: " + ", ".join(failed_atmosphere))
+
     for selector in ("#pages button.on", "#update:hover", "prefers-reduced-motion:reduce", "header nav{height:72px}"):
         if selector not in design_css:
             raise AssertionError(f"Falta una regla visual compartida: {selector}")
@@ -170,6 +189,8 @@ def validate(package: Path) -> dict[str, int]:
         "menu_contrast_checks": sum(menu_contrast_checks.values()),
         "global_theme_checks": sum(global_theme_checks.values()),
         "content_surface_checks": sum(content_surface_checks.values()),
+        "premium_palette_checks": len(premium_tokens),
+        "ambient_identity_checks": sum(atmosphere_checks.values()),
         "epg_scroll_panels": 2,
     }
 
