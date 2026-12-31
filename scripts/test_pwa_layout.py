@@ -59,7 +59,7 @@ def validate(package: Path) -> dict[str, int]:
 
     styles = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.css"))
     design_system = web / "design-system.css"
-    if not design_system.is_file() or "./design-system.css?v=4" not in html:
+    if not design_system.is_file() or "./design-system.css?v=5" not in html:
         raise AssertionError("El Design System compartido debe existir y estar enlazado")
     design_css = design_system.read_text(encoding="utf-8")
     design_tokens = (
@@ -86,6 +86,15 @@ def validate(package: Path) -> dict[str, int]:
         "dark_selected_filters": "body.dark .active,body.dark #subs .on,body.dark #leagues .on" in design_css,
         "dark_text_and_muted_content": "body.dark small,body.dark time,body.dark .muted" in design_css,
     }
+    content_surface_checks = {
+        "guide_cards_follow_theme": "body.dark #cards article{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}" in design_css,
+        "guide_sections_follow_theme": "body.dark #cards article section,body.dark #cards article details" in design_css,
+        "filter_groups_follow_theme": "body.dark .controls button,body.dark .controls select,body.dark .pill" in design_css,
+        "selected_filters_follow_theme": "body.dark .controls button.on,body.dark .pill.on" in design_css,
+    }
+    failed_surfaces = [name for name, ok in content_surface_checks.items() if not ok]
+    if failed_surfaces:
+        raise AssertionError("Las superficies principales no siguen el tema: " + ", ".join(failed_surfaces))
     failed_global = [name for name, ok in global_theme_checks.items() if not ok]
     if failed_global:
         raise AssertionError("El tema oscuro no cubre todo el contenido: " + ", ".join(failed_global))
@@ -160,6 +169,7 @@ def validate(package: Path) -> dict[str, int]:
         "tablet_responsive_checks": sum(tablet_checks.values()),
         "menu_contrast_checks": sum(menu_contrast_checks.values()),
         "global_theme_checks": sum(global_theme_checks.values()),
+        "content_surface_checks": sum(content_surface_checks.values()),
         "epg_scroll_panels": 2,
     }
 
