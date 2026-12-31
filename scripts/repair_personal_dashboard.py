@@ -143,8 +143,9 @@ def patch_repair(package: Path) -> None:
         if old_guard in html:
             html = html.replace(old_guard, new_guard, 1)
             break
-    elif new_guard not in html:
-        raise ValueError("No se reconoce el control inicial de carga de la guía")
+    else:
+        if new_guard not in html:
+            raise ValueError("No se reconoce el control inicial de carga de la guía")
     style = web/"mi-aurea.css"
     css = style.read_text(encoding="utf-8")
     if "#extra .ma-dashboard section" not in css:
