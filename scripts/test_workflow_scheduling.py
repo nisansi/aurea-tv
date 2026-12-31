@@ -105,6 +105,12 @@ class WorkflowSchedulingTests(unittest.TestCase):
         self.assertIn("root = ET.fromstring(payload)", download)
 
 
+    def test_open_epg_cache_is_saved_only_after_successful_import(self):
+        cache = step("Cache the validated Open-EPG Spain guide for this Madrid day")
+        supplement = step("Supplement guide from Open-EPG Spain (daily cached)")
+        self.assertIn("steps.supplement_open_epg.outcome == 'success'", cache)
+        self.assertLess(TEXT.index(supplement), TEXT.index(cache))
+
 
 if __name__ == "__main__":
     unittest.main()
