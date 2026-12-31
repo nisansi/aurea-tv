@@ -133,6 +133,15 @@ def validate(package: Path) -> dict[str, int]:
     if failed_aesthetic:
         raise AssertionError("Faltan mejoras estéticas seleccionadas: " + ", ".join(failed_aesthetic))
 
+    programme_cover_checks = {
+        "guide_cover_uses_landscape_frame": "#cards article .cover{" in design_css and "aspect-ratio:16/9;" in design_css and "min-height:0;" in design_css,
+        "programme_artwork_fills_frame": "#cards article .cover .photo{" in design_css and "object-fit:cover!important;" in design_css and "max-width:none;" in design_css,
+        "programme_artwork_keeps_responsive_ratio": "@media(max-width:790px)" in design_css and "#cards article .cover{" in design_css,
+    }
+    failed_cover = [name for name, ok in programme_cover_checks.items() if not ok]
+    if failed_cover:
+        raise AssertionError("Las portadas de emisiones no se adaptan al marco: " + ", ".join(failed_cover))
+
     player_checks = {
         "cinematic_video_stage": "video{" in design_css and "aspect-ratio:16/9;" in design_css and "object-fit:contain;" in design_css and "background:#05080c;" in design_css,
         "panel_premium_surface": "#panel{" in design_css and "border-radius:24px;" in design_css and "backdrop-filter:blur(24px) saturate(145%);" in design_css,
