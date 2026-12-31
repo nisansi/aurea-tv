@@ -65,6 +65,12 @@ jobs:
       - name: Apply shared visual design system
         run: python scripts/patch_design_system.py --package package
 
+      - name: Build Mi Áurea personal dashboard and skeleton loading
+        run: python scripts/patch_personal_dashboard.py --package package
+
+      - name: Test Mi Áurea dashboard and skeleton loading
+        run: python scripts/test_personal_dashboard.py --package package
+
       - name: Run packaged PWA layout and offline asset checks
         run: python scripts/test_pwa_layout.py --package package
 
