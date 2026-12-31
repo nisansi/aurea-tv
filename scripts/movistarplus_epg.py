@@ -545,14 +545,31 @@ def collect_html_channels(window_start: int, window_end: int) -> tuple[dict[int,
 
 
 def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[dict], int]:
-    merged = [
-        dict(p) for p in existing
-        if p.get("title") and isinstance(p.get("start"), (int, float))
-        and isinstance(p.get("end"), (int, float)) and p["start"] < p["end"]
-    ]
+    """Merge validated schedules; keep existing events authoritative on overlap."""
+    import math
+
+    def valid_interval(programme: object) -> bool:
+        if not isinstance(programme, dict):
+            return False
+        title = programme.get("title")
+        start, end = programme.get("start"), programme.get("end")
+        if not isinstance(title, str) or not title.strip():
+            return False
+        if (
+            not isinstance(start, (int, float)) or isinstance(start, bool)
+            or not isinstance(end, (int, float)) or isinstance(end, bool)
+        ):
+            return False
+        try:
+            return math.isfinite(start) and math.isfinite(end) and start < end
+        except (OverflowError, TypeError, ValueError):
+            return False
+
+    merged = [dict(p) for p in existing if valid_interval(p)]
     added = 0
-    for candidate in sorted(incoming, key=lambda p: (p["start"], p["end"], p["title"])):
-        if any(p["start"] == candidate["start"] and p["title"] == candidate["title"] for p in merged):
+    candidates = [p for p in incoming if valid_interval(p)]
+    for candidate in sorted(candidates, key=lambda p: (p["start"], p["end"], p["title"])):
+        if any(p["start"] == candidate["start"] and normalize(p["title"]) == normalize(candidate["title"]) for p in merged):
             continue
         if any(p["start"] < candidate["end"] and p["end"] > candidate["start"] for p in merged):
             continue
