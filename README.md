@@ -154,3 +154,12 @@ No publicar claves, credenciales, tokens ni configuraciones privadas. Revisar cu
 ## Endurecimiento del diagnóstico OTT (31-12-2026)
 
 Las respuestas de programación de la API OTT de Movistar se validan como listas antes de contabilizar una consulta como correcta o recorrer sus elementos. Si un endpoint devuelve `null`, un objeto, texto u otro tipo inesperado, esa petición se registra como error de origen y no como respuesta satisfactoria. El diagnóstico por canal mantiene así coherencia entre `requests_ok`, `requests_total`, el estado `source_error`/`partial_source_error` y el resumen global de salud. Las listas vacías siguen siendo respuestas válidas: significan que el endpoint respondió, aunque no haya programación disponible.
+
+
+## Validación de respuestas OTT malformadas (run 325, 31-12-2026)
+
+La ejecución 325 validó la corrección que impide contabilizar como satisfactoria una consulta de programación OTT cuando el resultado del proveedor no es una lista. Las respuestas inesperadas (`null`, objeto, texto o número) se registran como errores de petición; una lista vacía continúa siendo una respuesta correcta sin programas. Se añadieron pruebas que comprueban los cuatro tipos de respuesta malformada y verifican los contadores globales y por canal: 0/3 consultas correctas, 3/3 errores y estado `source_error`.
+
+La suite del motor XMLTV superó 9 pruebas y la suite de scripts superó 146 pruebas (155 en total). También pasaron la comprobación PWA, la sintaxis JavaScript, la validación de la guía y la publicación de GitHub Pages. La guía publicada en esta ejecución quedó en **35 canales, 2.471 programas y 2.369 emisiones vigentes o próximas**. La API OTT de Movistar completó 78/78 peticiones, aportó seis programas netos y detectó nueve señales adicionales de Liga de Campeones como candidatas no asociadas, sin importarlas ni alterar el catálogo. Orange TV no entregó su catálogo remoto en esta ejecución; el proceso utilizó los identificadores verificados que ya tenía disponibles.
+
+Historial: [run 325](https://github.com/nisansi/aurea-tv/actions/runs/52882992214).
