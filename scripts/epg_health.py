@@ -117,11 +117,17 @@ def restore_source_history(package_dir: Path, history_path: Path) -> int:
     if not isinstance(history, dict):
         return 0
     health = guide.setdefault("health", [])
+    if not isinstance(health, list):
+        health = []
+        guide["health"] = health
     restored = 0
     for name, saved in history.items():
-        if not isinstance(saved, dict):
+        if not isinstance(name, str) or not name or not isinstance(saved, dict):
             continue
-        entry = next((item for item in health if item.get("name") == name), None)
+        entry = next(
+            (item for item in health if isinstance(item, dict) and item.get("name") == name),
+            None,
+        )
         if entry is None:
             entry = {"name": name}
             health.append(entry)
