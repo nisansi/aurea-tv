@@ -11,6 +11,7 @@ try:
 except ModuleNotFoundError:
     from epg_health import record_source_check, read_response_limited, urlopen_with_retry
 import sys
+import unicodedata
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -43,12 +44,23 @@ def merge_programmes(existing: list[dict], incoming: list[dict]) -> tuple[list[d
         except (OverflowError, TypeError, ValueError):
             return False
 
+    def normalized_title(value: str) -> str:
+        value = " ".join(value.split()).casefold()
+        return "".join(
+            char for char in unicodedata.normalize("NFKD", value)
+            if not unicodedata.combining(char)
+        )
+
     merged = [dict(p) for p in existing if valid_interval(p)]
     candidates = [p for p in incoming if valid_interval(p)]
     added = 0
     for candidate in sorted(candidates, key=lambda p: (p["start"], p["end"])):
         start, end = candidate["start"], candidate["end"]
-        if any(p["start"] == start and p["title"] == candidate["title"] for p in merged):
+        if any(
+            p["start"] == start
+            and normalized_title(p["title"]) == normalized_title(candidate["title"])
+            for p in merged
+        ):
             continue
         if any(p["start"] < end and p["end"] > start for p in merged):
             continue
