@@ -127,7 +127,7 @@ def validate(package: Path) -> dict[str, int]:
         "epg_timeline_redesign": all(x in design_css for x in ("#tv .timeRow{", "#tv .timeRow>button.on", "#cards article .item.active", "#cards article progress{")),
         "cinema_card_framing": all(x in design_css for x in ("#extra .tile img{", "aspect-ratio:16/9", "object-fit:cover", "body.cinema-mode main")),
         "back_to_top_refinement": all(x in design_css for x in ("#backTop", ".back-to-top", "backdrop-filter:blur(14px) saturate(140%)")),
-        "responsive_cinematic_layout": all(x in design_css for x in ("@media(max-width:790px)", "@media(max-width:420px)", ".cover{min-height:clamp(250px,68vw,390px)}")),
+        "responsive_cinematic_layout": all(x in design_css for x in ("@media(max-width:790px)", "@media(max-width:420px)", ".cover{min-height:clamp(250px,68vw,390px);")),
     }
     failed_aesthetic = [name for name, ok in aesthetic_refresh_checks.items() if not ok]
     if failed_aesthetic:
