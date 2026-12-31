@@ -163,3 +163,21 @@ La ejecución 325 validó la corrección que impide contabilizar como satisfacto
 La suite del motor XMLTV superó 9 pruebas y la suite de scripts superó 146 pruebas (155 en total). También pasaron la comprobación PWA, la sintaxis JavaScript, la validación de la guía y la publicación de GitHub Pages. La guía publicada en esta ejecución quedó en **35 canales, 2.471 programas y 2.369 emisiones vigentes o próximas**. La API OTT de Movistar completó 78/78 peticiones, aportó seis programas netos y detectó nueve señales adicionales de Liga de Campeones como candidatas no asociadas, sin importarlas ni alterar el catálogo. Orange TV no entregó su catálogo remoto en esta ejecución; el proceso utilizó los identificadores verificados que ya tenía disponibles.
 
 Historial: [run 325](https://github.com/nisansi/aurea-tv/actions/runs/52882992214).
+
+## Validación de publicación (run 328, 31-12-2026)
+
+La ejecución [328](https://github.com/nisansi/aurea-tv/actions/runs/52883530186), correspondiente al commit `0471426023372e7f47c96c766916e2b5d9615f56`, terminó correctamente y publicó GitHub Pages. La ejecución 327 quedó fallida por la prueba anterior que pasaba `None` como catálogo OTT malformado: ese valor activaba el parámetro predeterminado del descargador y no representaba una respuesta malformada aislada. La prueba se corrigió en el run 328 con objetos, texto y números explícitamente inválidos; no se revirtió la validación del catálogo ni se habilitó ninguna importación permisiva.
+
+La ejecución 328 superó **9 pruebas del motor XMLTV y 148 pruebas de scripts (157 en total)**, además de las comprobaciones PWA, sintaxis JavaScript, restauración/guardado del historial de salud y validación de la guía previa a la publicación. La guía desplegada contenía **35 canales con programación, 2.468 programas y 2.369 emisiones vigentes o próximas**.
+
+Resultados de las fuentes en esta ejecución:
+
+- **Orange TV:** el catálogo remoto devolvió una respuesta no JSON, por lo que se recurrió a los 39 identificadores previamente verificados. Los 21 de 21 segmentos EPG consultados respondieron correctamente; 19 canales aportaron programación y se incorporaron 695 programas. La caída del catálogo se conserva como incidencia de disponibilidad y no se confunde con el éxito de los segmentos ni se usa para descubrir IDs nuevos.
+- **Movistar Plus XMLTV/HTML:** 46 canales asociados, 30 con programación útil, 57 programas netos añadidos y 197 bloques de relleno eliminados. No hubo errores HTML registrados en esta ejecución.
+- **API OTT de Movistar:** 78 de 78 consultas correctas, 33 canales asociados, 9 con eventos válidos y 6 programas netos añadidos. Los diagnósticos por canal separan los canales ya cubiertos, las respuestas con solo marcadores genéricos y los canales sin asociación.
+- **FreeEPG España:** 43 IDs asociados, 34 canales con programación, 1.839 registros analizados, 43 programas añadidos y cero discrepancias de identidad. Se mantuvo excluido `DAZNMotoGP.es` porque su contenido no acredita una parrilla de DAZN MotoGP.
+- **Open-EPG España:** esta ejecución se realizó antes de la ventana diaria de descarga (20:00, hora de Madrid); no se inició una descarga ni se importó un feed nuevo. Esto es una omisión programada, no un fallo de la fuente.
+
+La auditoría de las señales deportivas continúa mostrando huecos reales: M+ LaLiga 4/5/6, HyperMotion 3/4/5, DAZN LaLiga 3/4/5, M+ Liga de Campeones 2–10, Primera Federación 2/3 y DAZN MotoGP no obtuvieron emisiones válidas en esta ventana. Los diagnósticos identifican para cada canal qué fuentes lo reconocen y si devuelven únicamente títulos genéricos, no programación útil o ninguna asociación. Los IDs OTT no asociados (incluidos los candidatos CHAP adicionales) siguen siendo datos de diagnóstico y no se importan automáticamente.
+
+La guía se validó y el paso **Publish** terminó correctamente. La ejecución 327 se conserva como fallo de regresión de la prueba antigua; la ejecución 328 confirma la corrección sin relajar las validaciones de datos.
