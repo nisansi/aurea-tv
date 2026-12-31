@@ -502,7 +502,7 @@ class MovistarApiEpgTests(unittest.TestCase):
 
     def test_augment_rejects_non_list_ott_catalogue_payload(self):
         import pathlib
-        for malformed in (None, {}, "channels"):
+        for malformed in ({}, "channels", 7):
             with self.subTest(payload=repr(malformed)), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp)
                 (root / "dist").mkdir()
