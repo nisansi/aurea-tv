@@ -199,19 +199,19 @@ jobs:
           PY
           echo "downloaded=true" >> "$GITHUB_OUTPUT"
 
-      - name: Cache validated FreeEPG Spain guide for this Madrid day
-        if: steps.free_epg_cache.outputs.cache-hit != 'true' && steps.download_free_epg.outputs.downloaded == 'true'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: .cache/free-epg/es.xml.gz
-          key: ${{ steps.free_epg_day.outputs.key }}
-
       - name: Supplement guide from FreeEPG Spain (daily cached)
         id: supplement_free_epg
         if: steps.free_epg_cache.outputs.cache-hit == 'true' || steps.download_free_epg.outputs.downloaded == 'true'
         continue-on-error: true
         run: python scripts/free_epg.py --package package --xml .cache/free-epg/es.xml.gz
+
+      - name: Cache validated FreeEPG Spain guide for this Madrid day
+        if: steps.free_epg_cache.outputs.cache-hit != 'true' && steps.download_free_epg.outputs.downloaded == 'true' && steps.supplement_free_epg.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/free-epg/es.xml.gz
+          key: ${{ steps.free_epg_day.outputs.key }}
 
       - name: Record FreeEPG failure when the daily feed was not imported
         if: (steps.free_epg_cache.outputs.cache-hit != 'true' && steps.download_free_epg.outputs.downloaded != 'true') || ((steps.free_epg_cache.outputs.cache-hit == 'true' || steps.download_free_epg.outputs.downloaded == 'true') && steps.supplement_free_epg.outcome != 'success')
