@@ -273,3 +273,19 @@ La ejecución [355](https://github.com/nisansi/aurea-tv/actions/runs/52959996098
 
 La ejecución [356](https://github.com/nisansi/aurea-tv/actions/runs/52960160359) validó la documentación y volvió a publicar correctamente la misma guía. En ambas ejecuciones diurnas, Open-EPG se omitió deliberadamente por estar antes de las 20:00 de Madrid; todavía no se ha verificado la descarga diaria nocturna.
 
+
+## Validación de fusión, diagnósticos deportivos y feeds (run 404, 31-12-2026)
+
+La ejecución [404](https://github.com/nisansi/aurea-tv/actions/runs/52972764927) terminó correctamente y publicó GitHub Pages. Superó **9 pruebas del motor XMLTV y 188 pruebas de scripts (197 en total)**. La guía publicada quedó validada con **35 canales, 2.444 programas y 2.277 emisiones vigentes o próximas**.
+
+Se reforzó la fusión de Movistar Plus: ahora descarta filas con títulos no textuales o vacíos, timestamps booleanos, no finitos o demasiado grandes; conserva la programación existente cuando hay solapamientos y elimina duplicados aunque cambien mayúsculas o acentos. Los feeds secundarios comparten la misma política de deduplicación normalizada. Se añadieron pruebas de regresión para intervalos inválidos, eventos adyacentes, solapamientos y títulos equivalentes entre proveedores.
+
+Los diagnósticos de Movistar Plus ahora contabilizan explícitamente los registros XMLTV que son solo el nombre del canal. Esto distingue una fuente mapeada con programación real de otra que responde con bloques de relleno. En esta ejecución se detectaron 184 rellenos retirados; el proveedor tenía 46 canales en el catálogo, 24 con programación útil y añadió 3 emisiones. El endpoint de páginas oficiales no registró errores.
+
+Movistar OTT respondió correctamente a **78/78 peticiones**, reconoció 33 canales y encontró programación útil en 8; incorporó 4 emisiones. Los identificadores CHAP10–CHAP19 que anuncian canales por encima del número 10 de la guía se mantienen como no asignados: no se desplazan a otros canales ni se importan por similitud de nombre.
+
+FreeEPG España restauró su caché diaria, mapeó 43 canales, encontró programación actual o futura en 34, analizó 1.653 emisiones y registró cero discrepancias de identidad. El identificador DAZNMotoGP.es sigue excluido porque su programación observada no corresponde al canal. Los candidatos deportivos no verificados permanecen en diagnósticos y no se convierten en mappings.
+
+Orange TV volvió a entregar un catálogo remoto no JSON. El respaldo siguió funcionando con **21/21 segmentos**, 39 IDs verificados, 19 canales con programación y 601 emisiones añadidas. La fuente queda correctamente marcada como degradada, sin impedir la publicación.
+
+Open-EPG Spain se omitió deliberadamente porque esta ejecución ocurrió antes de las 20:00, hora local de Madrid. Por tanto, este run no demuestra una descarga nocturna ni una restauración de caché de Open-EPG; ambas comprobaciones temporales siguen pendientes.
