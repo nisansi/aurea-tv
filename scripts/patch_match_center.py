@@ -10,7 +10,10 @@ INJECTED = r"""
 /* AUREA_MATCH_CENTER_V1 */
 const mcPhoto = p => {
  const a=p?.athlete||p||{}, h=a.headshot;
- const src=typeof h==='string'?h:(h?.href||h?.url||'');
+ const supplied=typeof h==='string'?h:(h?.href||h?.url||'');
+ const id=String(a.id||'');
+ const fallback=/^\d+$/.test(id)?'https://a.espncdn.com/i/headshots/soccer/players/full/'+id+'.png':'';
+ const src=supplied||fallback;
  return /^https:\/\/a\.espncdn\.com\//i.test(src)?src:'';
 };
 const mcName = p => p?.athlete?.displayName||p?.displayName||p?.athlete?.shortName||'Jugador';
