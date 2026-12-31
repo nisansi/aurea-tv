@@ -236,9 +236,11 @@ class FreeEpgTests(unittest.TestCase):
             xml = f"""<?xml version="1.0"?><tv>
               <channel id="laliga4"><display-name>M+ LaLiga 4</display-name></channel>
               <channel id="basket2"><display-name>ES - DAZN Baloncesto 2</display-name></channel>
+              <channel id="clubfeed"><display-name>ES - LALIGA - Athletic Club</display-name></channel>
               <programme channel="laliga4" start="{datetime.fromtimestamp(self.start/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}" stop="{datetime.fromtimestamp(self.end/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}"><title>Overlapping</title></programme>
               <programme channel="laliga4" start="{datetime.fromtimestamp(next_start/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}" stop="{datetime.fromtimestamp(next_end/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}"><title>Next match</title></programme>
               <programme channel="basket2" start="{datetime.fromtimestamp(self.start/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}" stop="{datetime.fromtimestamp(self.end/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}"><title>NBA: Boston Celtics - Los Angeles Lakers</title></programme>
+              <programme channel="clubfeed" start="{datetime.fromtimestamp(self.start/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}" stop="{datetime.fromtimestamp(self.end/1000,timezone.utc).strftime('%Y%m%d%H%M%S +0000')}"><title>LaLiga: Athletic Club - Real Madrid</title></programme>
             </tv>""".encode()
             feed = root / "feed.xml.gz"
             feed.write_bytes(gzip.compress(xml))
@@ -255,8 +257,8 @@ class FreeEpgTests(unittest.TestCase):
             self.assertEqual(len(health["unmatched_active_sports_channels"]), 1)
             self.assertEqual(health["channels_with_programmes"], 1)
             self.assertIn("unmatched_sports_channels", health)
-            self.assertEqual(len(health["unmatched_sports_channels"]), 1)
-            candidate = health["unmatched_sports_channels"][0]
+            self.assertEqual(len(health["unmatched_sports_channels"]), 2)
+            candidate = next(item for item in health["unmatched_sports_channels"] if item["source_id"] == "basket2")
             self.assertEqual(candidate["source_id"], "basket2")
             self.assertEqual(candidate["display_name"], "ES - DAZN Baloncesto 2")
             self.assertIn("NBA: Boston Celtics - Los Angeles Lakers", candidate["sample_titles"])
