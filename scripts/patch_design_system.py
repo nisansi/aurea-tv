@@ -1159,6 +1159,16 @@ body.dark main .controls button.on{
   border-color:var(--shine)!important;
 }
 
+
+/* Transparent wrappers for tab/filter rails across every section. */
+body.dark :where(main,#app,#root,#content) :where(div,section,nav):has(> button):not(:has(article,img,video,iframe,input,select,textarea)),
+body.dark :where(main,#app,#root,#content) :where(div,section,nav):has(> a):not(:has(article,img,video,iframe,input,select,textarea)){
+  background:transparent!important;
+  background-color:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+
 """
 
 def main() -> int:
