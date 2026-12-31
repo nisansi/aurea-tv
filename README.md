@@ -226,3 +226,13 @@ La guía publicada contiene **35 canales, 2.465 programas y 2.367 emisiones vige
 La ejecución [347](https://github.com/nisansi/aurea-tv/actions/runs/52885511411) terminó correctamente y publicó GitHub Pages después de incorporar las pruebas de catálogo vacío, entradas inválidas y catálogos sin IDs verificados. Superó **9 pruebas del motor XMLTV y 159 pruebas de scripts (168 en total)**.
 
 La guía publicada contiene **35 canales, 2.464 programas y 2.365 emisiones vigentes o próximas**. Orange sigue devolviendo una respuesta de catálogo no JSON en esta ejecución; el sistema activa el respaldo de 39 IDs verificados, procesa correctamente 21/21 segmentos y añade 695 programas en 19 canales. La incidencia queda reflejada como degradación del catálogo, sin marcar la fuente como plenamente sana.
+
+## Restauración de caché y ventana Open-EPG (runs 349–352, 31-12-2026)
+
+La ejecución [349](https://github.com/nisansi/aurea-tv/actions/runs/52915155511) terminó correctamente antes de las 20:00 de Madrid. Restauró la caché diaria de FreeEPG (free-epg-spain-2026-12-31) y el historial de salud guardado en la ejecución anterior. No encontró todavía una caché diaria de Open-EPG para el 31 de diciembre y, por la ventana horaria configurada, no intentó descargar el feed. La guía validada contenía **35 canales, 2.425 programas y 2.317 emisiones vigentes o próximas**.
+
+Se ha hecho explícito el registro de esa omisión deliberada en el workflow: cuando la hora local de Madrid es anterior a las 20:00, Actions deja un mensaje de diagnóstico y no modifica el estado de salud de Open-EPG. La rama que registra un fallo queda reservada a los casos en que la descarga sí era elegible, pero falló o el XMLTV no superó la validación. Así se evita confundir «todavía no toca descargar» con una incidencia del proveedor.
+
+La ejecución [350](https://github.com/nisansi/aurea-tv/actions/runs/52958735551) verificó el cambio y publicó la guía con **35 canales, 2.474 programas y 2.297 emisiones vigentes o próximas**. La ejecución [352](https://github.com/nisansi/aurea-tv/actions/runs/52958759484) añadió dos pruebas de regresión para la omisión antes de las 20:00 y el mensaje de error de descarga. Terminó correctamente con **9 pruebas del motor XMLTV y 161 pruebas de scripts (170 en total)**, comprobaciones PWA y JavaScript, guía válida y publicación de GitHub Pages.
+
+Open-EPG se omitió de forma deliberada en estas ejecuciones diurnas; por tanto, todavía queda pendiente verificar en una ejecución posterior a las 20:00 que se descargue el XMLTV del día, se valide y se guarde en caché, y que una ejecución posterior restaure esa misma caché.
