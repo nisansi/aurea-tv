@@ -208,12 +208,13 @@ jobs:
           key: ${{ steps.free_epg_day.outputs.key }}
 
       - name: Supplement guide from FreeEPG Spain (daily cached)
+        id: supplement_free_epg
         if: steps.free_epg_cache.outputs.cache-hit == 'true' || steps.download_free_epg.outputs.downloaded == 'true'
         continue-on-error: true
         run: python scripts/free_epg.py --package package --xml .cache/free-epg/es.xml.gz
 
-      - name: Record FreeEPG attempt when no daily feed was imported
-        if: steps.free_epg_cache.outputs.cache-hit != 'true' && steps.download_free_epg.outputs.downloaded != 'true'
+      - name: Record FreeEPG failure when the daily feed was not imported
+        if: (steps.free_epg_cache.outputs.cache-hit != 'true' && steps.download_free_epg.outputs.downloaded != 'true') || ((steps.free_epg_cache.outputs.cache-hit == 'true' || steps.download_free_epg.outputs.downloaded == 'true') && steps.supplement_free_epg.outcome != 'success')
         continue-on-error: true
         run: |
           python - <<'PY'
@@ -221,7 +222,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd()))
           from scripts.epg_health import record_source_check
-          reason = "No se importó FreeEPG: la descarga no terminó correctamente o no superó la validación diaria."
+          reason = "No se importó FreeEPG: la descarga o la importación del feed diario falló."
           record_source_check(Path("package"), "FreeEPG España", False, reason)
           print(reason)
           PY
@@ -305,12 +306,13 @@ jobs:
           key: ${{ steps.open_epg_day.outputs.key }}
 
       - name: Supplement guide from Open-EPG Spain (daily cached)
+        id: supplement_open_epg
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true')
         continue-on-error: true
         run: python scripts/open_epg.py --package package --xml .cache/open-epg/spain.xml.gz
 
-      - name: Record Open-EPG attempt when no daily feed was imported
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible == 'true' && steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded != 'true'
+      - name: Record Open-EPG failure when the daily feed was not imported
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.open_epg_day.outputs.eligible == 'true' && ((steps.open_epg_cache.outputs.cache-hit != 'true' && steps.download_open_epg.outputs.downloaded != 'true') || ((steps.open_epg_cache.outputs.cache-hit == 'true' || steps.download_open_epg.outputs.downloaded == 'true') && steps.supplement_open_epg.outcome != 'success'))
         continue-on-error: true
         run: |
           python - <<'PY'
@@ -318,7 +320,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd()))
           from scripts.epg_health import record_source_check
-          reason = "No se importó Open-EPG: la descarga falló o el XMLTV no superó la validación."
+          reason = "No se importó Open-EPG: la descarga o la importación del feed diario falló."
           record_source_check(Path("package"), "Open-EPG Spain", False, reason)
           print(reason)
           PY
