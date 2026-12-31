@@ -91,6 +91,33 @@ class EpgHealthTests(unittest.TestCase):
             self.assertEqual(entry["channels_with_programmes"], 12)
             self.assertTrue(entry["ok"])
 
+    def test_corrupt_optional_history_cache_does_not_block_guide_restore(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            original = {"health": [{"name": "FreeEPG España", "ok": True, "count": 4}]}
+            guide_path.write_text(json.dumps(original), encoding="utf-8")
+            history = root / "history.json"
+            history.write_text("{not valid json", encoding="utf-8")
+
+            restored = restore_source_history(root, history)
+
+            self.assertEqual(restored, 0)
+            self.assertEqual(json.loads(guide_path.read_text(encoding="utf-8")), original)
+
+    def test_history_cache_with_invalid_top_level_shape_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            original = {"health": [{"name": "Open-EPG Spain", "ok": True}]}
+            guide_path.write_text(json.dumps(original), encoding="utf-8")
+            history = root / "history.json"
+            history.write_text(json.dumps(["invalid", "shape"]), encoding="utf-8")
+
+            self.assertEqual(restore_source_history(root, history), 0)
+            self.assertEqual(json.loads(guide_path.read_text(encoding="utf-8")), original)
     def test_retries_temporary_network_errors_then_recovers(self):
         calls = {"count": 0}
         def flaky(request, timeout):
