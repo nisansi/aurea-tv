@@ -113,7 +113,7 @@ def validate(package: Path) -> dict[str, int]:
         "horizontal_time_navigation": "#tv .timeRow{" in design_css and "overscroll-behavior-x:contain;" in design_css,
         "time_axis_controls": "#tv .axis button{" in design_css and "#tv .axis button.on{" in design_css,
         "epg_coverage_status": "#epg-status{font-weight:700;color:var(--aurea-accent)}" in design_css,
-        "mobile_single_column_guide": "@media(max-width:790px)" in design_css and "#cards{grid-template-columns:1fr}" in design_css,
+        "mobile_single_column_guide": "@media(max-width:790px)" in design_css and "#cards{grid-template-columns:1fr;" in design_css,
         "dark_epg_parity": "body.dark #cards article .item.active" in design_css and "rgba(215,176,107,.13)" in design_css,
     }
     failed_epg = [name for name, ok in epg_checks.items() if not ok]
