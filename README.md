@@ -212,3 +212,11 @@ Se incorporó `read_response_limited` para rechazar cuerpos HTTP que excedan un 
 Los feeds secundarios se descomprimen mediante lectura limitada, evitando una expansión gzip ilimitada en memoria. Se añadieron pruebas para respuestas justo en el límite, cuerpos sobredimensionados, cabeceras `Content-Length` excesivas y XMLTV gzip con expansión por encima del máximo.
 
 En esta ejecución Orange TV volvió a presentar una incidencia de catálogo: respuesta no JSON. Sus 21/21 segmentos siguieron funcionando con IDs verificados, pero el estado global se mantuvo degradado y el error quedó registrado. Teleonline y JoomBall respondieron y aportaron cobertura útil (49 y 13 canales asociados, respectivamente); no añadieron programas netos porque sus emisiones ya estaban cubiertas por fuentes prioritarias. La disponibilidad del feed y su aportación neta se mantienen como métricas separadas.
+
+## Validación de catálogos Orange incompletos (run 346, 31-12-2026)
+
+La ejecución [346](https://github.com/nisansi/aurea-tv/actions/runs/52885097198), con las nuevas pruebas para catálogos remotos vacíos o inutilizables, terminó correctamente y publicó GitHub Pages. Superó **9 pruebas del motor XMLTV y 159 pruebas de scripts (168 en total)**.
+
+El catálogo de Orange ahora se rechaza como no utilizable cuando la respuesta es una lista vacía, no contiene entradas válidas o no incluye ningún identificador previamente verificado. En esos casos se activa el respaldo con IDs conocidos y se registra el catálogo como degradado. Esto evita interpretar una respuesta JSON sintácticamente correcta pero vacía o ajena al catálogo esperado como una fuente plenamente sana. Los identificadores nuevos siguen sin importarse automáticamente.
+
+La guía publicada contiene **35 canales, 2.465 programas y 2.367 emisiones vigentes o próximas**. Orange volvió a responder con un catálogo no JSON; los 21/21 segmentos EPG funcionaron con los 39 IDs verificados, 19 canales aportaron programación y se incorporaron 695 programas. La guía se validó y Pages se publicó correctamente.
