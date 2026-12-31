@@ -318,7 +318,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd()))
           from scripts.epg_health import record_source_check
-          reason = "No se importó Open-EPG: la descarga no se ejecutó por la franja horaria o no superó la validación."
+          reason = "No se importó Open-EPG: la descarga falló o el XMLTV no superó la validación."
           record_source_check(Path("package"), "Open-EPG Spain", False, reason)
           print(reason)
           PY
