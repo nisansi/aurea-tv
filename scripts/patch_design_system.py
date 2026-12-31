@@ -950,6 +950,159 @@ body.dark #panel .player-controls button,body.dark #panel .controls button,body.
 }
 
 
+/* Áurea TV — Premium visual refresh · selected aesthetic batch */
+:root{
+  --aurea-glass-strong:rgba(17,27,37,.78);
+  --aurea-glass-soft:rgba(20,31,42,.48);
+  --aurea-gold-halo:0 0 34px rgba(226,190,121,.10);
+  --aurea-card-depth:0 18px 48px rgba(0,0,0,.22);
+  --aurea-radius-xl:28px;
+}
+body.dark{
+  --aurea-glass-strong:rgba(16,26,36,.82);
+  --aurea-glass-soft:rgba(20,32,44,.54);
+  --aurea-gold-halo:0 0 38px rgba(226,190,121,.12);
+}
+body{isolation:isolate}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 18% 8%,rgba(226,190,121,.045),transparent 34rem),
+    radial-gradient(ellipse at 82% 72%,rgba(80,137,168,.055),transparent 38rem);
+}
+main{position:relative;z-index:0}
+header{
+  border-bottom-color:color-mix(in srgb,var(--aurea-accent) 12%,var(--aurea-border));
+  box-shadow:0 12px 38px rgba(0,0,0,.13);
+}
+.brand{letter-spacing:.19em;text-shadow:0 2px 22px var(--aurea-glow)}
+h1,h2,h3{letter-spacing:-.035em}
+button,select,.tile,.logos6 button,#panel,dialog{
+  -webkit-tap-highlight-color:transparent;
+}
+button:not(:disabled){
+  transition:transform 220ms cubic-bezier(.2,.7,.2,1),background-color 220ms ease,
+    border-color 220ms ease,color 220ms ease,box-shadow 220ms ease;
+}
+button:active:not(:disabled){transform:scale(.975)}
+#theme,#update,header #clock{
+  box-shadow:0 8px 24px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.035);
+}
+#pages{backdrop-filter:blur(22px) saturate(150%)}
+#pages button.on{box-shadow:0 0 24px var(--aurea-glow),inset 0 1px 0 rgba(255,255,255,.06)}
+article,.scroll,.box5,.r5,#studio5>div,.tile,.logos6 button{
+  border-radius:var(--aurea-radius-lg);
+  border-color:color-mix(in srgb,var(--aurea-border) 72%,transparent);
+}
+.tile,.logos6 button{
+  overflow:hidden;
+  isolation:isolate;
+  background:linear-gradient(145deg,var(--aurea-glass),color-mix(in srgb,var(--aurea-surface) 94%,transparent));
+  box-shadow:0 14px 36px rgba(0,0,0,.14);
+}
+.tile img,.cover img,.logos6 img{
+  display:block;max-width:100%;object-fit:cover;object-position:center;
+}
+.tile img{transition:transform 420ms cubic-bezier(.2,.7,.2,1),filter 420ms ease}
+.tile::after{
+  content:"";position:absolute;inset:35% 0 0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(5,10,16,.72));
+}
+.tile>*{position:relative;z-index:1}
+.cover{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:clamp(300px,42vw,520px);
+  border:1px solid color-mix(in srgb,var(--aurea-accent) 18%,var(--aurea-border));
+  border-radius:var(--aurea-radius-xl);
+  box-shadow:var(--aurea-card-depth),var(--aurea-gold-halo);
+}
+.cover::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(5,10,16,.82),rgba(5,10,16,.24) 62%,rgba(5,10,16,.08)),
+    linear-gradient(0deg,rgba(5,10,16,.55),transparent 48%);
+}
+.cover>*{position:relative;z-index:1}
+#deck6{border-radius:var(--aurea-radius-xl);overflow:hidden}
+#deck6 h3{letter-spacing:-.045em;line-height:1.04;text-wrap:balance}
+#cards article{
+  border-radius:22px;
+  box-shadow:0 14px 38px rgba(0,0,0,.16);
+}
+#cards article .item{border-radius:14px}
+#cards article .item.active,#cards article .item.on{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aurea-accent) 46%,transparent),0 8px 22px rgba(0,0,0,.13);
+}
+#cards article progress{height:5px;border:0;border-radius:999px;overflow:hidden}
+#tv .timeRow{
+  border:1px solid color-mix(in srgb,var(--aurea-border) 78%,transparent);
+  border-radius:18px;padding:8px;
+  background:var(--aurea-glass);
+  backdrop-filter:blur(14px) saturate(135%);
+}
+#tv .timeRow>button{border-radius:12px}
+#tv .timeRow>button.on,#tv .axis button.on{
+  box-shadow:0 0 18px var(--aurea-glow),inset 0 0 0 1px var(--aurea-accent);
+}
+#extra .tile,#extra .cover{border-radius:22px}
+#extra .tile img{width:100%;aspect-ratio:16/9;object-fit:cover}
+#extra .ma-dashboard .ma-welcome{
+  border-radius:24px;
+  background:linear-gradient(125deg,rgba(31,48,57,.92),rgba(17,27,36,.84));
+  border:1px solid rgba(226,190,121,.18);
+  box-shadow:0 18px 48px rgba(0,0,0,.20),var(--aurea-gold-halo);
+}
+#extra .ma-dashboard .ma-metrics>*,#extra .ma-dashboard .ma-panel{
+  border-radius:18px;
+  border-color:color-mix(in srgb,var(--aurea-border) 78%,transparent);
+  box-shadow:0 12px 30px rgba(0,0,0,.12);
+}
+#extra .ma-dashboard .ma-profile-badge{
+  border:1px solid color-mix(in srgb,var(--aurea-accent) 34%,var(--aurea-border));
+  box-shadow:0 0 20px var(--aurea-glow);
+}
+#backTop,.back-to-top,.to-top,#topBtn,
+button[aria-label*="arriba" i],button[title*="arriba" i]{
+  border:1px solid color-mix(in srgb,var(--aurea-accent) 48%,var(--aurea-border));
+  border-radius:999px;
+  background:var(--aurea-glass-strong);
+  color:var(--aurea-gold-soft);
+  box-shadow:0 10px 28px rgba(0,0,0,.22),0 0 22px var(--aurea-glow);
+  backdrop-filter:blur(14px) saturate(140%);
+}
+.cinema-mode,.cinema-mode main,body.cinema-mode main{
+  background:#080d13!important;
+}
+.cinema-mode .cover,body.cinema-mode .cover{
+  min-height:min(78vh,760px);
+  border-radius:26px;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .tile:hover img,.logos6 button:hover img{transform:scale(1.035);filter:saturate(1.06)}
+  .tile:hover,.logos6 button:hover{
+    transform:translateY(-4px);
+    border-color:color-mix(in srgb,var(--aurea-accent) 40%,var(--aurea-border));
+    box-shadow:0 22px 54px rgba(0,0,0,.24),0 0 24px var(--aurea-glow);
+  }
+  #backTop:hover,.back-to-top:hover,.to-top:hover,#topBtn:hover{
+    transform:translateY(-3px);box-shadow:0 16px 34px rgba(0,0,0,.26),0 0 28px var(--aurea-glow);
+  }
+}
+@media(max-width:790px){
+  .cover{min-height:clamp(250px,68vw,390px);border-radius:19px}
+  .cover::after{background:linear-gradient(0deg,rgba(5,10,16,.82),rgba(5,10,16,.08) 80%)}
+  #deck6{border-radius:19px}
+  #cards article{border-radius:17px}
+  #extra .tile img{aspect-ratio:16/10}
+  #backTop,.back-to-top,.to-top,#topBtn{min-width:42px;min-height:42px}
+}
+@media(max-width:420px){
+  .cover{min-height:250px}
+  #deck6 h3{font-size:clamp(27px,8vw,38px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .tile img{transition:none!important}
+}
+
 """
 
 def main() -> int:
@@ -1016,7 +1169,7 @@ def main() -> int:
     html = html.replace(legacy_marker, final_marker, 1)
     index.write_text(html, encoding="utf-8")
 
-    print("Design System 1.9 aplicado: reproductor cinematográfico y controles adaptables.")
+    print("Design System 2.0 aplicado: atmósfera premium, hero, tarjetas, EPG, Cine, Mi Áurea y responsive.")
     return 0
 
 if __name__ == "__main__":

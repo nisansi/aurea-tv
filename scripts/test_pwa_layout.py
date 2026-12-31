@@ -120,6 +120,19 @@ def validate(package: Path) -> dict[str, int]:
     if failed_epg:
         raise AssertionError("Faltan mejoras de la guía EPG: " + ", ".join(failed_epg))
 
+    aesthetic_refresh_checks = {
+        "ambient_glass_and_depth": all(x in design_css for x in ("--aurea-glass-strong:", "--aurea-card-depth:", "body::before{", "backdrop-filter:blur(22px) saturate(150%)")),
+        "premium_hero_home": all(x in design_css for x in (".cover{", ".cover::after{", "#deck6 h3{", "min-height:clamp(300px,42vw,520px)")),
+        "premium_home_tiles": all(x in design_css for x in (".tile img{", ".tile::after{", "transform:scale(1.035)", "border-radius:var(--aurea-radius-lg)")),
+        "epg_timeline_redesign": all(x in design_css for x in ("#tv .timeRow{", "#tv .timeRow>button.on", "#cards article .item.active", "#cards article progress{")),
+        "cinema_card_framing": all(x in design_css for x in ("#extra .tile img{", "aspect-ratio:16/9", "object-fit:cover", "body.cinema-mode main")),
+        "back_to_top_refinement": all(x in design_css for x in ("#backTop", ".back-to-top", "backdrop-filter:blur(14px) saturate(140%)")),
+        "responsive_cinematic_layout": all(x in design_css for x in ("@media(max-width:790px)", "@media(max-width:420px)", ".cover{min-height:clamp(250px,68vw,390px)}")),
+    }
+    failed_aesthetic = [name for name, ok in aesthetic_refresh_checks.items() if not ok]
+    if failed_aesthetic:
+        raise AssertionError("Faltan mejoras estéticas seleccionadas: " + ", ".join(failed_aesthetic))
+
     player_checks = {
         "cinematic_video_stage": "video{" in design_css and "aspect-ratio:16/9;" in design_css and "object-fit:contain;" in design_css and "background:#05080c;" in design_css,
         "panel_premium_surface": "#panel{" in design_css and "border-radius:24px;" in design_css and "backdrop-filter:blur(24px) saturate(145%);" in design_css,
@@ -240,6 +253,7 @@ def validate(package: Path) -> dict[str, int]:
         "premium_navigation_checks": sum(navigation_checks.values()),
         "epg_redesign_checks": sum(epg_checks.values()),
         "player_design_checks": sum(player_checks.values()),
+        "aesthetic_refresh_checks": sum(aesthetic_refresh_checks.values()),
         "epg_scroll_panels": 2,
     }
 
