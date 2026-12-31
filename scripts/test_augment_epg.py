@@ -1,3 +1,5 @@
+import gzip
+import io
 import json
 import tempfile
 import unittest
@@ -6,7 +8,7 @@ from datetime import timezone
 from types import ModuleType
 from unittest.mock import patch
 
-from scripts.augment_epg import augment, build_channel_diagnostics, merge_programmes
+from scripts.augment_epg import augment, build_channel_diagnostics, fetch_feed, merge_programmes
 
 
 class MergeProgrammesTests(unittest.TestCase):
@@ -23,6 +25,31 @@ class MergeProgrammesTests(unittest.TestCase):
         self.assertEqual(diagnostics[0]["valid_events"], 1)
         self.assertEqual(diagnostics[1]["status"], "mapped_no_programmes")
         self.assertEqual(diagnostics[2]["status"], "no_source_mapping")
+
+    def test_secondary_feed_accepts_bounded_gzip_xmltv(self):
+        xml = b"<?xml version='1.0'?><tv></tv>"
+        with patch(
+            "scripts.augment_epg.urlopen_with_retry",
+            return_value=io.BytesIO(gzip.compress(xml)),
+        ):
+            self.assertEqual(fetch_feed("https://example.invalid/feed.xml.gz"), xml)
+
+    def test_secondary_feed_rejects_oversized_compressed_body(self):
+        with patch("scripts.augment_epg.MAX_COMPRESSED_BYTES", 4), patch(
+            "scripts.augment_epg.urlopen_with_retry",
+            return_value=io.BytesIO(b"12345"),
+        ):
+            with self.assertRaisesRegex(ValueError, "límite"):
+                fetch_feed("https://example.invalid/feed.xml")
+
+    def test_secondary_feed_rejects_gzip_expansion_over_limit(self):
+        xml = b"<?xml version='1.0'?>" + b" " * 100
+        with patch("scripts.augment_epg.MAX_XML_BYTES", 32), patch(
+            "scripts.augment_epg.urlopen_with_retry",
+            return_value=io.BytesIO(gzip.compress(xml)),
+        ):
+            with self.assertRaisesRegex(ValueError, "descomprimido"):
+                fetch_feed("https://example.invalid/feed.xml.gz")
 
     def test_valid_secondary_feed_without_channel_matches_is_available_but_uncovered(self):
         with tempfile.TemporaryDirectory() as tmp:
