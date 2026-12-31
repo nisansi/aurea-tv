@@ -207,8 +207,10 @@ class MovistarPlusEpgTests(unittest.TestCase):
     def test_official_channel_landing_pages_are_explicitly_mapped(self):
         self.assertEqual(LANDING_CHANNEL_MAP["mliga"], (13, "m-plus-laliga-tv", "M+ LALIGA"))
         self.assertEqual(LANDING_CHANNEL_MAP["mlig1"], (14, "m-plus-fanzone", "M+ LALIGA 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["mlig3"], (16, "m-plus-laliga-tv-4", "M+ LALIGA 4"))
         self.assertEqual(LANDING_CHANNEL_MAP["mligs"], (19, "laliga-tv-hypermotion", "LALIGA TV HYPERMOTION"))
         self.assertEqual(LANDING_CHANNEL_MAP["mligs2"], (20, "laliga-tv-hypermotion-2", "LALIGA TV HYPERMOTION 2"))
+        self.assertEqual(LANDING_CHANNEL_MAP["mligs3"], (21, "laliga-tv-hypermotion-3", "LALIGA TV HYPERMOTION 3"))
         self.assertEqual(LANDING_CHANNEL_MAP["daznli"], (24, "dazn-laliga", "DAZN LALIGA"))
         self.assertEqual(LANDING_CHANNEL_MAP["daznl2"], (25, "dazn-laliga-2", "DAZN LALIGA 2"))
         self.assertEqual(LANDING_CHANNEL_MAP["chapio"], (29, "m-plus-liga-de-campeones", "M+ Liga de Campeones"))
@@ -363,6 +365,10 @@ class MovistarPlusEpgTests(unittest.TestCase):
 
     def test_html_channel_slugs_are_explicitly_mapped(self):
         self.assertEqual(HTML_CHANNEL_MAP["mcopa"], 39)
+        self.assertEqual(HTML_CHANNEL_MAP["mlig3"], 16)
+        self.assertEqual(HTML_CHANNEL_MAP["mligs3"], 21)
+        self.assertEqual(HTML_CHANNEL_NAMES["mlig3"], "M+ LALIGA 4")
+        self.assertEqual(HTML_CHANNEL_NAMES["mligs3"], "LALIGA TV HYPERMOTION 3")
         self.assertEqual(HTML_CHANNEL_MAP["chap1"], 30)
         self.assertEqual(HTML_CHANNEL_MAP["chap3"], 32)
         self.assertEqual(HTML_CHANNEL_MAP["chap9"], 38)
