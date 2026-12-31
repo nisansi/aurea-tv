@@ -84,7 +84,22 @@ def main() -> int:
             raise ValueError("No se reconoce el punto de inserción de estilos de Áurea")
         html = html.replace(anchor, anchor + marker, 1)
         index.write_text(html, encoding="utf-8")
-    print("Design System 1.1 aplicado: tokens, navegación, controles, superficies y accesibilidad.")
+
+    # The visual foundation must remain available when the PWA is offline.
+    sw_path = web / "sw.js"
+    sw = sw_path.read_text(encoding="utf-8")
+    if "./design-system.css" not in sw:
+        import re
+        cache = re.search(r"(const CACHE='aurea-shell-v)(\\d+)(')", sw)
+        assets = re.search(r"\\bassets\\s*=\\s*\\[", sw)
+        if not cache or not assets:
+            raise ValueError("No se reconoce la caché ni la lista de recursos del Service Worker")
+        version = int(cache.group(2)) + 1
+        sw = sw[:cache.start(2)] + str(version) + sw[cache.end(2):]
+        assets = re.search(r"\\bassets\\s*=\\s*\\[", sw)
+        sw = sw[:assets.end()] + "'./design-system.css'," + sw[assets.end():]
+        sw_path.write_text(sw, encoding="utf-8")
+    print("Design System 1.1 aplicado: navegación, controles, superficies, accesibilidad y caché offline.")
     return 0
 
 if __name__ == "__main__":
