@@ -63,7 +63,8 @@ SAFE_LOAD = """function renderEpgCoverage(stale=false){
     Number.isFinite(source.requests_ok)?source.requests_ok>0:
     Number.isFinite(source.segments_ok)?source.segments_ok>0:source.ok!==false;
    if(Number.isFinite(source.requests_ok)&&Number.isFinite(source.requests_total))parts.push('consultas: '+source.requests_ok+'/'+source.requests_total);
-   const partialErrors=(Number.isFinite(source.request_errors_count)&&source.request_errors_count>0)||
+   if(Number.isFinite(source.request_coverage_percent))parts.push('cobertura de consultas: '+source.request_coverage_percent+'%');
+   const partialErrors=source.degraded===true||(Number.isFinite(source.request_errors_count)&&source.request_errors_count>0)||
     (Number.isFinite(source.segments_failed)&&source.segments_failed>0)||
     (Number.isFinite(source.html_errors)&&source.html_errors>0);
    if(Number.isFinite(source.request_errors_count)&&source.request_errors_count>0)parts.push('consultas fallidas: '+source.request_errors_count);
