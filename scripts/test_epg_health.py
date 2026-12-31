@@ -118,6 +118,22 @@ class EpgHealthTests(unittest.TestCase):
 
             self.assertEqual(restore_source_history(root, history), 0)
             self.assertEqual(json.loads(guide_path.read_text(encoding="utf-8")), original)
+    def test_oversized_history_cache_is_ignored(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            guide_path = root / "dist" / "guide.json"
+            original = {"health": [{"name": "FreeEPG España", "ok": True}]}
+            guide_path.write_text(json.dumps(original), encoding="utf-8")
+            history = root / "history.json"
+            history.write_text(json.dumps({"sources": {}}), encoding="utf-8")
+
+            with patch("scripts.epg_health.MAX_HISTORY_BYTES", 4):
+                restored = restore_source_history(root, history)
+
+            self.assertEqual(restored, 0)
+            self.assertEqual(json.loads(guide_path.read_text(encoding="utf-8")), original)
     def test_retries_temporary_network_errors_then_recovers(self):
         calls = {"count": 0}
         def flaky(request, timeout):
