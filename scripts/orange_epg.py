@@ -103,15 +103,24 @@ def get_channel_catalog() -> list[dict[str, str]]:
     response = data.get("response") if isinstance(data, dict) else None
     if not isinstance(response, list):
         raise ValueError("Orange TV no devolvió el catálogo de canales esperado")
+    if not response:
+        raise ValueError("Orange TV devolvió un catálogo vacío")
     channels = []
     for item in response:
         if not isinstance(item, dict):
             continue
         source_id = item.get("externalChannelId")
         name = " ".join(str(item.get("name") or "").split())
-        if source_id is None or not name:
+        if isinstance(source_id, bool) or not isinstance(source_id, (str, int)) or not name:
             continue
-        channels.append({"externalChannelId": str(source_id), "name": name})
+        source_id = str(source_id).strip()
+        if not source_id:
+            continue
+        channels.append({"externalChannelId": source_id, "name": name})
+    if not channels:
+        raise ValueError("Orange TV devolvió un catálogo sin canales válidos")
+    if not set(item["externalChannelId"] for item in channels).intersection(CHANNEL_MAP):
+        raise ValueError("Orange TV devolvió un catálogo sin IDs previamente verificados")
     return channels
 
 
