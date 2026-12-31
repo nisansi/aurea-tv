@@ -451,5 +451,43 @@ class MovistarPlusEpgTests(unittest.TestCase):
             parse_movistar_page(html, date(2026, 12, 30), "DAZN MotoGP", 0, 9999999999999)
 
 
+    def test_augment_marks_html_failures_as_degraded_without_discarding_xmltv(self):
+        now = datetime.now(timezone.utc)
+        start = (now - timedelta(minutes=10)).strftime("%Y%m%d%H%M%S +0000")
+        end = (now + timedelta(minutes=50)).strftime("%Y%m%d%H%M%S +0000")
+        payload = f"""<tv>
+          <channel id="mliga"><display-name>M+ LALIGA</display-name></channel>
+          <programme channel="mliga" start="{start}" stop="{end}">
+            <title>Partido real de prueba</title>
+          </programme>
+        </tv>""".encode("utf-8")
+        catalog = [{"name": f"Canal {index}", "aliases": []} for index in range(50)]
+        catalog[13] = {"name": "M+ LaLiga 1", "aliases": []}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "dist").mkdir()
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
+            )
+            with patch(
+                "scripts.movistarplus_epg.collect_html_channels",
+                return_value=({}, {"dazn3:2026-12-31": "HTTP 502"}),
+            ), patch(
+                "scripts.movistarplus_epg.collect_channel_landing_pages",
+                return_value=({}, {}, {}),
+            ):
+                stats = augment(root, payload=payload)
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+        health = next(item for item in guide["health"] if item["name"] == "Movistar Plus EPG")
+        self.assertTrue(health["ok"])
+        self.assertTrue(health["request_ok"])
+        self.assertTrue(health["degraded"])
+        self.assertEqual(health["html_errors"], 1)
+        self.assertIn("dazn3:2026-12-31: HTTP 502", health["html_error_samples"][0])
+        self.assertTrue(stats["degraded"])
+        self.assertEqual(guide["channels"][0]["shows"][0]["title"], "Partido real de prueba")
+
+
 if __name__ == "__main__":
     unittest.main()
