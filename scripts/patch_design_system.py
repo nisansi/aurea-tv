@@ -1119,6 +1119,46 @@ body.dark main :where(.subhead,.section-heading,.section-title,.text-block,.copy
   box-shadow:none!important;
 }
 
+
+/* Áurea TV — remove dark strips behind editorial text and filter rows.
+   Keep the individual buttons, inputs and cards as distinct controls. */
+body.dark main .bar,
+body.dark main .subhead,
+body.dark main .network,
+body.dark main .controls,
+body.dark main .section-heading,
+body.dark main .section-title,
+body.dark main .text-block,
+body.dark main .copy-block,
+body.dark main .description-block,
+body.dark main .intro-copy,
+body.dark main .content-copy{
+  background:var(--paper)!important;
+  background-color:var(--paper)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+body.dark main .bar button,
+body.dark main .subhead button,
+body.dark main .network button,
+body.dark main .controls button,
+body.dark main .controls select,
+body.dark main .bar input,
+body.dark main .subhead input,
+body.dark main .network input,
+body.dark main .controls input,
+body.dark main .controls select{
+  background-color:var(--card)!important;
+  border-color:var(--line)!important;
+}
+body.dark main .bar button.on,
+body.dark main .subhead button.on,
+body.dark main .network button.on,
+body.dark main .controls button.on{
+  background-color:var(--wash)!important;
+  border-color:var(--shine)!important;
+}
+
 """
 
 def main() -> int:
