@@ -85,6 +85,38 @@ class OrangeEpgTests(unittest.TestCase):
             self.assertEqual(health["segments_total"], 21)
             self.assertEqual(health["window_days"], 7)
 
+    def test_catalogue_outage_is_reported_as_degraded_even_when_verified_segments_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist").mkdir()
+            catalog = [{"name": f"Channel {i}"} for i in range(56)]
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
+            )
+            with patch(
+                "scripts.orange_epg.get_channel_catalog",
+                side_effect=ValueError("respuesta no JSON"),
+            ), patch(
+                "scripts.orange_epg.collect_programmes",
+                return_value=({}, 21, 0),
+            ):
+                stats = augment(root)
+
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+            health = next(item for item in guide["health"] if item["name"] == "Orange TV EPG")
+            self.assertFalse(stats["ok"])
+            self.assertTrue(stats["request_ok"])
+            self.assertFalse(stats["catalog_ok"])
+            self.assertIn("respuesta no JSON", stats["catalog_error"])
+            self.assertFalse(health["ok"])
+            self.assertTrue(health["request_ok"])
+            self.assertFalse(health["catalog_ok"])
+            self.assertIn("respuesta no JSON", health["catalog_error"])
+            self.assertEqual(health["segments_ok"], 21)
+            self.assertEqual(health["segments_failed"], 0)
+            self.assertEqual(health["catalog_channels"], len(CHANNEL_MAP))
+
     def test_unmapped_sports_channels_are_reported_but_never_auto_mapped(self):
         provider_catalog = [
             {"externalChannelId": "9001", "name": "DAZN MotoGP"},
