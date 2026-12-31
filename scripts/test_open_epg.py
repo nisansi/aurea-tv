@@ -299,5 +299,39 @@ class OpenEpgTests(unittest.TestCase):
             parse_feed(b"<html>not an xmltv</html>", self.start, self.end)
 
 
+    def test_augment_reports_unmatched_active_sports_feeds_as_degraded(self):
+        xml = b'''<?xml version="1.0"?><tv>
+          <channel id="DAZN2.es"><display-name>DAZN 2.es</display-name></channel>
+          <channel id="MotoGP.es"><display-name>Moto GP.es</display-name></channel>
+          <programme start="20261230130000 +0100" stop="20261230140000 +0100" channel="DAZN2.es">
+            <title>Premier League: Partido de prueba</title>
+          </programme>
+          <programme start="20261230150000 +0100" stop="20261230160000 +0100" channel="MotoGP.es">
+            <title>MotoGP: Gran Premio de prueba</title>
+          </programme>
+        </tv>'''
+        catalog = [{"name": f"Channel {index}", "aliases": []} for index in range(50)]
+        catalog[43] = {"name": "DAZN 2", "aliases": []}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "dist").mkdir()
+            (root / "channels.json").write_text(json.dumps(catalog), encoding="utf-8")
+            (root / "dist" / "guide.json").write_text(
+                json.dumps({"channels": [], "matched": [], "health": []}), encoding="utf-8"
+            )
+            with patch("scripts.open_epg.load_xml", return_value=xml):
+                stats = augment(root, root / "feed.xml", now=self.now)
+            guide = json.loads((root / "dist" / "guide.json").read_text(encoding="utf-8"))
+        health = next(item for item in guide["health"] if item["name"] == "Open-EPG Spain")
+        self.assertTrue(health["ok"])
+        self.assertTrue(health["degraded"])
+        self.assertTrue(stats["degraded"])
+        self.assertEqual(len(health["unmatched_active_sports_channels"]), 1)
+        self.assertEqual(
+            health["unmatched_active_sports_channels"][0]["source_id"], "MotoGP.es"
+        )
+        self.assertEqual(guide["channels"][0]["shows"][0]["title"], "Premier League: Partido de prueba")
+
+
 if __name__ == "__main__":
     unittest.main()
