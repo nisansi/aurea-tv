@@ -154,8 +154,9 @@ class PwaPatchTests(unittest.TestCase):
         self.assertEqual(patch_plus_content(SAFE_TEAM), SAFE_TEAM)
 
     def test_pwa_shell_cache_version_is_bumped_for_ui_refresh(self):
-        from scripts.patch_pwa import PREVIOUS_SW_CACHE, PREVIOUS_SW_CACHE_V20, PREVIOUS_SW_CACHE_V21, PREVIOUS_SW_CACHE_V22
-        self.assertIn("aurea-shell-v24", SAFE_SW_CACHE)
+        from scripts.patch_pwa import PREVIOUS_SW_CACHE, PREVIOUS_SW_CACHE_V20, PREVIOUS_SW_CACHE_V21, PREVIOUS_SW_CACHE_V22, PREVIOUS_SW_CACHE_V23, PREVIOUS_SW_CACHE_V24
+        self.assertIn("aurea-shell-v25", SAFE_SW_CACHE)
+        self.assertIn("aurea-shell-v24", PREVIOUS_SW_CACHE_V24)
         self.assertIn("aurea-shell-v23", PREVIOUS_SW_CACHE_V23)
         self.assertIn("aurea-shell-v22", PREVIOUS_SW_CACHE_V22)
         self.assertIn("aurea-shell-v21", PREVIOUS_SW_CACHE_V21)
@@ -179,6 +180,12 @@ class PwaPatchTests(unittest.TestCase):
         result = patch_sw_content(source)
         self.assertIn(SAFE_SW_CACHE, result)
         self.assertNotIn(PREVIOUS_SW_CACHE_V21, result)
+
+    def test_service_worker_upgrades_existing_v24_shell_cache(self):
+        source = PREVIOUS_SW_CACHE_V24 + ";try{fetch()}" + SAFE_SW_FALLBACK
+        result = patch_sw_content(source)
+        self.assertIn(SAFE_SW_CACHE, result)
+        self.assertNotIn(PREVIOUS_SW_CACHE_V24, result)
 
     def test_service_worker_upgrades_existing_v23_shell_cache(self):
         source = PREVIOUS_SW_CACHE_V23 + ";try{fetch()}" + SAFE_SW_FALLBACK
