@@ -595,7 +595,12 @@ def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, st
         channel_name = source_channels[channel_id]
         nodes = root.findall(f'programme[@channel="{channel_id}"]')
         valid = 0
+        placeholders = 0
         for node in nodes:
+            title_node = node.find("title")
+            raw_title = " ".join((title_node.text or "").split()) if title_node is not None else ""
+            if is_placeholder_title(raw_title, channel_name):
+                placeholders += 1
             event = parse_programme(node, channel_name, window_start, window_end)
             if event is not None and event["end"] > now_ms:
                 valid += 1
@@ -603,6 +608,7 @@ def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, st
             "id": channel_id,
             "display_name": channel_name,
             "xmltv_entries": len(nodes),
+            "placeholder_entries": placeholders,
             "valid_in_window": valid,
         })
 
@@ -639,6 +645,7 @@ def build_channel_diagnostics(catalog: list[dict], source_channels: dict[str, st
             "html_source_ids": html_source_ids,
             "landing_source_ids": landing_source_ids,
             "xmltv_entries": sum(item["xmltv_entries"] for item in sources),
+            "xmltv_placeholder_entries": sum(item["placeholder_entries"] for item in sources),
             "xmltv_valid_in_window": xmltv_valid,
             "html_valid_in_window": html_count,
             "source_errors": source_errors,
