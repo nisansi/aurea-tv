@@ -289,6 +289,11 @@ def augment(package_dir: Path, xml_path: Path, now: datetime | None = None) -> d
     incoming, channel_diagnostics, stats = parse_feed(
         payload, catalog, window_start, window_end, now_ms=now_ms
     )
+    if stats["channels_with_programmes"] == 0:
+        raise ValueError(
+            "FreeEPG no contiene programación actual o futura para canales verificados; "
+            "no se importará ni se marcará como éxito"
+        )
     by_name = {channel.get("name"): channel for channel in guide.get("channels", [])}
     added_programmes = 0
     matched_indices = set()
@@ -356,6 +361,7 @@ def main() -> int:
     except Exception as exc:
         print(f"FreeEPG España no disponible; se conserva el resto de la guía: {type(exc).__name__}: {exc}")
         record_source_check(args.package, "FreeEPG España", False, str(exc))
+        return 1
     return 0
 
 
