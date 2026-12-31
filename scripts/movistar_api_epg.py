@@ -409,7 +409,10 @@ def augment(package_dir: Path, channels_payload: list[dict] | None = None,
     health[:] = [item for item in health if item.get("name") != "Movistar OTT API EPG"]
     health.append({
         "name": "Movistar OTT API EPG",
-        "ok": successful > 0,
+        "ok": successful > 0 or bool(skipped_covered),
+        "degraded": bool(errors or unmatched),
+        "catalog_ok": True,
+        "request_coverage_percent": round(100 * successful / len(jobs), 1) if jobs else 100.0,
         "requests_ok": successful,
         "requests_total": len(jobs),
         "request_errors_count": len(errors),
