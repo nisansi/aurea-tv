@@ -15,7 +15,7 @@ def validate(package: Path) -> dict[str, int]:
     assert "AUREA_MATCH_CENTER_LUXURY_V1" in css, "Falta la estética luxury"
     for needle in ("mcTeamPalette", "mcApplyTeamPalette", "mcSafeHex", "mcRemoveControlCenter", "MutationObserver", "control-center", "centro-control", "function mcMatchHeader(m,s)"):
         assert needle in js, f"Falta lógica de Match Center: {needle}"
-    for needle in ("--mc-home-color", "--mc-away-color", "mc-team-bloom", "mc-possession-values>span", "--mc-possession", "mc-statistics:before", "prefers-reduced-motion:reduce", "@media(max-width:790px)"):
+    for needle in ("--mc-home-color", "--mc-away-color", "mc-team-bloom", "mc-possession-values>span", "--mc-possession", "mc-statistics:before", "AUREA_TACTICAL_PITCH_V2", "mc-pitch-statline", "mc-pitch-goal", "mc-pitch-legend", "aria-pressed", "prefers-reduced-motion:reduce", "@media(max-width:790px)"):
         assert needle in css, f"Falta regla visual: {needle}"
     assert 'class="mc-possession-ring" style="--mc-possession:' in js, "El porcentaje no alimenta el anillo"
     assert re.search(r"match-center\.css\?v=\d+", html), "Falta versión de CSS"
@@ -24,7 +24,7 @@ def validate(package: Path) -> dict[str, int]:
     assert cache, "Caché PWA no reconocida"
     labels = re.findall(r'<(?:button|a)[^>]*>(.*?)</(?:button|a)>', html, re.I | re.S)
     assert not any(re.sub(r'<[^>]+>', '', x).strip().casefold() == "centro de control" for x in labels), "Centro de control sigue en el menú estático"
-    return {"luxury_checks": 19, "cache_version": int(cache.group(1))}
+    return {"luxury_checks": 28, "cache_version": int(cache.group(1))}
 
 def main() -> None:
     parser = argparse.ArgumentParser()

@@ -66,6 +66,65 @@ function mcRemoveControlCenter(){
 mcRemoveControlCenter();
 const mcControlCenterObserver=new MutationObserver(()=>mcRemoveControlCenter());
 if(document.documentElement)mcControlCenterObserver.observe(document.documentElement,{childList:true,subtree:true});
+
+/* AUREA_TACTICAL_PITCH_V2 */
+function mcPitchPlayerStats(p){
+ const source=Array.isArray(p?.stats)?p.stats:[];
+ const definitions=[
+  {keys:['goals','totalGoals'],label:'G',name:'Goles'},
+  {keys:['assists','totalAssists'],label:'A',name:'Asistencias'},
+  {keys:['yellowCards','yellowCard'],label:'TA',name:'Tarjetas amarillas'},
+  {keys:['redCards','redCard'],label:'TR',name:'Tarjetas rojas'}
+ ];
+ const found=[];
+ for(const def of definitions){
+  const stat=source.find(s=>def.keys.includes(String(s?.name||s?.abbreviation||s?.type||'')));
+  if(!stat)continue;
+  const raw=statVal(stat),num=Number(String(raw).replace(',','.'));
+  if(!Number.isFinite(num)||num<=0)continue;
+  found.push({label:def.label,name:def.name,value:raw});
+ }
+ return found;
+}
+mcPlayerSpot = function(p){
+ const name=mcName(p),role=mcRole(p),shirt=p.jersey||'—',stats=mcPitchPlayerStats(p);
+ const statText=stats.length?stats.map(x=>x.name+': '+x.value).join(', '):'Sin estadísticas individuales publicadas';
+ const description=name+', dorsal '+shirt+', '+role+'. '+statText+'. Pulsa para abrir la ficha del jugador.';
+ return '<button type="button" class="mc-pitch-player" data-ath="'+attr(String(p.athlete?.id||''))+'" aria-label="'+attr(description)+'" aria-pressed="false" title="'+attr(description)+'">'+mcAvatar(p)+'<span class="mc-pitch-player-number">'+esc(shirt)+'</span><b>'+esc(name)+'</b><small>'+esc(role)+'</small>'+(stats.length?'<span class="mc-pitch-statline" aria-label="'+attr(statText)+'">'+stats.map(x=>'<i title="'+attr(x.name)+'">'+esc(x.label)+' <b>'+esc(x.value)+'</b></i>').join('')+'</span>':'')+'</button>';
+};
+mcTactical = function(t,d){
+ const starters=(t.roster||[]).filter(p=>p.starter);
+ const formation=mcFormation(t,d);
+ const lines=formation.split('-').map(x=>Number(x));
+ const validName=/^\d{1,2}(?:-\d{1,2}){2,3}$/.test(formation)&&lines.every(n=>n>=1&&n<=5)&&lines.reduce((a,b)=>a+b,0)===10;
+ if(starters.length!==11)return '<div class="mc-no-formation" role="status"><b>Once inicial incompleto</b><span>La fuente no ha confirmado los once titulares. Se muestra la plantilla disponible sin dibujar una formación aproximada.</span></div>';
+ if(!validName)return '<div class="mc-no-formation" role="status"><b>Formación pendiente de publicación</b><span>Los titulares están disponibles, pero el proveedor no ha confirmado un sistema táctico válido. No mostramos una formación inventada.</span></div>';
+ let rows=null;
+ const places=starters.map(p=>Number(p.formationPlace));
+ if(places.every(Number.isFinite)&&new Set(places).size===11){
+  const sorted=[...starters].sort((a,b)=>Number(a.formationPlace)-Number(b.formationPlace));
+  const sizes=[1,...lines];let at=0;rows=sizes.map(n=>{const r=sorted.slice(at,at+n);at+=n;return r});
+ }else{
+  const buckets={gk:[],def:[],mid:[],fwd:[]};
+  starters.forEach(p=>{const k=mcRoleKey(p);if(buckets[k])buckets[k].push(p)});
+  const expected=[1,lines[0],lines.slice(1,-1).reduce((a,b)=>a+b,0),lines.at(-1)];
+  const actual=[buckets.gk.length,buckets.def.length,buckets.mid.length,buckets.fwd.length];
+  if(lines.length===3&&expected.every((n,i)=>n===actual[i]))rows=[buckets.gk,buckets.def,buckets.mid,buckets.fwd];
+ }
+ if(!rows)return '<div class="mc-no-formation" role="status"><b>'+esc(formation)+' · sistema publicado</b><span>La fuente ofrece el dibujo táctico, pero no una posición verificable para todos los titulares. Consulta las fichas individuales y el once confirmado.</span></div>';
+ const visual=[...rows].reverse();
+ const teamName=t.team?.displayName||'Equipo';
+ const count=starters.length;
+ return '<div class="mc-pitch-wrap mc-pitch-wrap-immersive"><div class="mc-pitch-head"><div><span>ONCE OFICIAL · '+esc(teamName)+'</span><small>'+count+' TITULARES CONFIRMADOS</small></div><b>'+esc(formation)+'</b></div><div class="mc-pitch" role="group" aria-label="Campo táctico de '+attr(teamName)+', formación '+attr(formation)+'. Once inicial confirmado. Cada jugador es un botón que abre su ficha."><i class="mc-pitch-mid" aria-hidden="true"></i><i class="mc-pitch-circle" aria-hidden="true"></i><i class="mc-pitch-box top" aria-hidden="true"></i><i class="mc-pitch-box bottom" aria-hidden="true"></i><i class="mc-pitch-goal top" aria-hidden="true"></i><i class="mc-pitch-goal bottom" aria-hidden="true"></i><i class="mc-pitch-arc top" aria-hidden="true"></i><i class="mc-pitch-arc bottom" aria-hidden="true"></i>'+visual.map((row,i)=>'<div class="mc-pitch-row row-'+row.length+'" role="group" aria-label="Línea '+(i+1)+'">'+row.map(mcPlayerSpot).join('')+'</div>').join('')+'<span class="mc-pitch-label top" aria-hidden="true">ATAQUE</span><span class="mc-pitch-label bottom" aria-hidden="true">PORTERÍA</span></div><div class="mc-pitch-legend"><span><i class="mc-legend-dot"></i> Titular confirmado</span><span>Selecciona un jugador para ver su ficha</span></div><small class="mc-pitch-note">Posiciones y sistema táctico publicados por ESPN. Los indicadores individuales solo aparecen cuando el proveedor facilita esos datos.</small></div>';
+};
+document.addEventListener('click',e=>{
+ const button=e.target.closest('#stats .mc-pitch-player');
+ if(!button)return;
+ document.querySelectorAll('#stats .mc-pitch-player[aria-pressed="true"]').forEach(el=>{el.setAttribute('aria-pressed','false');el.classList.remove('selected')});
+ button.setAttribute('aria-pressed','true');
+ button.classList.add('selected');
+});
+
 """
 
 def apply(package: Path) -> dict[str, int]:
