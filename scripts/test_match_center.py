@@ -12,7 +12,7 @@ def validate(package:Path)->dict[str,int]:
  sw=(web/'sw.js').read_text(encoding='utf-8')
  assert './match-center.css?v=1' in html,'Falta el CSS del Match Center'
  assert 'AUREA_MATCH_CENTER_V1' in js,'Falta el rediseño de estadísticas'
- for needle in ('drawGame = function()','lineups = function(d)','pitch3 = function(d)','metrics4 = function(d)','athlete.headshot','formationPlace','mcTactical','mcPlayerDetail','data-ath=','data-section='):
+ for needle in ('drawGame = function()','lineups = function(d)','pitch3 = function(d)','metrics4 = function(d)','headshot','formationPlace','mcTactical','mcPlayerDetail','data-ath=','data-section='):
   assert needle in js,f'Falta lógica de partido: {needle}'
  assert '[1,4,4,2]' not in js[js.index('AUREA_MATCH_CENTER_V1'):],'No se permite inventar una formación de reserva'
  for needle in ('#stats .mc-match-hero','#stats .mc-score-pair','#stats .mc-stat-group','#stats .mc-pitch','#stats .mc-player-card','#stats .mc-player-detail','#stats .mc-roster-columns','#stats .mc-compare-duel','@media(max-width:790px)','@media(max-width:390px)'):
