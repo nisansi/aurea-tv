@@ -5,7 +5,7 @@ use tauri::webview::PageLoadEvent;
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn update_notice_script() -> String {
-    format!(r#"
+    format!(r##"
 (() => {{
   if (window.__AUREA_UPDATE_CHECK_STARTED__) return;
   window.__AUREA_UPDATE_CHECK_STARTED__ = true;
@@ -58,7 +58,7 @@ fn update_notice_script() -> String {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check, {{once:true}});
   else check();
 }})();
-"#, version = APP_VERSION)
+"##, version = APP_VERSION)
 }
 
 fn main() {
