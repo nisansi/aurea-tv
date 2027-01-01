@@ -266,11 +266,14 @@ def main():
  link='<link rel="stylesheet" href="./sports-center.css?v=2">'
  if link not in html:
   html=re.sub(r'<link rel="stylesheet" href="./sports-center.css\?v=\d+">','',html)
-  anchor='<link rel="stylesheet" href="./design-system.css?v=5">'
-  if html.count(anchor)!=1:raise RuntimeError("No se reconoce el enlace al Design System")
-  html=html.replace(anchor,anchor+link,1)
+  anchor=re.search(r'<link rel="stylesheet" href="./design-system.css\?v=\d+">',html)
+  if not anchor:raise RuntimeError("No se reconoce el enlace al Design System")
+  html=html[:anchor.end()]+link+html[anchor.end():]
   index.write_text(html,encoding="utf-8")
- if MARKER not in js:
+ if MARKER in js:
+  js=js[:js.index(MARKER)].rstrip()+"\n\n"+INJECTED.strip()+"\n"
+  js_path.write_text(js,encoding="utf-8")
+ else:
   js=js.rstrip()+"\n\n"+INJECTED.strip()+"\n"
   js_path.write_text(js,encoding="utf-8")
  match=re.search(r"(const CACHE='aurea-shell-v)(\d+)(')",sw)
