@@ -49,11 +49,7 @@ const __aureaSportsCenterV2 = (() => {
     if(!Number.isFinite(start))return null;
     const status=event.status||{};
     const homeName=home.team?.displayName||home.team?.name||'Local',awayName=away.team?.displayName||away.team?.name||'Visitante';
-    const dateKey=new Date(start).toISOString().slice(0,10);
-    const pair=(homeName+' '+awayName).toLocaleLowerCase();
-    const extraBroadcasts=dateKey==='2027-01-02'&&/monza/.test(pair)&&/(milan|milán)/.test(pair)?[{name:'M+ Vamos',url:'https://www.movistarplus.es/'}]:[];
-    const broadcasts=[{name:'DAZN España',url:'https://www.dazn.com/es-ES/home'},...extraBroadcasts];
-    return {external:true,eventId:String(event.id),league:competition.label,home:homeName,away:awayName,homeLogo:home.team?.logo||'',awayLogo:away.team?.logo||'',start,end:start+2*60*60*1000,state:state==='in'?'in':state==='post'?'post':'pre',score,clock:status.displayClock||status.type?.shortDetail||'',channels:broadcasts.map(x=>x.name),broadcasts,idx:-1};
+    return {external:true,eventId:String(event.id),league:competition.label,home:homeName,away:awayName,homeLogo:home.team?.logo||'',awayLogo:away.team?.logo||'',start,end:start+2*60*60*1000,state:state==='in'?'in':state==='post'?'post':'pre',score,clock:status.displayClock||status.type?.shortDetail||'',channels:[],idx:-1};
    }).filter(Boolean));
   }));
   results.forEach(result=>{if(result.status==='fulfilled')externalFixtures.push(...result.value)});
@@ -78,12 +74,12 @@ const __aureaSportsCenterV2 = (() => {
  const externalFixtureCard = m => {
   const st=externalState(m);
   const team=(name,logo)=>'<div class="spro-team-follow spro-external-team"><span class="spro-crest">'+(logo?'<img src="'+attr(logo)+'" alt="" loading="lazy">':crest(name))+'</span><b>'+esc(name)+'</b></div>';
-  return '<article class="spro-match-card spro-external-match"><div class="spro-card-top"><span class="spro-competition">'+esc(m.league)+'</span><span class="spro-state '+st.kind+'">'+(st.kind==='live'?'<i></i>':'')+st.label+'</span></div><div class="spro-card-date">'+esc(labelDate(m.start))+' <b>'+hm(m.start)+'</b></div><div class="spro-card-teams">'+team(m.home,m.homeLogo)+'<div class="spro-score-wrap">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):st.kind==='done'?'RESULTADO':'HORA DE INICIO')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-card-channels"><span class="spro-broadcast-label">EMISIÓN EN ESPAÑA</span>'+((m.broadcasts||[]).map(b=>'<a class="spro-broadcast-link" href="'+attr(b.url)+'" target="_blank" rel="noopener noreferrer">'+esc(b.name)+' ↗</a>').join('')||'<span class="spro-no-channel">Emisión pendiente de verificar</span>')+'</div><div class="spro-card-actions">'+star('m:'+m.start+m.home)+'<a class="spro-quiet-action" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.eventId)+'" target="_blank" rel="noopener noreferrer">Ficha del partido ↗</a></div></article>';
+  return '<article class="spro-match-card spro-external-match"><div class="spro-card-top"><span class="spro-competition">'+esc(m.league)+'</span><span class="spro-state '+st.kind+'">'+(st.kind==='live'?'<i></i>':'')+st.label+'</span></div><div class="spro-card-date">'+esc(labelDate(m.start))+' <b>'+hm(m.start)+'</b></div><div class="spro-card-teams">'+team(m.home,m.homeLogo)+'<div class="spro-score-wrap">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):st.kind==='done'?'RESULTADO':'HORA DE INICIO')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-card-channels">'+(channelsMarkup({...m,channels:externalChannelNames(m)})||'<span class="spro-no-channel">Sin emisión identificada en la guía</span>')+'</div><div class="spro-card-actions">'+star('m:'+m.start+m.home)+'<a class="spro-quiet-action" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.eventId)+'" target="_blank" rel="noopener noreferrer">Ficha del partido ↗</a></div></article>';
  };
  const externalFeatureMatch = m => {
   const st=externalState(m);
   const team=(name,logo)=>'<div class="spro-feature-team">'+(logo?'<img src="'+attr(logo)+'" alt="" loading="lazy">':crest(name))+'<b>'+esc(name)+'</b></div>';
-  return '<section class="spro-feature"><div class="spro-feature-art"><span class="spro-art-circle"></span><span class="spro-art-line"></span><span class="spro-art-label">MATCH<br>CENTER</span></div><div class="spro-feature-copy"><div class="spro-eyebrow"><i></i> PARTIDO DESTACADO · '+esc(m.league)+'</div><div class="spro-feature-meta">'+esc(labelDate(m.start))+' · '+hm(m.start)+' <span class="spro-state '+st.kind+'">'+st.label+'</span></div><div class="spro-feature-teams">'+team(m.home,m.homeLogo)+'<div class="spro-feature-score">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):'HORA PENINSULAR')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-feature-bottom"><span>Ver en: '+esc((m.channels||[]).join(' · ')||'Emisión pendiente de verificar')+'</span><a href="'+attr(m.broadcasts?.[0]?.url||'https://www.espn.com/soccer/match/_/gameId/'+m.eventId)+'" target="_blank" rel="noopener noreferrer">Abrir emisión ↗</a></div></div></section>';
+  return '<section class="spro-feature"><div class="spro-feature-art"><span class="spro-art-circle"></span><span class="spro-art-line"></span><span class="spro-art-label">MATCH<br>CENTER</span></div><div class="spro-feature-copy"><div class="spro-eyebrow"><i></i> PARTIDO DESTACADO · '+esc(m.league)+'</div><div class="spro-feature-meta">'+esc(labelDate(m.start))+' · '+hm(m.start)+' <span class="spro-state '+st.kind+'">'+st.label+'</span></div><div class="spro-feature-teams">'+team(m.home,m.homeLogo)+'<div class="spro-feature-score">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):'HORA PENINSULAR')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-feature-bottom"><span>'+esc(externalChannelNames(m).join(' · ')||'Sin emisión identificada en la guía')+'</span><span>Programación EPG</span></div></div></section>';
  };
  const isLiveMatch = m => m.external ? m.state==='in' : schedules[m.idx]?.state === 'in' || live(m);
  const isEndedMatch = m => m.external ? m.state==='post' : schedules[m.idx]?.state === 'post' || m.end <= now();
@@ -124,6 +120,15 @@ const __aureaSportsCenterV2 = (() => {
   if (s.score) return '<strong class="spro-score">'+esc(s.score)+'</strong>';
   if (s.kind === 'done') return '<strong class="spro-vs">FT</strong>';
   return '<strong class="spro-vs">VS</strong>';
+ };
+ const externalChannelNames = m => {
+  const normTeam = value => norm(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(fc|cf|ac|as|ssc|calcio|club)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim());
+  const home=normTeam(m.home),away=normTeam(m.away);
+  if(!home||!away)return [];
+  const tokens=value=>value.split(' ').filter(x=>x.length>2);
+  const hasTeam=(title,name)=>{const n=normTeam(title);return n.includes(name)||tokens(name).every(token=>n.includes(token));};
+  const matches=events.filter(program=>day(program.start)===day(m.start)&&Math.abs(program.start-m.start)<=45*60*1000&&hasTeam(program.title||'',home)&&hasTeam(program.title||'',away));
+  return unique(matches.map(program=>catalog[program.i]?.name).filter(Boolean));
  };
  const channelsMarkup = m => (m.channels||[]).map(n=>catalog.findIndex(c=>c.name===n)).filter(i=>i>=0).map(i=>channel(i)).join('');
  const fixtureCard = m => {
