@@ -1,6 +1,6 @@
 [package]
 name = "aurea-tv-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Áurea TV desktop application"
 authors = ["Áurea TV"]
 edition = "2021"
