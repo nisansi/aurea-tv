@@ -14,11 +14,11 @@ def validate(package:Path)->dict[str,int]:
  assert 'AUREA_SPORTS_CENTER_V2_FULL_REBUILD' in js,'No se instaló el reemplazo integral del centro deportivo'
  assert 'sportsPage = () => __aureaSportsCenterV2.render()' in js,'La nueva página no sustituye sportsPage'
  required_js=('spro-hero','spro-stats','spro-sport-grid','spro-feature-grid','spro-live-panel','spro-agenda-section','spro-match-grid','spro-event-list','spro-bottom-grid','sportsSearch','data-sx="sport"','data-sx="day"','data-game=','data-prog=','data-star=','data-table=','data-five="radar"','No añadimos horarios inventados')
- required_league_js=('Serie A','Bundesliga','Ligue 1','ita.1','ger.1','fra.1','site.api.espn.com/apis/site/v2/sports/soccer/','externalFixtureCard','externalFeatureMatch','externalVisible','Promise.allSettled','Canal no confirmado en la guía','ESPN')
+ required_league_js=('Serie A','Bundesliga','Ligue 1','ita.1','ger.1','fra.1','site.api.espn.com/apis/site/v2/sports/soccer/','externalFixtureCard','externalFeatureMatch','externalVisible','Promise.allSettled','EMISIÓN EN ESPAÑA','DAZN España','spro-broadcast-link','broadcasts','https://www.dazn.com/es-ES/home','Emisión pendiente de verificar','ESPN')
  for item in required_league_js: assert item in js,f'Falta integración de competición europea: {item}'
  for item in required_js: assert item in js,f'Falta funcionalidad o sección: {item}'
  required_css=('#football .spro-hero','#football .spro-stats','#football .spro-sport-grid','#football .spro-feature-grid','#football .spro-live-panel','#football .spro-agenda-section','#football .spro-match-grid','#football .spro-event-list','#football .spro-bottom-grid','@media(max-width:790px)','@media(min-width:1200px)','prefers-reduced-motion:reduce')
- required_league_css=('#football .spro-external-team','#football .spro-external-match .spro-card-actions a','#football .spro-live-row[href]')
+ required_league_css=('#football .spro-external-team','#football .spro-external-match .spro-card-actions a','#football .spro-live-row[href]','#football .spro-broadcast-link','#football .spro-broadcast-label')
  for item in required_league_css: assert item in css,f'Falta estilo de los nuevos partidos: {item}'
  for item in required_css: assert item in css,f'Falta estilo o breakpoint: {item}'
  assert './sports-center.css' in sw,'El CSS deportivo no está incluido en la caché offline'
