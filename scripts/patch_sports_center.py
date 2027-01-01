@@ -294,7 +294,7 @@ def main():
   version=int(match.group(2))+1
   sw=sw[:match.start(2)]+str(version)+sw[match.end(2):]
   if "./sports-center.css" not in sw:
- assets=re.search(r"\bassets\s*=\s*\[",sw)
+   assets=re.search(r"\bassets\s*=\s*\[",sw)
    sw=sw[:assets.end()]+"'./sports-center.css',"+sw[assets.end():]
   sw_path.write_text(sw,encoding="utf-8")
  print("Centro deportivo V2 instalado: portada deportiva, match center, live center, disciplinas, agenda avanzada, seguimiento y canales.")
