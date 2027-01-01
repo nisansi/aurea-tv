@@ -104,6 +104,12 @@ jobs:
           index.write_text(html.replace(old, new, 1), encoding="utf-8")
           PY
 
+      - name: Install expanded football leagues in Áurea Sports
+        run: python scripts/patch_sports_center.py --package package
+
+      - name: Test expanded football leagues and Sports Center
+        run: python scripts/test_sports_center.py --package package
+
       - name: Validate packaged JavaScript syntax
         run: |
           set -euo pipefail
