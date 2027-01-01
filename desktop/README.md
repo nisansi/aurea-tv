@@ -29,7 +29,7 @@ El instalador aparecerá en `src-tauri/target/release/bundle/nsis/`.
 
 La web se carga desde `https://nisansi.github.io/aurea-tv/`, por lo que las publicaciones de la web aparecen en la app sin reinstalar el ejecutable.
 
-El actualizador nativo de Tauri permanece desactivado en la versión 0.1.1 para evitar inicializarlo sin una clave pública ni endpoints configurados. Se activará en una versión posterior, cuando la clave de firma se genere y se guarde de forma segura en GitHub Secrets.
+El actualizador nativo de Tauri permanece desactivado en la versión 0.1.2 para evitar inicializarlo sin una clave pública ni endpoints configurados. Se activará en una versión posterior, cuando la clave de firma se genere y se guarde de forma segura en GitHub Secrets.
 
 
 ## Identidad visual
