@@ -227,3 +227,8 @@
 #football .spro-external-match .spro-card-actions a{display:inline-flex;align-items:center;text-decoration:none}
 #football .spro-live-row[href]{text-decoration:none;color:inherit}
 #football .spro-external-match .spro-no-channel{opacity:.75}
+
+/* Verified Spanish broadcaster destinations */
+#football .spro-broadcast-label{display:block;width:100%;font-size:9px;letter-spacing:.13em;font-weight:800;color:var(--spro-muted,#8b93a5);margin:0 0 5px}
+#football .spro-broadcast-link{display:inline-flex;align-items:center;gap:5px;margin:2px 6px 2px 0;padding:6px 10px;border:1px solid rgba(92,190,145,.28);border-radius:999px;background:rgba(42,160,112,.09);color:var(--spro-text,#dfe9e5);font-size:11px;font-weight:750;text-decoration:none}
+#football .spro-broadcast-link:hover{border-color:rgba(92,190,145,.65);background:rgba(42,160,112,.16)}
