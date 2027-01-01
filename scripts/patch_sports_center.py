@@ -27,13 +27,16 @@ const __aureaSportsCenterV2 = (() => {
  const fetchExternalFixtures = async () => {
   if(externalFetchStarted)return;
   externalFetchStarted=true;
-  const d=new Date(), month=String(d.getFullYear())+String(d.getMonth()+1).padStart(2,'0');
+  const today=new Date(), firstMonth=new Date(today.getFullYear(),today.getMonth(),1), nextMonth=new Date(today.getFullYear(),today.getMonth()+1,1);
+  const months=[firstMonth,nextMonth].map(d=>String(d.getFullYear())+String(d.getMonth()+1).padStart(2,'0'));
   const results=await Promise.allSettled(externalLeagues.map(async competition=>{
-   const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+competition.slug+'/scoreboard?dates='+month+'&limit=100';
-   const response=await fetch(url,{headers:{'Accept':'application/json'}});
-   if(!response.ok)throw new Error('ESPN '+response.status+' · '+competition.label);
-   const payload=await response.json();
-   return (payload.events||[]).map(event=>{
+   const payloads=await Promise.all(months.map(async month=>{
+    const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+competition.slug+'/scoreboard?dates='+month+'&limit=100';
+    const response=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!response.ok)throw new Error('ESPN '+response.status+' · '+competition.label);
+    return response.json();
+   }));
+   return payloads.flatMap(payload=>(payload.events||[]).map(event=>{
     const comp=event.competitions?.[0]||{};
     const competitors=comp.competitors||[];
     const home=competitors.find(x=>x.homeAway==='home')||competitors[0];
@@ -46,7 +49,7 @@ const __aureaSportsCenterV2 = (() => {
     if(!Number.isFinite(start))return null;
     const status=event.status||{};
     return {external:true,eventId:String(event.id),league:competition.label,home:home.team?.displayName||home.team?.name||'Local',away:away.team?.displayName||away.team?.name||'Visitante',homeLogo:home.team?.logo||'',awayLogo:away.team?.logo||'',start,end:start+2*60*60*1000,state:state==='in'?'in':state==='post'?'post':'pre',score,clock:status.displayClock||status.type?.shortDetail||'',channels:[],idx:-1};
-   }).filter(Boolean);
+   }).filter(Boolean));
   }));
   results.forEach(result=>{if(result.status==='fulfilled')externalFixtures.push(...result.value)});
   const seen=new Set();
