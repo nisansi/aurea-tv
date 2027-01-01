@@ -15,9 +15,70 @@ const __aureaSportsCenterV2 = (() => {
   ['Tenis','🎾'],['Boxeo y UFC','🥊'],['Ciclismo','🚴']
  ];
  const queryState = { value: '' };
+ const externalLeagues = [
+  {label:'Serie A',slug:'ita.1'},
+  {label:'Bundesliga',slug:'ger.1'},
+  {label:'Ligue 1',slug:'fra.1'}
+ ];
+ const externalFixtures = [];
+ let externalFetchStarted = false;
+ let externalFetchFinished = false;
  const now = () => Date.now();
- const isLiveMatch = m => schedules[m.idx]?.state === 'in' || live(m);
- const isEndedMatch = m => schedules[m.idx]?.state === 'post' || m.end <= now();
+ const fetchExternalFixtures = async () => {
+  if(externalFetchStarted)return;
+  externalFetchStarted=true;
+  const d=new Date(), month=String(d.getFullYear())+String(d.getMonth()+1).padStart(2,'0');
+  const results=await Promise.allSettled(externalLeagues.map(async competition=>{
+   const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+competition.slug+'/scoreboard?dates='+month+'&limit=100';
+   const response=await fetch(url,{headers:{'Accept':'application/json'}});
+   if(!response.ok)throw new Error('ESPN '+response.status+' · '+competition.label);
+   const payload=await response.json();
+   return (payload.events||[]).map(event=>{
+    const comp=event.competitions?.[0]||{};
+    const competitors=comp.competitors||[];
+    const home=competitors.find(x=>x.homeAway==='home')||competitors[0];
+    const away=competitors.find(x=>x.homeAway==='away')||competitors[1];
+    if(!home||!away)return null;
+    const state=event.status?.type?.state||'pre';
+    const scoreOf=x=>String(x?.score??'');
+    const score=state==='pre'?'':scoreOf(home)+' - '+scoreOf(away);
+    const start=Date.parse(event.date);
+    if(!Number.isFinite(start))return null;
+    const status=event.status||{};
+    return {external:true,eventId:String(event.id),league:competition.label,home:home.team?.displayName||home.team?.name||'Local',away:away.team?.displayName||away.team?.name||'Visitante',homeLogo:home.team?.logo||'',awayLogo:away.team?.logo||'',start,end:start+2*60*60*1000,state:state==='in'?'in':state==='post'?'post':'pre',score,clock:status.displayClock||status.type?.shortDetail||'',channels:[],idx:-1};
+   }).filter(Boolean);
+  }));
+  results.forEach(result=>{if(result.status==='fulfilled')externalFixtures.push(...result.value)});
+  const seen=new Set();
+  for(let i=externalFixtures.length-1;i>=0;i--){
+   const key=externalFixtures[i].eventId;
+   if(seen.has(key))externalFixtures.splice(i,1);else seen.add(key);
+  }
+  externalFixtures.sort((a,b)=>a.start-b.start);
+  externalFetchFinished=true;
+  render();
+ };
+ const externalState = m => m.state==='in'?{label:'En directo',kind:'live',score:m.score||''}:m.state==='post'?{label:'Finalizado',kind:'done',score:m.score||''}:{label:'Próximo',kind:'next',score:''};
+ const externalVisible = m => {
+  if(filterDay>=0&&day(m.start)!==dateAt(filterDay))return false;
+  if(league!=='Todas'&&m.league!==league)return false;
+  if(phase==='Directos'&&m.state!=='in')return false;
+  if(phase==='Próximos'&&(m.state==='in'||m.state==='post'))return false;
+  const q=norm(queryState.value.trim());
+  return !q||norm([m.league,m.home,m.away].join(' ')).includes(q);
+ };
+ const externalFixtureCard = m => {
+  const st=externalState(m);
+  const team=(name,logo)=>'<div class="spro-team-follow spro-external-team"><span class="spro-crest">'+(logo?'<img src="'+attr(logo)+'" alt="" loading="lazy">':crest(name))+'</span><b>'+esc(name)+'</b></div>';
+  return '<article class="spro-match-card spro-external-match"><div class="spro-card-top"><span class="spro-competition">'+esc(m.league)+'</span><span class="spro-state '+st.kind+'">'+(st.kind==='live'?'<i></i>':'')+st.label+'</span></div><div class="spro-card-date">'+esc(labelDate(m.start))+' <b>'+hm(m.start)+'</b></div><div class="spro-card-teams">'+team(m.home,m.homeLogo)+'<div class="spro-score-wrap">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):st.kind==='done'?'RESULTADO':'HORA DE INICIO')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-card-channels"><span class="spro-no-channel">Canal no confirmado en la guía</span></div><div class="spro-card-actions">'+star('m:'+m.start+m.home)+'<a class="spro-quiet-action" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.eventId)+'" target="_blank" rel="noopener noreferrer">Ficha del partido ↗</a></div></article>';
+ };
+ const externalFeatureMatch = m => {
+  const st=externalState(m);
+  const team=(name,logo)=>'<div class="spro-feature-team">'+(logo?'<img src="'+attr(logo)+'" alt="" loading="lazy">':crest(name))+'<b>'+esc(name)+'</b></div>';
+  return '<section class="spro-feature"><div class="spro-feature-art"><span class="spro-art-circle"></span><span class="spro-art-line"></span><span class="spro-art-label">MATCH<br>CENTER</span></div><div class="spro-feature-copy"><div class="spro-eyebrow"><i></i> PARTIDO DESTACADO · '+esc(m.league)+'</div><div class="spro-feature-meta">'+esc(labelDate(m.start))+' · '+hm(m.start)+' <span class="spro-state '+st.kind+'">'+st.label+'</span></div><div class="spro-feature-teams">'+team(m.home,m.homeLogo)+'<div class="spro-feature-score">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):'HORA PENINSULAR')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-feature-bottom"><span>Datos deportivos · ESPN</span><a href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.eventId)+'" target="_blank" rel="noopener noreferrer">Abrir partido ↗</a></div></div></section>';
+ };
+ const isLiveMatch = m => m.external ? m.state==='in' : schedules[m.idx]?.state === 'in' || live(m);
+ const isEndedMatch = m => m.external ? m.state==='post' : schedules[m.idx]?.state === 'post' || m.end <= now();
  const matchVisible = m => {
   if (filterDay >= 0 && day(m.start) !== dateAt(filterDay)) return false;
   if (league !== 'Todas' && sport === 'Fútbol' && m.league !== league) return false;
@@ -42,6 +103,7 @@ const __aureaSportsCenterV2 = (() => {
  };
  const teamAction = name => '<button class="spro-team-follow" data-star="t:'+attr(name)+'" aria-label="'+(has('t:'+name)?'Dejar de seguir ':'Seguir ')+attr(name)+'" aria-pressed="'+has('t:'+name)+'"><span class="spro-crest">'+crest(name)+'</span><b>'+esc(name)+'</b><small>'+(has('t:'+name)?'★ Siguiendo':'＋ Seguir')+'</small></button>';
  const fixtureState = m => {
+  if(m.external)return externalState(m);
   const s = mask(m) ? null : schedules[m.idx];
   if (s?.state === 'in' || live(m)) return {label:'En directo',kind:'live',score:s?.score||''};
   if (s?.state === 'post' || m.end <= now()) return {label:'Finalizado',kind:'done',score:s?.score||''};
@@ -49,6 +111,7 @@ const __aureaSportsCenterV2 = (() => {
  };
  const fixtureScore = m => {
   const s = fixtureState(m);
+  if(m.external){const state=externalState(m);return state.score?'<strong class="spro-score">'+esc(state.score)+'</strong>':'<strong class="spro-vs">VS</strong>';}
   if (mask(m)) return '<button class="spro-reveal" data-reveal="'+m.idx+'">Ver marcador</button>';
   if (s.score) return '<strong class="spro-score">'+esc(s.score)+'</strong>';
   if (s.kind === 'done') return '<strong class="spro-vs">FT</strong>';
@@ -97,7 +160,7 @@ const __aureaSportsCenterV2 = (() => {
   return '<button data-sx="sport" data-value="'+attr(name)+'" class="spro-sport-chip '+(sport===name?'on':'')+'"><span>'+icon+'</span><b>'+esc(name)+'</b><small>'+count+' '+(count===1?'evento':'eventos')+'</small></button>';
  }).join('')+'</div>';
  const filtersMarkup = isFootball => {
-  const comp = isFootball ? unique([...top5,...other].filter(n=>matches.some(m=>m.league===n)))
+  const comp = isFootball ? unique([...top5,...other,...externalLeagues.map(x=>x.label)].filter(n=>matches.some(m=>m.league===n)||externalFixtures.some(m=>m.league===n)))
    : unique(events.filter(p=>programSport(p,sport)).map(p=>(p.genre||'').split(',')[0].trim()).filter(Boolean)).slice(0,6);
   const selectedComp = isFootball?league:group;
   const compButtons = comp.length ? '<div class="spro-filter-line"><span>COMPETICIÓN</span><div>'+['Todas',...comp].map(n=>'<button data-sx="competition" data-value="'+attr(n)+'" class="'+(selectedComp===n?'on':'')+'">'+esc(n)+'</button>').join('')+'</div></div>' : '';
@@ -107,9 +170,10 @@ const __aureaSportsCenterV2 = (() => {
  };
  function render(){
   if(!root)return;
+  if(!externalFetchStarted)fetchExternalFixtures();
   const isFootball=sport==='Fútbol';
   const re=sport==='Fútbol'?/f[uú]tbol|football|laliga|liga de campeones|hypermotion|premier league|copa del rey/i:sports[sport];
-  const fixtures=isFootball?matches.filter(matchVisible).sort((a,b)=>(Number(follow(b))-Number(follow(a)))||(Number(isLiveMatch(b))-Number(isLiveMatch(a)))||a.start-b.start):[];
+  const fixtures=isFootball?[...matches.filter(matchVisible),...externalFixtures.filter(externalVisible)].sort((a,b)=>(Number(isLiveMatch(b))-Number(isLiveMatch(a)))||a.start-b.start):[];
   let programs=events.filter(p=>programSport(p,sport)&&programVisible(p)).sort((a,b)=>(Number(live(b))-Number(live(a)))||a.start-b.start);
   if(!isFootball&&phase!=='Todas'&&!['Directos','Próximos'].includes(phase)){
    const rx=phase==='Entrenamientos'?/entrenamiento|libres/i:phase==='Grand Slam'?/wimbledon|roland garros|australia|us open|grand slam/i:new RegExp(norm(phase),'i');
@@ -118,23 +182,23 @@ const __aureaSportsCenterV2 = (() => {
   if(!isFootball&&group!=='Todas')programs=programs.filter(p=>norm((p.genre||'').split(',')[0]).includes(norm(group)));
   const allRelevantPrograms=events.filter(p=>programSport(p,sport));
   const livePrograms=allRelevantPrograms.filter(p=>live(p)).sort((a,b)=>a.start-b.start);
-  const liveFixtures=isFootball?matches.filter(m=>isLiveMatch(m)&&!isEndedMatch(m)):[];
+  const liveFixtures=isFootball?[...matches.filter(m=>isLiveMatch(m)&&!isEndedMatch(m)),...externalFixtures.filter(m=>m.state==='in')]:[];
   const followedMatches=matches.filter(follow);
   const followedTeams=unique(followedMatches.flatMap(m=>[m.home,m.away]).filter(n=>has('t:'+n)));
   const selectedItems=isFootball?fixtures:programs;
   const featured=isFootball?(liveFixtures[0]||fixtures.find(m=>m.start>=now())||fixtures[0]):(livePrograms[0]||programs.find(p=>p.start>=now())||programs[0]);
-  const totalCount=isFootball?matches.length:allRelevantPrograms.length;
+  const totalCount=isFootball?matches.length+externalFixtures.length:allRelevantPrograms.length;
   const currentCount=isFootball?liveFixtures.length:livePrograms.length;
-  const nextCount=isFootball?matches.filter(m=>m.start>=now()).length:allRelevantPrograms.filter(p=>p.start>=now()).length;
+  const nextCount=isFootball?matches.filter(m=>m.start>=now()).length+externalFixtures.filter(m=>m.start>=now()).length:allRelevantPrograms.filter(p=>p.start>=now()).length;
   const daysButtons=dayMarkup();
-  const liveRows=liveFixtures.slice(0,4).map(m=>'<button class="spro-live-row" data-game="'+m.idx+'"><span class="spro-live-dot"></span><span><b>'+esc(m.home)+' <i>–</i> '+esc(m.away)+'</b><small>'+esc(m.league)+' · '+(schedules[m.idx]?.clock||hm(m.start))+'</small></span><strong>'+(mask(m)?'••':esc(schedules[m.idx]?.score||'EN JUEGO'))+'</strong></button>').join('');
+  const liveRows=liveFixtures.slice(0,4).map(m=>m.external?'<a class="spro-live-row" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.eventId)+'" target="_blank" rel="noopener noreferrer"><span class="spro-live-dot"></span><span><b>'+esc(m.home)+' <i>–</i> '+esc(m.away)+'</b><small>'+esc(m.league)+' · '+esc(m.clock||hm(m.start))+'</small></span><strong>'+esc(m.score||'EN JUEGO')+'</strong></a>':'<button class="spro-live-row" data-game="'+m.idx+'"><span class="spro-live-dot"></span><span><b>'+esc(m.home)+' <i>–</i> '+esc(m.away)+'</b><small>'+esc(m.league)+' · '+(schedules[m.idx]?.clock||hm(m.start))+'</small></span><strong>'+(mask(m)?'••':esc(schedules[m.idx]?.score||'EN JUEGO'))+'</strong></button>').join('');
   const liveProgrammeRows=livePrograms.slice(0,4).map(p=>'<button class="spro-live-row" data-prog="'+p.id+'"><span class="spro-live-dot"></span><span><b>'+esc(p.title)+'</b><small>'+esc(catalog[p.i]?.name||'')+' · '+hm(p.start)+'</small></span><strong>TV</strong></button>').join('');
   const livePanel = liveRows||liveProgrammeRows||'<div class="spro-side-empty"><span>◷</span><b>Sin emisiones en directo ahora</b><small>La agenda mostrará aquí los encuentros cuando estén en juego.</small></div>';
   const followingPanel = followedTeams.length
    ? followedTeams.map(n=>'<div class="spro-follow-row">'+crest(n)+'<b>'+esc(n)+'</b><span>Siguiendo</span>'+ '<button data-star="t:'+attr(n)+'" aria-label="Dejar de seguir '+attr(n)+'">×</button></div>').join('')
    : '<div class="spro-side-empty"><span>☆</span><b>Tu zona de equipos</b><small>Usa la estrella de un equipo para crear tu selección personal.</small><button class="spro-side-link" data-go="3">Abrir Mi Áurea ↗</button></div>';
   const agendaMarkup = isFootball
-   ? (fixtures.length?fixtures.map(fixtureCard).join(''):'<div class="spro-empty"><span>⚽</span><h3>No hay partidos para estos filtros</h3><p>Prueba otra competición o consulta la programación de los canales deportivos.</p><button data-sx="reset">Restablecer filtros</button></div>')
+   ? (fixtures.length?fixtures.map(m=>m.external?externalFixtureCard(m):fixtureCard(m)).join(''):'<div class="spro-empty"><span>⚽</span><h3>No hay partidos para estos filtros</h3><p>Prueba otra competición o consulta la programación de los canales deportivos.</p><button data-sx="reset">Restablecer filtros</button></div>')
    : (programs.length?programs.slice(0,60).map(eventCard).join(''):'<div class="spro-empty"><span>✦</span><h3>Sin emisiones para esta selección</h3><p>La guía no contiene eventos deportivos válidos para este deporte y periodo. No añadimos horarios inventados.</p><button data-sx="reset">Restablecer filtros</button></div>');
   const tvPrograms = allRelevantPrograms.filter(p=>p.end>now()).sort((a,b)=>a.start-b.start).slice(0,5);
   const quickChannels = unique(tvPrograms.map(p=>p.i)).map(i=>channel(i)).join('');
@@ -146,7 +210,7 @@ const __aureaSportsCenterV2 = (() => {
    +'<section class="spro-stats"><div><span>◷</span><b>'+totalCount+'</b><small>Eventos en agenda</small></div><div><span>●</span><b>'+currentCount+'</b><small>En directo ahora</small></div><div><span>↗</span><b>'+nextCount+'</b><small>Próximos eventos</small></div><div><span>☆</span><b>'+followedTeams.length+'</b><small>Equipos seguidos</small></div></section>'
    +'<section class="spro-sports-explorer"><div class="spro-section-title"><div><span>DESCUBRE TU DEPORTE</span><h2>Elige tu cancha.</h2></div><small>'+categories.length+' disciplinas</small></div>'+sportMarkup()+'</section>'
    +'<div class="spro-toolbar"><label class="spro-search"><span>⌕</span><input id="sportsSearch" type="search" value="'+attr(queryState.value)+'" placeholder="Buscar equipos, ligas o eventos…" aria-label="Buscar en deportes"><kbd>⌘ K</kbd></label><div class="spro-toolbar-actions"><button data-action="calendar">▦ Calendario</button><button data-five="radar">◉ Radar</button><button data-go="3">☆ Mi selección</button></div></div>'
-   +'<div class="spro-feature-grid"><div>'+(featured?(isFootball?featureMatch(featured):featureProgram(featured)):noFeature)+'</div><aside class="spro-live-panel"><div class="spro-panel-heading"><div><span>SEÑAL EN TIEMPO REAL</span><h3>Ahora mismo</h3></div><b class="spro-live-count">'+(currentCount||0)+' LIVE</b></div>'+livePanel+'<button class="spro-see-agenda" data-sx="phase" data-value="Directos">Ver directos <b>→</b></button></aside></div>'
+   +'<div class="spro-feature-grid"><div>'+(featured?(isFootball?(featured.external?externalFeatureMatch(featured):featureMatch(featured)):featureProgram(featured)):noFeature)+'</div><aside class="spro-live-panel"><div class="spro-panel-heading"><div><span>SEÑAL EN TIEMPO REAL</span><h3>Ahora mismo</h3></div><b class="spro-live-count">'+(currentCount||0)+' LIVE</b></div>'+livePanel+'<button class="spro-see-agenda" data-sx="phase" data-value="Directos">Ver directos <b>→</b></button></aside></div>'
    +'<section class="spro-agenda-section" id="sproAgenda"><div class="spro-section-title"><div><span>'+categoryLabel+'</span><h2>La agenda deportiva.</h2><p>Encuentra qué ver y cuándo empieza. Los marcadores aparecen cuando el proveedor los confirma.</p></div><div class="spro-agenda-actions"><button data-five="studio">Áurea Studio ↗</button>'+(isFootball&&codes[league]?'<button data-table="1">Clasificación ↗</button>':'')+'</div></div>'
    +'<div class="spro-filters">'+daysButtons+filtersMarkup(isFootball)+'</div>'
    +'<div class="spro-agenda-count"><b>'+(selectedItems.length)+'</b> '+(selectedItems.length===1?'resultado':'resultados')+' <span>· '+esc(sport)+'</span><button data-sx="reset">Limpiar filtros ×</button></div>'
