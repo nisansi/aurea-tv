@@ -25,12 +25,19 @@ npm run build
 
 El instalador aparecerá en `src-tauri/target/release/bundle/nsis/`.
 
-## Actualizaciones
+## Actualizaciones semimanuales
 
-La web se carga desde `https://nisansi.github.io/aurea-tv/`, por lo que las publicaciones de la web aparecen en la app sin reinstalar el ejecutable.
+La aplicación comprueba al abrirse si existe una versión más reciente publicada en GitHub Releases.
 
-El actualizador nativo de Tauri permanece desactivado en la versión 0.1.2 para evitar inicializarlo sin una clave pública ni endpoints configurados. Se activará en una versión posterior, cuando la clave de firma se genere y se guarde de forma segura en GitHub Secrets.
+- Si no hay una versión nueva, no muestra avisos.
+- Si existe una versión nueva, aparece un aviso discreto dentro de Áurea TV.
+- El usuario pulsa **Ver actualización** para abrir la publicación y descargar el instalador.
+- La descarga y la instalación son manuales: la app no reemplaza ni instala el ejecutable por su cuenta.
+- La web sigue actualizándose al publicar cambios en GitHub Pages, sin reinstalar el ejecutable.
 
+El workflow `.github/workflows/release-windows-app.yml` compila el instalador NSIS y publica una release con el número de versión de `package.json`. Para la siguiente versión, se incrementa la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`; el workflow genera el instalador y la publicación.
+
+La comprobación de versiones es independiente del inicio de la aplicación y falla de forma silenciosa si GitHub no está disponible, para que un problema de conexión nunca impida abrir Áurea TV.
 
 ## Identidad visual
 
