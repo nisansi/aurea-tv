@@ -281,20 +281,20 @@ def main():
   html=html[:anchor.end()]+link+html[anchor.end():]
   index.write_text(html,encoding="utf-8")
  if MARKER in js:
-  updated_js=js[:js.index(MARKER)].rstrip()+"\\n\\n"+INJECTED.strip()+"\\n"
+  updated_js=js[:js.index(MARKER)].rstrip()+"\n\n"+INJECTED.strip()+"\n"
  else:
-  updated_js=js.rstrip()+"\\n\\n"+INJECTED.strip()+"\\n"
+  updated_js=js.rstrip()+"\n\n"+INJECTED.strip()+"\n"
  js_changed=updated_js!=js
  if js_changed:
   js_path.write_text(updated_js,encoding="utf-8")
- match=re.search(r"(const CACHE='aurea-shell-v)(\\d+)(')",sw)
- assets=re.search(r"\\bassets\\s*=\\s*\\[",sw)
+ match=re.search(r"(const CACHE='aurea-shell-v)(\d+)(')",sw)
+ assets=re.search(r"\bassets\s*=\s*\[",sw)
  if not match or not assets:raise RuntimeError("No se reconoce la caché del Service Worker")
  if js_changed or css_changed or "./sports-center.css" not in sw:
   version=int(match.group(2))+1
   sw=sw[:match.start(2)]+str(version)+sw[match.end(2):]
   if "./sports-center.css" not in sw:
-   assets=re.search(r"\\bassets\\s*=\\s*\\[",sw)
+ assets=re.search(r"\bassets\s*=\s*\[",sw)
    sw=sw[:assets.end()]+"'./sports-center.css',"+sw[assets.end():]
   sw_path.write_text(sw,encoding="utf-8")
  print("Centro deportivo V2 instalado: portada deportiva, match center, live center, disciplinas, agenda avanzada, seguimiento y canales.")
