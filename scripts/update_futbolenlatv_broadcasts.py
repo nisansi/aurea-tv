@@ -195,8 +195,9 @@ def extract_labels(text: str, anchors: list[str]) -> tuple[list[str], list[str]]
             add_unique(channels, "M+ #Vamos Bar")
         elif "m vamos" in normalized or normalized.startswith("vamos"):
             add_unique(channels, "M+ Vamos")
-        if "orange futbol" in normalized or "orange futbol" in normalized.replace("ú", "u"):
-            add_unique(channels, "Orange Fútbol")
+        orange = re.search(r"orange\\s*futbol\\s*(\\d+)?", normalized)
+        if orange:
+            add_unique(channels, "Orange Fútbol" + ((" " + orange.group(1)) if orange.group(1) else ""))
         if "tv5monde" in normalized:
             add_unique(channels, "TV5MONDE")
 
@@ -332,11 +333,15 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
             broadcast = find_broadcast(page, home, away)
             if broadcast:
                 key = f"{league_name}|{normalize_team(home)}|{normalize_team(away)}"
+                fixture = item.get("fixture") or {}
                 found[key] = {
                     "league": league_name,
+                    "fixture_id": fixture.get("id"),
+                    "timestamp": fixture.get("timestamp"),
                     "home": home,
                     "away": away,
                     **broadcast,
+                    "source": "FutbolenlaTV",
                 }
 
     # Keep the last known successful source data if a provider is temporarily
