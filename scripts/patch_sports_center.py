@@ -178,10 +178,20 @@ const __aureaSportsCenterV2 = (() => {
    match.broadcastSourceUrl=item.source_url||item.movistar_source_url||'';
    broadcastMatches++;
   }
+  const daznAppLeagues=new Set(['Serie A','Bundesliga','Ligue 1']);
+  for(const match of externalFixtures){
+   if(!daznAppLeagues.has(match.league))continue;
+   if(!Array.isArray(match.broadcastServices))match.broadcastServices=[];
+   const daznLinear=[...externalChannelNames(match),...(match.broadcastChannels||[])]
+    .some(name=>/^DAZN\\s*[1-4](?:\\s|$)/i.test(String(name||'')));
+   if(!daznLinear&&!match.broadcastServices.includes('DAZN'))match.broadcastServices.push('DAZN');
+  }
   console.info('Áurea external broadcast schedule:',{
    fixtureCount:externalFixtures.length,
    broadcastMatches,
    broadcastOnlyFixtures,
+   broadcastDateOnlyMatches,
+   broadcastDateOnlyUnmatched,
    sourceFixtures:broadcastRows.length
   });
   externalFixtures.sort((a,b)=>a.start-b.start);
@@ -319,16 +329,21 @@ const __aureaSportsCenterV2 = (() => {
   return unique([...mapped,...listed].filter(Boolean));
  };
  const channelsMarkup = m => (m.channels||[]).map(n=>catalog.findIndex(c=>c.name===n)).filter(i=>i>=0).map(i=>channel(i)).join('');
+ const hasDaznLinear = (m, epgNames=externalChannelNames(m)) =>
+  [...epgNames,...(m.broadcastChannels||[])].some(name=>/^DAZN\\s*[1-4](?:\\s|$)/i.test(String(name||'')));
  const externalBroadcastMarkup = m => {
-  const epg=channelsMarkup({...m,channels:externalChannelNames(m)});
   const epgNames=externalChannelNames(m);
+  const epg=channelsMarkup({...m,channels:epgNames});
   const external=(m.broadcastChannels||[]).filter(name=>!epgNames.includes(name));
-  const externalBits=external.map(name=>'<span class="spro-broadcast-external" title="Canal anunciado por FutbolenlaTV; contraste independiente de la EPG">'+esc(name)+'</span>').join('');
-  const serviceBits=(m.broadcastServices||[]).map(name=>'<span class="spro-broadcast-streaming" title="Servicio de streaming; no es un canal lineal">'+esc(name)+' · APP</span>').join('');
+  const externalBits=external.map(name=>'<span class="spro-broadcast-external" title="Canal lineal anunciado por la agenda de emisión">'+esc(name)+'</span>').join('');
+  const services=(m.broadcastServices||[]).filter(name=>!(name==='DAZN'&&hasDaznLinear(m,epgNames)));
+  const serviceBits=services.map(name=>'<span class="spro-broadcast-streaming" title="Servicio de streaming; no es un canal lineal">'+esc(name)+' · APP</span>').join('');
   return epg+externalBits+serviceBits||'<span class="spro-no-channel">Sin emisión identificada en la guía</span>';
  };
  const externalBroadcastText = m => {
-  const names=[...externalChannelNames(m),...(m.broadcastChannels||[]),...(m.broadcastServices||[]).map(name=>name+' · APP')];
+  const epgNames=externalChannelNames(m);
+  const services=(m.broadcastServices||[]).filter(name=>!(name==='DAZN'&&hasDaznLinear(m,epgNames)));
+  const names=[...epgNames,...(m.broadcastChannels||[]),...services.map(name=>name+' · APP')];
   return unique(names).join(' · ')||'Sin emisión identificada en la guía';
  };
  const fixtureCard = m => {
