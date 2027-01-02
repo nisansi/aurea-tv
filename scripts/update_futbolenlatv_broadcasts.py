@@ -211,20 +211,31 @@ def extract_labels(text: str, anchors: list[str]) -> tuple[list[str], list[str]]
     return channels, services
 
 
-def fetch_page(url: str, timeout: int = 20) -> str:
-    request = Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "es-ES,es;q=0.9,en;q=0.7",
-        },
-    )
-    with urlopen(request, timeout=timeout) as response:
-        if response.status != 200:
-            raise RuntimeError(f"HTTP {response.status}")
-        raw = response.read(8 * 1024 * 1024)
-    return raw.decode("utf-8", errors="replace")
+def fetch_page(url: str, timeout: int = 20, retries: int = 3) -> str:
+    last_error: Exception | None = None
+    for attempt in range(retries):
+        request = Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "es-ES,es;q=0.9,en;q=0.7",
+                "Cache-Control": "no-cache",
+            },
+        )
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"HTTP {response.status}")
+                raw = response.read(8 * 1024 * 1024)
+            return raw.decode("utf-8", errors="replace")
+        except Exception as error:
+            last_error = error
+            if attempt + 1 < retries:
+                time.sleep(1.5 * (attempt + 1))
+    if last_error:
+        raise last_error
+    raise RuntimeError("No se pudo descargar la agenda")
 
 
 def _is_fixture_node(node: Node) -> bool:
@@ -412,7 +423,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
     else:
         previous = 0
 
-    if state.get("schema_version") == 6 and previous and now - previous < max_age:
+    if state.get("schema_version") == 7 and previous and now - previous < max_age:
         _write_public(site, state)
         return {"fixtures": len(state.get("fixtures", [])), "cache_skipped": 1, "sources_ok": 0}
 
@@ -444,7 +455,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
             try:
                 pages[league_id] = future.result()
             except Exception as error:
-                errors[LEAGUES[league_id][0]] = type(error).__name__
+                errors[LEAGUES[league_id][0]] = f"{type(error).__name__}: {str(error)[:120]}"
 
     found: dict[str, dict[str, Any]] = {}
     parsed_counts: dict[str, int] = {}
@@ -499,7 +510,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
             for item in [*retained, *found.values()]
         }
         state = {
-            "schema_version": 6,
+            "schema_version": 7,
             "fetched_at": datetime.fromtimestamp(now, timezone.utc).isoformat(),
             "fixtures": sorted(merged.values(), key=lambda item: (item["timestamp"], item["league"])),
             "source_errors": errors,
@@ -517,6 +528,8 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
         "sources_ok": len(pages),
         "source_errors": len(errors),
         "source_fixture_counts": parsed_counts,
+        "source_error_leagues": sorted(errors.keys()),
+        "source_error_details": errors,
     }
 
 
