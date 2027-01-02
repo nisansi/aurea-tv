@@ -188,7 +188,10 @@ def update_state(state: dict[str, Any], fixtures: list[dict[str, Any]], now: int
         if now - last_attempt < ATTEMPT_COOLDOWN_SECONDS:
             continue
         # Live fixtures first, then soonest upcoming, then recently completed.
-        live = fixture.get("status") in {"1H", "HT", "2H", "ET", "BT", "P"}
+        status = fixture.get("status")
+        if isinstance(status, dict):
+            status = status.get("short", "")
+        live = status in {"1H", "HT", "2H", "ET", "BT", "P"}
         priority = (0, abs(kickoff - now)) if live else (1 if kickoff >= now else 2, abs(kickoff - now))
         candidates.append((priority, fixture_id))
     candidates.sort(key=lambda x: x[0])
