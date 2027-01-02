@@ -147,7 +147,7 @@ const __aureaSportsCenterV2 = (() => {
  };
  const externalChannelNames = m => {
   const normTeam = value => {
-   let normalized=norm(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+   let normalized=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
     .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
     .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
     .replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ').trim());
