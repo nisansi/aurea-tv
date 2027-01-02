@@ -61,6 +61,27 @@ MOVISTAR_HTML = """
 """
 
 
+MOVISTAR_FUTURE_HTML = """
+<html><body>
+  <section>
+    <h2>Fútbol · Serie A</h2>
+    <article><a href="/programa/4">Jornada 18: Juventus - Torino</a><span>mié 6 - 12:20h</span></article>
+    <article><a href="/programa/5">Jornada 18: Atalanta - Como</a><span>mié 6 - 17:50h</span></article>
+    <article><a href="/programa/6">Jornada 19: Inter - Juventus</a><span>10 ene - 20:35h</span></article>
+  </section>
+  <section>
+    <h2>Fútbol · Bundesliga</h2>
+    <article><a href="/programa/7">Jornada 15: Borussia Mönchengladbach- Bayern Múnich</a><span>vie 9 - 18:20h</span></article>
+    <article><a href="/programa/8">Jornada 16: Colonia- Borussia Dortmund</a><span>12 ene - 20:20h</span></article>
+  </section>
+  <section>
+    <h2>Fútbol · Ligue 1</h2>
+    <article><a href="/programa/9">Jornada 15: Lens - PSG</a><span>dom 3 - 20:35h</span></article>
+  </section>
+</body></html>
+"""
+
+
 class AlternativeBroadcastSourceTests(unittest.TestCase):
     def setUp(self):
         self.now = int(datetime(2027, 1, 2, 12, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
@@ -103,6 +124,42 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertTrue(any(row["home"] == "Monza" and row["away"] == "Milan" for row in rows))
         self.assertTrue(any("Mönchengladbach" in row["home"] for row in rows))
+
+    def test_movistar_agenda_extracts_competition_and_future_calendar_date(self):
+        rows = alt.extract_movistar_matches(
+            MOVISTAR_FUTURE_HTML,
+            datetime.fromtimestamp(self.now, alt.MADRID),
+        )
+        self.assertEqual(len(rows), 6)
+        by_home = {row["home"]: row for row in rows}
+        self.assertEqual(by_home["Juventus"]["league"], "Serie A")
+        self.assertEqual(by_home["Juventus"]["date"], "2027-01-06")
+        self.assertEqual(by_home["Juventus"]["program_time"], "12:20")
+        self.assertEqual(by_home["Inter"]["date"], "2027-01-10")
+        self.assertEqual(by_home["Borussia Mönchengladbach"]["league"], "Bundesliga")
+        self.assertEqual(by_home["Borussia Mönchengladbach"]["date"], "2027-01-09")
+        self.assertEqual(by_home["Lens"]["league"], "Ligue 1")
+        self.assertEqual(by_home["Lens"]["date"], "2027-01-03")
+
+    def test_movistar_adds_future_calendar_rows_without_inventing_kickoff(self):
+        base = [
+            {"league": "Serie A", "date": "2027-01-03", "home": "Inter Milan",
+             "away": "Sassuolo", "timestamp": self.now + 12 * 3600,
+             "channels": [], "services": []},
+        ]
+        rows = alt.extract_movistar_matches(
+            MOVISTAR_FUTURE_HTML,
+            datetime.fromtimestamp(self.now, alt.MADRID),
+        )
+        stats = alt.merge_enrichments(base, [], rows)
+        juventus = next(row for row in base if row["home"] == "Juventus")
+        gladbach = next(row for row in base if row["home"] == "Borussia Mönchengladbach")
+        self.assertEqual(stats["movistar_calendar_fixtures"], 5)
+        self.assertEqual(juventus["date"], "2027-01-06")
+        self.assertNotIn("timestamp", juventus)
+        self.assertEqual(juventus["program_time"], "12:20")
+        self.assertIn("Movistar Plus+", juventus["services"])
+        self.assertNotIn("timestamp", gladbach)
 
     def test_merge_adds_channel_and_platform_only_to_exact_fixtures(self):
         base = [
