@@ -69,7 +69,7 @@ INJECTED = r"""
  const mcApiPlayer = (player,starter,index) => {
   const id=player.id;
   const grid=String(player.grid||'').match(/^(\d+):(\d+)$/);
-  const formationPlace=grid?Number(grid[1])*100+Number(grid[2]):index;
+  const formationPlace=grid?Number(grid[1])*100+Number(grid[2]):undefined;
   return {
    athlete:{
     id:id==null?'api-'+String(player.name||index):String(id),
