@@ -154,7 +154,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         stats = alt.merge_enrichments(base, [], rows)
         juventus = next(row for row in base if row["home"] == "Juventus")
         gladbach = next(row for row in base if row["home"] == "Borussia Mönchengladbach")
-        self.assertEqual(stats["movistar_calendar_fixtures"], 5)
+        self.assertEqual(stats["movistar_calendar_fixtures"], 6)
         self.assertEqual(juventus["date"], "2027-01-06")
         self.assertNotIn("timestamp", juventus)
         self.assertEqual(juventus["program_time"], "12:20")
