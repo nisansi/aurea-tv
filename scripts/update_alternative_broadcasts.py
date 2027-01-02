@@ -299,7 +299,7 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
             pieces = [current.text()]
             # Movistar sometimes renders the date/time as sibling elements
             # immediately beside the match link instead of inside its card.
-            nearby = parent.children[max(0, index - 2):index] + parent.children[index + 1:index + 4]
+            nearby = parent.children[index + 1:index + 4] + parent.children[max(0, index - 2):index]
             for sibling in nearby:
                 if not isinstance(sibling, Node):
                     continue
