@@ -35,6 +35,7 @@ SERIE_A_HTML = """
 
 LIGUE1_HTML = """
 <html><body>
+<h3>Sábado, 02/01/2027</h3>
 <div class="event">
   <span class="time">20:45</span>
   <a class="competition">Francia Ligue 1</a>
@@ -48,6 +49,7 @@ LIGUE1_HTML = """
 
 BUNDESLIGA_HTML = """
 <html><body>
+<h3>Viernes, 08/01/2027</h3>
 <div class="event">
   <span class="time">18:30</span>
   <a class="competition">Bundesliga</a>
