@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import datetime
@@ -62,6 +64,19 @@ MOVISTAR_HTML = """
 class AlternativeBroadcastSourceTests(unittest.TestCase):
     def setUp(self):
         self.now = int(datetime(2027, 1, 2, 12, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
+
+    def test_direct_script_execution_resolves_sibling_epg_import(self):
+        script = Path(__file__).with_name("update_alternative_broadcasts.py")
+        completed = subprocess.run(
+            [sys.executable, str(script), "--help"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("--site", completed.stdout)
+        self.assertIn("--state", completed.stdout)
 
     def test_extracts_exact_dazn1_channel_rows_and_skips_replays(self):
         rows = alt.extract_channel_schedule(
