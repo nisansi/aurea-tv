@@ -27,7 +27,9 @@ const events = [
  {start:Date.parse('2027-01-03T12:00:00+01:00'),end:Date.parse('2027-01-03T13:50:00+01:00'),
   title:'DIRECTO Inter - Sassuolo Serie A',i:1},
  {start:Date.parse('2027-01-03T10:00:00+01:00'),end:Date.parse('2027-01-03T11:00:00+01:00'),
-  title:'Repetición Inter - Sassuolo Serie A',i:1}
+  title:'Repetición Inter - Sassuolo Serie A',i:1},
+ {start:Date.parse('2027-01-02T20:38:00+01:00'),end:Date.parse('2027-01-02T22:41:00+01:00'),
+  title:'Jornada 17: Monza - Milan T26/27 Serie A Calcio',i:1}
 ];
 const matches = [
  {home:'Roma',away:'Frosinone',start:Date.parse('2027-01-02T18:00:00+01:00'),
@@ -51,6 +53,9 @@ const cases = {
   }),
   noUnrelatedReplay: externalChannelNames({
     home:'Inter',away:'Sassuolo',start:Date.parse('2027-01-03T16:00:00+01:00')
+  }),
+  apiFootballMonzaMilan: externalChannelNames({
+    home:'Monza',away:'AC Milan',start:Date.parse('2027-01-02T21:00:00+01:00')
   })
 };
 console.log(JSON.stringify(cases));
@@ -81,6 +86,10 @@ console.log(JSON.stringify(cases));
     def test_inter_name_variants_match_series_a(self):
         result = self.run_matcher()
         self.assertEqual(result["rawSeriesA"], ["DAZN 2"])
+
+    def test_api_football_fixture_names_match_real_serie_a_epg_listing(self):
+        result = self.run_matcher()
+        self.assertEqual(result["apiFootballMonzaMilan"], ["DAZN 2"])
 
     def test_unrelated_replay_outside_kickoff_window_is_not_assigned(self):
         result = self.run_matcher()
