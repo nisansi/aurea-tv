@@ -30,8 +30,13 @@ const __aureaSportsCenterV2 = (() => {
    .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
    .replace(/\s+/g,' ').trim();
   const aliases={'internazionale milano':'inter','internazionale':'inter','inter milan':'inter',
-   'paris saint germain':'psg','paris sg':'psg','bayern munich':'bayern','bayern munchen':'bayern',
-   'racing club de lens':'lens','racing club lens':'lens','as monaco':'monaco','ogc nice':'nice'};
+   'paris saint germain':'psg','paris sg':'psg','bayern munich':'bayern','bayern munchen':'bayern','fc bayern':'bayern',
+   'racing club de lens':'lens','racing club lens':'lens','as monaco':'monaco','ogc nice':'nice',
+   'borussia monchengladbach':'gladbach','borussia m gladbach':'gladbach','monchengladbach':'gladbach',
+   'fsv mainz 05':'mainz','mainz 05':'mainz','fc koln':'koln','1 fc koln':'koln','koln':'koln',
+   'bayer 04 leverkusen':'leverkusen','bayer leverkusen':'leverkusen','rb leipzig':'leipzig',
+   'eintracht frankfurt':'frankfurt','vfb stuttgart':'stuttgart','sc freiburg':'freiburg',
+   'werder bremen':'bremen','hamburger sv':'hamburg','fc augsburg':'augsburg'};
   return aliases[name]||name;
  };
  const sameExternalTeam = (left,right) => {
