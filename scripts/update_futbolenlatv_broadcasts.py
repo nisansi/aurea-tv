@@ -165,7 +165,7 @@ def normalize_team(value: str) -> str:
         pattern = r"(^| )" + re.escape(source) + r"(?= |$)"
         name = re.sub(pattern, lambda match: match.group(1) + target, name)
     tokens = [token for token in name.split() if token not in STOPWORDS and not re.fullmatch(r"(?:19|20)\d{2}", token)]
-    result = " ".join(tokens)
+    result = " ".join(dict.fromkeys(tokens))
     return ALIASES.get(result, result)
 
 
