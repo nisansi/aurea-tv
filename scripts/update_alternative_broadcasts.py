@@ -47,7 +47,8 @@ CHANNEL_PAGES = {
 }
 # TVEpg publishes a separate, channel-specific schedule with programme titles
 # such as "Serie A Calcio (T26/27): Roma - Frosinone". It complements LST,
-# whose schedule pages can lag behind the current daily listings.
+# whose schedule pages can lag behind the current daily listings. The two feeds
+# are merged only against an exact team pairing and a matching local calendar day.
 TVEPG_CHANNEL_PAGES = {
     "DAZN 1": "https://tvepg.eu/en/spain/c/dazn-1",
     "DAZN 2": "https://tvepg.eu/en/spain/c/dazn-2",
