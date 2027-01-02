@@ -89,6 +89,7 @@ const __aureaSportsCenterV2 = (() => {
     .catch(()=>[])
   ]);
   results.forEach(result=>{if(result.status==='fulfilled')externalFixtures.push(...result.value)});
+  externalFixtures.push(...apiFixtures);
   const seen=new Set();
   for(let i=externalFixtures.length-1;i>=0;i--){
    const key=externalFixtures[i].eventId;
@@ -121,7 +122,10 @@ const __aureaSportsCenterV2 = (() => {
  const externalFixtureCard = m => {
   const st=externalState(m);
   const team=(name,logo)=>'<div class="spro-team-follow spro-external-team"><span class="spro-crest">'+(logo?'<img src="'+attr(logo)+'" alt="" loading="lazy">':crest(name))+'</span><b>'+esc(name)+'</b></div>';
-  return '<article class="spro-match-card spro-external-match"><div class="spro-card-top"><span class="spro-competition">'+esc(m.league)+'</span><span class="spro-state '+st.kind+'">'+(st.kind==='live'?'<i></i>':'')+st.label+'</span></div><div class="spro-card-date">'+esc(labelDate(m.start))+' <b>'+hm(m.start)+'</b></div><div class="spro-card-teams">'+team(m.home,m.homeLogo)+'<div class="spro-score-wrap">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):st.kind==='done'?'RESULTADO':'HORA DE INICIO')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-card-channels">'+(channelsMarkup({...m,channels:externalChannelNames(m)})||'<span class="spro-no-channel">Sin emisión identificada en la guía</span>')+'</div><div class="spro-card-actions">'+star('m:'+m.start+m.home)+'+(m.espnEventId||m.provider==='ESPN'?'<a class="spro-quiet-action" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.espnEventId||m.eventId)+'" target="_blank" rel="noopener noreferrer">Ficha del partido ↗</a>':'<span class="spro-quiet-action">Calendario API-Football</span>')+</div></article>';
+  const detail=m.espnEventId||m.provider==='ESPN'
+   ? '<a class="spro-quiet-action" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.espnEventId||m.eventId)+'" target="_blank" rel="noopener noreferrer">Ficha del partido ↗</a>'
+   : '<span class="spro-quiet-action">Calendario API-Football</span>';
+  return '<article class="spro-match-card spro-external-match"><div class="spro-card-top"><span class="spro-competition">'+esc(m.league)+'</span><span class="spro-state '+st.kind+'">'+(st.kind==='live'?'<i></i>':'')+st.label+'</span></div><div class="spro-card-date">'+esc(labelDate(m.start))+' <b>'+hm(m.start)+'</b></div><div class="spro-card-teams">'+team(m.home,m.homeLogo)+'<div class="spro-score-wrap">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):st.kind==='done'?'RESULTADO':'HORA DE INICIO')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-card-channels">'+(channelsMarkup({...m,channels:externalChannelNames(m)})||'<span class="spro-no-channel">Sin emisión identificada en la guía</span>')+'</div><div class="spro-card-actions">'+star('m:'+m.start+m.home)+detail+'</div></article>';
  };
  const externalFeatureMatch = m => {
   const st=externalState(m);
