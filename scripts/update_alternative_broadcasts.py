@@ -61,7 +61,7 @@ REPEAT_RE = re.compile(
     re.IGNORECASE,
 )
 TIME_RE = re.compile(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*[ap]\.?m\.?)?(?!\d)")
-DATE_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(20\d{2})(?!\d)")
+DATE_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(\d{2}|20\d{2})(?!\d)")
 MONTHS = {
     "jan": 1, "january": 1, "ene": 1, "enero": 1,
     "feb": 2, "february": 2, "febrero": 2,
@@ -135,6 +135,8 @@ def _date_in_text(value: str, now: datetime) -> date | None:
     numeric = DATE_NUMERIC_RE.search(text)
     if numeric:
         day, month, year = (int(part) for part in numeric.groups())
+        if year < 100:
+            year += 2000
         try:
             return date(year, month, day)
         except ValueError:
@@ -176,7 +178,7 @@ def _split_match_label(label: str, allow_dash: bool = False) -> tuple[str, str] 
     text = re.sub(r"^(?:jornada\s+\d+\s*:\s*|matchday\s+\d+\s*:\s*)", "", text, flags=re.I)
     patterns = [r"\s+(?:vs?\.?|versus)\s+"]
     if allow_dash:
-        patterns.append(r"\s*[–—-]\s+")
+        patterns.append(r"\s*[–—-]\s*")
     for pattern in patterns:
         parts = re.split(pattern, text, maxsplit=1, flags=re.I)
         if len(parts) == 2:
