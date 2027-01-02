@@ -13,7 +13,8 @@ import re
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, time as datetime_time, timezone
+from zoneinfo import ZoneInfo
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -248,6 +249,88 @@ def find_broadcast(html: str, home: str, away: str) -> dict[str, list[str]] | No
     return {"channels": channels, "services": services}
 
 
+
+DATE_RE = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(\d{4})(?!\d)")
+MADRID = ZoneInfo("Europe/Madrid")
+
+
+def date_context(node: Node) -> datetime.date | None:
+    """Find the nearest preceding day heading in the event's DOM group."""
+    current = node
+    while current.parent is not None:
+        parent = current.parent
+        try:
+            index = parent.children.index(current)
+        except ValueError:
+            index = len(parent.children)
+        for sibling in reversed(parent.children[:index]):
+            text = sibling.text() if isinstance(sibling, Node) else str(sibling)
+            match = DATE_RE.search(text)
+            if match:
+                day, month, year = (int(value) for value in match.groups())
+                try:
+                    return datetime(year, month, day).date()
+                except ValueError:
+                    return None
+        current = parent
+    return None
+
+
+def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
+    """Extract all date-stamped events from one competition TV guide page."""
+    parser = ScheduleParser()
+    parser.feed(html)
+    candidates: list[tuple[int, int, Node, str, list[str]]] = []
+    for order, node in enumerate(parser.root.walk()):
+        text = node.text()
+        if not text or len(text) > 1600 or not TIME_RE.search(text) or not CHANNEL_RE.search(text):
+            continue
+        anchors = list(node.anchors())
+        teams: list[str] = []
+        seen: set[str] = set()
+        for label in anchors:
+            normalized = normalize_text(label)
+            if not normalized or CHANNEL_RE.search(label):
+                continue
+            if re.search(r"\b(?:serie a|bundesliga|ligue 1|francia|italiana|calcio)\b", normalized):
+                continue
+            team = " ".join(normalize_team(label).split())
+            if not team or team in seen:
+                continue
+            seen.add(team)
+            teams.append(label.strip())
+        if len(teams) < 2:
+            continue
+        candidates.append((len(text), order, node, text, teams))
+
+    selected: dict[str, dict[str, Any]] = {}
+    for _, _, node, text, teams in sorted(candidates, key=lambda item: (item[0], item[1])):
+        event_date = date_context(node)
+        time_match = TIME_RE.search(text)
+        if not event_date or not time_match:
+            continue
+        hour, minute = (int(part) for part in time_match.group(0).split(":"))
+        kickoff = datetime.combine(
+            event_date, datetime_time(hour=hour, minute=minute), tzinfo=MADRID
+        )
+        channels, services = extract_labels(text, list(node.anchors()))
+        if not channels and not services:
+            continue
+        home, away = teams[0], teams[1]
+        key = f"{event_date.isoformat()}|{normalize_team(home)}|{normalize_team(away)}"
+        selected[key] = {
+            "league": league,
+            "date": event_date.isoformat(),
+            "time": time_match.group(0),
+            "timestamp": int(kickoff.timestamp()),
+            "home": home,
+            "away": away,
+            "channels": channels,
+            "services": services,
+            "source": "FutbolenlaTV",
+        }
+    return sorted(selected.values(), key=lambda item: item["timestamp"])
+
 def _read_state(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -319,30 +402,36 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
                 errors[LEAGUES[league_id][0]] = type(error).__name__
 
     found: dict[str, dict[str, Any]] = {}
-    for league_id, league_fixtures in grouped.items():
-        page = pages.get(league_id)
-        if not page:
-            continue
+    for league_id, page in pages.items():
         league_name = LEAGUES[league_id][0]
-        for item in league_fixtures:
-            teams = item.get("teams") or {}
-            home = (teams.get("home") or {}).get("name") or ""
-            away = (teams.get("away") or {}).get("name") or ""
-            if not home or not away:
-                continue
-            broadcast = find_broadcast(page, home, away)
-            if broadcast:
-                key = f"{league_name}|{normalize_team(home)}|{normalize_team(away)}"
-                fixture = item.get("fixture") or {}
-                found[key] = {
-                    "league": league_name,
-                    "fixture_id": fixture.get("id"),
-                    "timestamp": fixture.get("timestamp"),
-                    "home": home,
-                    "away": away,
-                    **broadcast,
-                    "source": "FutbolenlaTV",
-                }
+        schedule_rows = extract_schedule(page, league_name)
+        for row in schedule_rows:
+            # Add the API-Football fixture ID where available, while allowing
+            # FutbolenlaTV to supply future dates outside today's API window.
+            best: tuple[int, dict[str, Any]] | None = None
+            for item in grouped.get(league_id, []):
+                teams = item.get("teams") or {}
+                fixture_home = (teams.get("home") or {}).get("name") or ""
+                fixture_away = (teams.get("away") or {}).get("name") or ""
+                if not (
+                    (normalize_team(fixture_home) == normalize_team(row["home"])
+                     and normalize_team(fixture_away) == normalize_team(row["away"]))
+                    or
+                    (normalize_team(fixture_home) == normalize_team(row["away"])
+                     and normalize_team(fixture_away) == normalize_team(row["home"]))
+                ):
+                    continue
+                fixture_timestamp = int((item.get("fixture") or {}).get("timestamp") or 0)
+                gap = abs(fixture_timestamp - int(row["timestamp"])) if fixture_timestamp else 10**12
+                if gap <= 2 * 60 * 60 and (best is None or gap < best[0]):
+                    best = (gap, item)
+            if best:
+                row["fixture_id"] = (best[1].get("fixture") or {}).get("id")
+            key = (
+                f"{league_name}|{row['date']}|"
+                f"{normalize_team(row['home'])}|{normalize_team(row['away'])}"
+            )
+            found[key] = row
 
     # Keep the last known successful source data if a provider is temporarily
     # unavailable. Only advance fetched_at when at least one source page loaded.
