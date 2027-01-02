@@ -110,6 +110,9 @@ jobs:
       - name: Test expanded football leagues and Sports Center
         run: python scripts/test_sports_center.py --package package
 
+      - name: Test real EPG-to-fixture broadcaster matching
+        run: python -m unittest scripts.test_external_broadcast_matching -v
+
       - name: Install redesigned football match detail
         run: python scripts/patch_match_center.py --package package
 
