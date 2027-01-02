@@ -170,12 +170,43 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
         self.assertEqual(monza["channels"], ["M+ Vamos", "M+ #Vamos Bar"])
         self.assertGreater(monza["timestamp"], 0)
 
+    def test_legacy_cache_schema_forces_a_fresh_three_league_parse(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = root / "dist"
+            state = root / ".cache" / "state.json"
+            site.mkdir()
+            state.parent.mkdir(parents=True)
+            state.write_text(json.dumps({
+                "fetched_at": "2027-01-02T10:00:00+00:00",
+                "fixtures": [{"league": "Serie A", "home": "Old", "away": "Row"}],
+            }), encoding="utf-8")
+            pages = {
+                "https://www.futbolenlatv.es/competicion/calcio-serie-a": SERIE_A_HTML,
+                "https://www.futbolenlatv.es/competicion/ligue-1": LIGUE1_HTML,
+                "https://www.futbolenlatv.es/competicion/bundesliga": BUNDESLIGA_HTML,
+            }
+            with patch(
+                "scripts.update_futbolenlatv_broadcasts.fetch_page",
+                side_effect=lambda url: pages[url],
+            ) as fetch:
+                result = update(site, state, now=1_798_884_300)
+            self.assertEqual(fetch.call_count, 3)
+            self.assertNotIn("cache_skipped", result)
+            self.assertEqual(result["source_fixture_counts"], {
+                "Serie A": 2, "Ligue 1": 1, "Bundesliga": 1
+            })
+            refreshed = json.loads(state.read_text(encoding="utf-8"))
+            self.assertEqual(refreshed["schema_version"], 2)
+            self.assertNotIn("Old", [item["home"] for item in refreshed["fixtures"]])
+
     def test_recent_cache_skips_network_and_keeps_saved_broadcasts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             site = root / "dist"
             state = root / ".cache" / "state.json"
             saved = {
+                "schema_version": 2,
                 "fetched_at": "2027-01-02T10:00:00+00:00",
                 "fixtures": [{
                     "league": "Serie A",
