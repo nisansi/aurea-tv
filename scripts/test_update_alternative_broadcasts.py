@@ -100,6 +100,24 @@ MOVISTAR_ADJACENT_HTML = """
 """
 
 
+MOVISTAR_TEXT_SIBLING_HTML = """
+<html><body>
+  <section>
+    <h2>Fútbol · Serie A</h2>
+    <div><a href="/programa/20">Jornada 18: Juventus - Torino</a></div>
+    mié 6 - 12:20h
+    <div><a href="/programa/21">Jornada 18: Atalanta - Como</a></div>
+    mié 6 - 17:50h
+  </section>
+  <section>
+    <h2>Fútbol · Bundesliga</h2>
+    <div><a href="/programa/22">Jornada 15: Borussia Mönchengladbach- Bayern Múnich</a></div>
+    vie 9 - 18:20h
+  </section>
+</body></html>
+"""
+
+
 class AlternativeBroadcastSourceTests(unittest.TestCase):
     def setUp(self):
         self.now = int(datetime(2027, 1, 2, 12, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
@@ -163,6 +181,18 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertEqual(by_home["Borussia Mönchengladbach"]["date"], "2027-01-09")
         self.assertEqual(by_home["Lens"]["league"], "Ligue 1")
         self.assertEqual(by_home["Lens"]["date"], "2027-01-03")
+
+    def test_movistar_bare_text_siblings_supply_date_and_time(self):
+        rows = alt.extract_movistar_matches(
+            MOVISTAR_TEXT_SIBLING_HTML,
+            datetime.fromtimestamp(self.now, alt.MADRID),
+        )
+        self.assertEqual(len(rows), 3)
+        by_home = {row["home"]: row for row in rows}
+        self.assertEqual(by_home["Juventus"]["date"], "2027-01-06")
+        self.assertEqual(by_home["Juventus"]["program_time"], "12:20")
+        self.assertEqual(by_home["Atalanta"]["date"], "2027-01-06")
+        self.assertEqual(by_home["Borussia Mönchengladbach"]["date"], "2027-01-09")
 
     def test_movistar_adjacent_metadata_is_parsed_and_other_leagues_are_excluded(self):
         rows = alt.extract_movistar_matches(
