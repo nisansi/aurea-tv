@@ -296,9 +296,9 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
             and re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", _anchor_label(node), re.I)
         ]
         if len(jornada_links) == 1 and len(current.text()) <= 1400:
-            card_text = current.text()
-            if TIME_RE.search(card_text) and _movistar_day(card_text, now):
-                break
+            candidate_text = current.text()
+            if TIME_RE.search(candidate_text) and _movistar_day(candidate_text, now):
+                card_text = candidate_text
 
         if league is None:
             for sibling in reversed(parent.children[:index]):
@@ -315,6 +315,8 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
                 if re.search(r"\bligue\s*1\b", heading, re.I):
                     league = "Ligue 1"
                     break
+        if league is not None and card_text:
+            break
         current = parent
 
     event_date = _movistar_day(card_text, now) if card_text else None
