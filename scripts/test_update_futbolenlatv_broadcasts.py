@@ -128,21 +128,33 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
 
             public = json.loads((site / "external-broadcasts.json").read_text(encoding="utf-8"))
             self.assertEqual(fetch.call_count, 3)
-            self.assertEqual(result["matched"], 3)
+            self.assertEqual(result["matched"], 4)
             saved = json.loads(state.read_text(encoding="utf-8"))
             self.assertTrue(all(item.get("timestamp") for item in saved["fixtures"]))
             self.assertEqual(
-                next(item for item in saved["fixtures"] if item["home"] == "Inter Milan")["fixture_id"],
-                2,
+                next(item for item in saved["fixtures"] if item["home"] == "Monza")["fixture_id"],
+                1,
             )
+            inter = next(item for item in saved["fixtures"] if item["home"] == "Inter Milan")
+            self.assertIsNone(inter.get("fixture_id"))
             self.assertEqual(
                 {item["league"] for item in public["fixtures"]},
                 {"Serie A", "Ligue 1", "Bundesliga"},
             )
             self.assertEqual(
                 {item["home"] for item in public["fixtures"]},
-                {"Monza", "AS Monaco", "Borussia Mönchengladbach"},
+                {"Monza", "Inter Milan", "AS Monaco", "Borussia M'gladbach"},
             )
+
+    def test_extract_schedule_reads_date_time_and_channels_from_competition_html(self):
+        from scripts.update_futbolenlatv_broadcasts import extract_schedule
+        rows = extract_schedule(SERIE_A_HTML, "Serie A")
+        monza = next(item for item in rows if item["home"] == "Monza")
+        self.assertEqual(monza["date"], "2027-01-02")
+        self.assertEqual(monza["time"], "20:45")
+        self.assertEqual(monza["services"], ["DAZN"])
+        self.assertEqual(monza["channels"], ["M+ Vamos", "M+ #Vamos Bar"])
+        self.assertGreater(monza["timestamp"], 0)
 
     def test_recent_cache_skips_network_and_keeps_saved_broadcasts(self):
         with tempfile.TemporaryDirectory() as tmp:
