@@ -304,6 +304,19 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
             continue
         candidates.append((len(text), order, node, text, teams))
 
+    for length, order, node, text, teams in candidates:
+        normalized_teams = [normalize_team(team) for team in teams]
+        if league == "Serie A" and "monza" in normalized_teams and "milan" in normalized_teams:
+            print("FUTBOLENLATV_CANDIDATE " + json.dumps({
+                "length": length,
+                "order": order,
+                "tag": node.tag,
+                "attrs": node.attrs,
+                "teams": teams,
+                "anchors": list(node.anchors()),
+                "text": text[:700],
+            }, ensure_ascii=False))
+
     selected: dict[str, dict[str, Any]] = {}
     for _, _, node, text, teams in sorted(candidates, key=lambda item: (item[0], item[1])):
         event_date = date_context(node)
@@ -373,7 +386,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
     else:
         previous = 0
 
-    if state.get("schema_version") == 4 and previous and now - previous < max_age:
+    if state.get("schema_version") == 5 and previous and now - previous < max_age:
         _write_public(site, state)
         return {"fixtures": len(state.get("fixtures", [])), "cache_skipped": 1, "sources_ok": 0}
 
@@ -460,7 +473,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
             for item in [*retained, *found.values()]
         }
         state = {
-            "schema_version": 4,
+            "schema_version": 5,
             "fetched_at": datetime.fromtimestamp(now, timezone.utc).isoformat(),
             "fixtures": sorted(merged.values(), key=lambda item: (item["timestamp"], item["league"])),
             "source_errors": errors,
