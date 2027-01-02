@@ -110,6 +110,52 @@ jobs:
       - name: Test expanded football leagues and Sports Center
         run: python scripts/test_sports_center.py --package package
 
+      - name: Install redesigned football match detail
+        run: python scripts/patch_match_center.py --package package
+
+      - name: Test redesigned football match detail
+        run: python scripts/test_match_center.py --package package
+
+      - name: Apply premium Match Center finishing layer
+        run: python scripts/patch_match_center_luxury.py --package package
+
+      - name: Test premium Match Center finishing layer
+        run: python scripts/test_match_center_luxury.py --package package
+
+      - name: Install API-Football lineup adapter
+        run: python scripts/patch_api_football_lineups.py --package package
+
+      - name: Test API-Football lineup integration
+        run: python -m unittest scripts.test_update_api_football_lineups scripts.test_patch_api_football_lineups -v
+
+      - name: Prepare API-Football lineups cache key (Madrid)
+        id: api_football_lineups_cache_key
+        run: echo "key=aurea-api-football-lineups-$(TZ=Europe/Madrid date +%F-%H)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore API-Football lineups state
+        id: api_football_lineups_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/api-football-lineups/state.json
+          key: ${{ steps.api_football_lineups_cache_key.outputs.key }}
+          restore-keys: |
+            aurea-api-football-lineups-
+
+      - name: Refresh official lineups from API-Football
+        id: api_football_lineups_refresh
+        continue-on-error: true
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python scripts/update_api_football_lineups.py --site "$SITE_DIR" --state .cache/api-football-lineups/state.json
+
+      - name: Save API-Football lineups state
+        if: steps.api_football_lineups_refresh.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/api-football-lineups/state.json
+          key: ${{ steps.api_football_lineups_cache_key.outputs.key }}
+
       - name: Validate packaged JavaScript syntax
         run: |
           set -euo pipefail
