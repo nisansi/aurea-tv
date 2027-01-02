@@ -106,6 +106,37 @@ class ApiFootballLineupsTests(unittest.TestCase):
         self.assertEqual(record["fixture"]["elapsed"], 67)
         self.assertEqual(record["goals"], {"home": 2, "away": 1})
 
+    def test_refresh_publishes_external_league_fixtures_from_existing_date_queries(self):
+        madrid = ZoneInfo("Europe/Madrid")
+        now = int(datetime(2027, 1, 2, 18, 0, tzinfo=madrid).timestamp())
+        fixtures = []
+        for fixture_id, league_id, league_name in (
+            (2001, 135, "Serie A"),
+            (2002, 61, "Ligue 1"),
+            (2003, 78, "Bundesliga"),
+            (2004, 39, "Premier League"),
+        ):
+            fixture = self.sample_fixture(fixture_id, now + 2 * 3600)
+            fixture["league"] = {"id": league_id, "name": league_name, "season": 2026}
+            fixtures.append(fixture)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site, state_path = root / "dist", root / ".cache" / "state.json"
+            with patch("scripts.update_api_football_lineups._api_get", side_effect=[
+                {"response": fixtures}, {"response": []}, {"response": []},
+            ]) as api:
+                result = refresh(site, state_path, "test-key", now)
+
+            public = json.loads((site / "external-fixtures.json").read_text(encoding="utf-8"))
+            self.assertEqual(api.call_count, 3)
+            self.assertEqual(result["external_league_fixtures"], 3)
+            self.assertEqual(
+                {item["league"]["id"] for item in public["fixtures"]},
+                {61, 78, 135},
+            )
+            self.assertNotIn("test-key", (site / "external-fixtures.json").read_text(encoding="utf-8"))
+
     def test_clean_lineups_keeps_starting_eleven_substitutes_and_grid(self):
         fixture = {"lineups": [{
             "team": {"id": 10, "name": "Home FC", "logo": "home.png"},
