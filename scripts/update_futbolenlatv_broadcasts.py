@@ -299,7 +299,7 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
                 continue
             seen.add(team)
             teams.append(label.strip())
-        if len(teams) < 2:
+        if len(teams) != 2:
             continue
         candidates.append((len(text), order, node, text, teams))
 
@@ -317,7 +317,12 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
         if not channels and not services:
             continue
         home, away = teams[0], teams[1]
-        key = f"{event_date.isoformat()}|{normalize_team(home)}|{normalize_team(away)}"
+        # A wrapper node can inherit the previous date heading and repeat
+        # the same match. Candidates are processed smallest-first, so preserve
+        # the most specific event row and discard wider duplicate containers.
+        key = f"{normalize_team(home)}|{normalize_team(away)}"
+        if key in selected:
+            continue
         selected[key] = {
             "league": league,
             "date": event_date.isoformat(),
