@@ -316,7 +316,7 @@ def write_public_league_fixtures(site: Path, state: dict[str, Any]) -> None:
     }
     target = site / "external-fixtures.json"
     target.write_text(
-        json.dumps(public, ensure_ascii=False, separators=(",", ":")) + "\\n",
+        json.dumps(public, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
 
