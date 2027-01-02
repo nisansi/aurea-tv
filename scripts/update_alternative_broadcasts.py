@@ -596,9 +596,10 @@ def _write_state(path: Path, state: dict[str, Any]) -> None:
 
 def _write_public(site: Path, base: dict[str, Any], state: dict[str, Any]) -> None:
     public = dict(base)
-    public["provider"] = "FutbolenlaTV + Live Soccer TV + Movistar Plus+"
+    public["provider"] = "FutbolenlaTV + Live Soccer TV + TVEpg.eu + Movistar Plus+"
     public["alternative_sources"] = {
-        "Live Soccer TV": state.get("channel_counts", {}),
+        "Live Soccer TV + TVEpg.eu": state.get("channel_counts", {}),
+        "TVEpg.eu": state.get("tvepg_count", 0),
         "Movistar Plus+": state.get("movistar_count", 0),
     }
     public["fixtures"] = base.get("fixtures", [])
@@ -669,6 +670,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
             "channel_rows": channel_rows,
             "movistar_rows": movistar_rows,
             "channel_counts": channel_counts,
+            "tvepg_count": sum(len(rows) for rows in tvepg_rows_by_channel.values()),
             "movistar_count": len(movistar_rows),
             "source_errors": errors,
         }
