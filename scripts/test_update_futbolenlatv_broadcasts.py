@@ -150,6 +150,30 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
                 {"Monza", "Inter Milan", "AS Monaco", "Borussia M'gladbach"},
             )
 
+    def test_extract_schedule_discards_parent_container_duplicate_with_previous_date(self):
+        from scripts.update_futbolenlatv_broadcasts import extract_schedule
+        html = """
+        <html><body>
+          <h3>Viernes, 08/01/2027</h3>
+          <div class="day-wrapper">
+            <h3>Sábado, 09/01/2027</h3>
+            <div class="event">
+              <span class="time">15:30</span>
+              <a class="competition">Bundesliga</a>
+              <a class="home">Hoffenheim</a>
+              <a class="away">SV Elversberg</a>
+              <a class="channel">DAZN (Ver en directo)</a>
+            </div>
+          </div>
+        </body></html>
+        """
+        rows = extract_schedule(html, "Bundesliga")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["date"], "2027-01-09")
+        self.assertEqual(rows[0]["time"], "15:30")
+        self.assertEqual(rows[0]["home"], "Hoffenheim")
+        self.assertEqual(rows[0]["away"], "SV Elversberg")
+
     def test_extract_schedule_reads_date_time_and_channels_from_competition_html(self):
         from scripts.update_futbolenlatv_broadcasts import extract_schedule
         rows = extract_schedule(SERIE_A_HTML, "Serie A")
