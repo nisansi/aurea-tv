@@ -172,6 +172,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         monaco = next(row for row in rows if row["home"] == "Mónaco")
         self.assertEqual(monaco["away"], "Niza")
         self.assertEqual(monaco["date"], "2027-01-03")
+        self.assertEqual(monaco["league"], "Ligue 1")
 
     def test_tvepg_channel_rows_merge_into_the_exact_fixture_not_other_matches(self):
         base = [
