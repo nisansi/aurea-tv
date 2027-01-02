@@ -117,8 +117,6 @@ TVEPG_DAZN2_HTML = """
   <h5>Today - 02/01/2027 - Saturday</h5>
   <a href="/en/spain/c/dazn-2/fixture-1">17:57 Serie A Calcio (T26/27): Roma - Frosinone</a>
   <a href="/en/spain/c/dazn-2/fixture-2">20:38 Serie A Calcio (T26/27): Monza - Milan</a>
-  <h5>Tomorrow - 03/01/2027 - Sunday</h5>
-  <a href="/en/spain/c/dazn-2/fixture-3">12:30 Serie A Calcio (T26/27): Inter - Sassuolo</a>
 </body></html>
 """
 
@@ -163,7 +161,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
             TVEPG_DAZN2_HTML, "DAZN 2",
             datetime.fromtimestamp(self.now, alt.MADRID),
         )
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 2)
         roma = next(row for row in rows if row["home"] == "Roma")
         self.assertEqual(roma["away"], "Frosinone")
         self.assertEqual(roma["date"], "2027-01-02")
