@@ -130,25 +130,35 @@ const __aureaSportsCenterV2 = (() => {
    }
   }
   const broadcastRows=Array.isArray(broadcastPayload?.fixtures)?broadcastPayload.fixtures:[];
-  let broadcastMatches=0;
-  for(const match of externalFixtures){
-   const hit=broadcastRows.find(item=>{
-    if(item.league!==match.league)return false;
-    const timestamp=Number(item.timestamp||0)*1000;
-    if(timestamp&&Math.abs(timestamp-match.start)>2*60*60*1000)return false;
-    return (sameExternalTeam(item.home,match.home)&&sameExternalTeam(item.away,match.away))
-      ||(sameExternalTeam(item.home,match.away)&&sameExternalTeam(item.away,match.home));
-   });
-   if(hit){
-    match.broadcastChannels=Array.isArray(hit.channels)?hit.channels:[];
-    match.broadcastServices=Array.isArray(hit.services)?hit.services:[];
-    match.broadcastSource=hit.source||'FutbolenlaTV';
-    broadcastMatches++;
+  let broadcastMatches=0,broadcastOnlyFixtures=0;
+  for(const item of broadcastRows){
+   const start=Number(item.timestamp||0)*1000;
+   if(!Number.isFinite(start)||start<=0||!item.home||!item.away||!item.league)continue;
+   let match=externalFixtures.find(candidate=>candidate.league===item.league
+    &&Math.abs(candidate.start-start)<=2*60*60*1000
+    &&((sameExternalTeam(item.home,candidate.home)&&sameExternalTeam(item.away,candidate.away))
+      ||(sameExternalTeam(item.home,candidate.away)&&sameExternalTeam(item.away,candidate.home))));
+   if(!match){
+    const state=start>Date.now()?'pre':start+2*60*60*1000>Date.now()?'in':'post';
+    const key=[item.league,start,normalizeExternalTeam(item.home),normalizeExternalTeam(item.away)].join(':');
+    match={
+     external:true,eventId:'ftv:'+key,provider:'FutbolenlaTV',league:item.league,
+     home:item.home,away:item.away,homeLogo:'',awayLogo:'',start,end:start+2*60*60*1000,
+     state,score:'',clock:'',channels:[],idx:-1
+    };
+    externalFixtures.push(match);
+    broadcastOnlyFixtures++;
    }
+   match.broadcastChannels=Array.isArray(item.channels)?item.channels:[];
+   match.broadcastServices=Array.isArray(item.services)?item.services:[];
+   match.broadcastSource=item.source||'FutbolenlaTV';
+   match.broadcastSourceUrl=item.source_url||'';
+   broadcastMatches++;
   }
   console.info('Áurea external broadcast schedule:',{
    fixtureCount:externalFixtures.length,
    broadcastMatches,
+   broadcastOnlyFixtures,
    sourceFixtures:broadcastRows.length
   });
   externalFixtures.sort((a,b)=>a.start-b.start);
@@ -169,7 +179,9 @@ const __aureaSportsCenterV2 = (() => {
   const team=(name,logo)=>'<div class="spro-team-follow spro-external-team"><span class="spro-crest">'+(logo?'<img src="'+attr(logo)+'" alt="" loading="lazy">':crest(name))+'</span><b>'+esc(name)+'</b></div>';
   const detail=m.espnEventId||m.provider==='ESPN'
    ? '<a class="spro-quiet-action" href="https://www.espn.com/soccer/match/_/gameId/'+attr(m.espnEventId||m.eventId)+'" target="_blank" rel="noopener noreferrer">Ficha del partido ↗</a>'
-   : '<span class="spro-quiet-action">Calendario API-Football</span>';
+   : m.provider==='FutbolenlaTV'&&m.broadcastSourceUrl
+    ? '<a class="spro-quiet-action" href="'+attr(m.broadcastSourceUrl)+'" target="_blank" rel="noopener noreferrer">Agenda TV ↗</a>'
+    : '<span class="spro-quiet-action">Calendario API-Football</span>';
   return '<article class="spro-match-card spro-external-match"><div class="spro-card-top"><span class="spro-competition">'+esc(m.league)+'</span><span class="spro-state '+st.kind+'">'+(st.kind==='live'?'<i></i>':'')+st.label+'</span></div><div class="spro-card-date">'+esc(labelDate(m.start))+' <b>'+hm(m.start)+'</b></div><div class="spro-card-teams">'+team(m.home,m.homeLogo)+'<div class="spro-score-wrap">'+(st.score?'<strong class="spro-score">'+esc(st.score)+'</strong>':'<strong class="spro-vs">VS</strong>')+'<small>'+(st.kind==='live'?esc(m.clock||'EN JUEGO'):st.kind==='done'?'RESULTADO':'HORA DE INICIO')+'</small></div>'+team(m.away,m.awayLogo)+'</div><div class="spro-card-channels">'+externalBroadcastMarkup(m)+'</div><div class="spro-card-actions">'+star('m:'+m.start+m.home)+detail+'</div></article>';
  };
  const externalFeatureMatch = m => {
