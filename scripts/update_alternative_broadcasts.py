@@ -299,8 +299,10 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
             pieces = [current.text()]
             # Movistar sometimes renders the date/time as sibling elements
             # immediately beside the match link instead of inside its card.
-            nearby = parent.children[index + 1:index + 4] + parent.children[max(0, index - 2):index]
-            for sibling in nearby:
+            # Only inspect following siblings up to the next match card.
+            # Previous siblings belong to the previous programme and can
+            # otherwise attach the wrong day/time to this fixture.
+            for sibling in parent.children[index + 1:index + 6]:
                 if isinstance(sibling, Node):
                     sibling_has_match = any(
                         node.tag == "a"
@@ -308,7 +310,7 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
                         for node in sibling.walk()
                     )
                     if sibling_has_match:
-                        continue
+                        break
                     sibling_text = sibling.text()
                 else:
                     # HTMLParser stores bare text between tags as strings;
@@ -327,19 +329,28 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
                 if not isinstance(sibling, Node):
                     continue
                 heading = sibling.text()
-                if not re.search(r"\bf[uú]tbol\b", heading, re.I):
-                    continue
-                if re.search(r"\bserie\s+a\b", heading, re.I):
-                    league = "Serie A"
-                elif re.search(r"\bbundesliga\b", heading, re.I):
-                    league = "Bundesliga"
-                elif re.search(r"\bligue\s*1\b", heading, re.I):
-                    league = "Ligue 1"
-                else:
-                    # Do not let an earlier Serie A/Bundesliga/Ligue 1
-                    # heading leak into another football competition.
+                if re.search(r"\bf[uú]tbol\b", heading, re.I):
+                    if re.search(r"\bserie\s+a\b", heading, re.I):
+                        league = "Serie A"
+                    elif re.search(r"\bbundesliga\b", heading, re.I):
+                        league = "Bundesliga"
+                    elif re.search(r"\bligue\s*1\b", heading, re.I):
+                        league = "Ligue 1"
+                    else:
+                        league = "__other__"
+                    break
+                if re.search(
+                    r"\b(baloncesto|liga endesa|euroliga|rugby|tenis|golf|"
+                    r"motor|f1|motogp|p[aá]del|ciclismo|ciclocross|"
+                    r"baloncesto femenino|liga femenina)\b",
+                    heading,
+                    re.I,
+                ):
+                    # Every new sport section resets the previous football
+                    # competition, preventing e.g. basketball rows from
+                    # inheriting the last Ligue 1 heading.
                     league = "__other__"
-                break
+                    break
         if league is not None and card_text:
             break
         current = parent
