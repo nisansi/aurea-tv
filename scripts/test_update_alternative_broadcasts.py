@@ -157,7 +157,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
             saved = published["fixtures"][0]
             self.assertEqual(saved["channels"], ["DAZN 1"])
             self.assertIn("Movistar Plus+", saved["services"])
-            self.assertIn("DAZN 1", saved["sources"])
+            self.assertIn("Live Soccer TV", saved["sources"])
             self.assertEqual(result["dazn_linear_matches"], 1)
             self.assertEqual(result["movistar_app_matches"], 1)
 
