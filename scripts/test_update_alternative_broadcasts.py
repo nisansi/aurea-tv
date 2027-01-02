@@ -125,6 +125,11 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertTrue(any(row["home"] == "Monza" and row["away"] == "Milan" for row in rows))
         self.assertTrue(any("Mönchengladbach" in row["home"] for row in rows))
 
+    def test_cologne_and_colonia_names_normalize_to_the_same_team(self):
+        official_name = alt.normalize_team("1. FC Köln")
+        self.assertEqual(alt.normalize_team("Colonia"), official_name)
+        self.assertEqual(alt.normalize_team("Cologne"), official_name)
+
     def test_movistar_agenda_extracts_competition_and_future_calendar_date(self):
         rows = alt.extract_movistar_matches(
             MOVISTAR_FUTURE_HTML,
