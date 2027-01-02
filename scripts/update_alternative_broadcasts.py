@@ -644,7 +644,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
     except (TypeError, ValueError):
         age = max_age + 1
 
-    if state.get("schema_version") == 8 and age < max_age and isinstance(state.get("channel_rows"), list):
+    if state.get("schema_version") == 9 and age < max_age and isinstance(state.get("channel_rows"), list):
         channel_rows = state["channel_rows"]
         movistar_rows = state.get("movistar_rows", [])
         cache_skipped = 1
@@ -686,7 +686,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
             for channel in CHANNEL_PAGES
         }
         state = {
-            "schema_version": 8,
+            "schema_version": 9,
             "fetched_at": datetime.fromtimestamp(now_epoch, MADRID).isoformat(),
             "channel_rows": channel_rows,
             "movistar_rows": movistar_rows,
