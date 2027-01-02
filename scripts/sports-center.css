@@ -232,3 +232,7 @@
 #football .spro-broadcast-label{display:block;width:100%;font-size:9px;letter-spacing:.13em;font-weight:800;color:var(--spro-muted,#8b93a5);margin:0 0 5px}
 #football .spro-broadcast-link{display:inline-flex;align-items:center;gap:5px;margin:2px 6px 2px 0;padding:6px 10px;border:1px solid rgba(92,190,145,.28);border-radius:999px;background:rgba(42,160,112,.09);color:var(--spro-text,#dfe9e5);font-size:11px;font-weight:750;text-decoration:none}
 #football .spro-broadcast-link:hover{border-color:rgba(92,190,145,.65);background:rgba(42,160,112,.16)}
+#football .spro-broadcast-external,#football .spro-broadcast-streaming{display:inline-flex;align-items:center;gap:4px;flex:none;margin:1px 5px 1px 0;padding:5px 8px;border:1px solid var(--spro-line,rgba(160,170,190,.25));border-radius:8px;background:var(--spro-surface,rgba(120,130,150,.08));color:var(--spro-text,#dfe9e5);font-size:9px;font-weight:750;white-space:nowrap}
+#football .spro-broadcast-streaming{border-style:dashed;color:var(--spro-muted,#9ba5b6);background:rgba(130,140,160,.06)}
+#football .spro-feature-bottom .spro-broadcast-streaming{font-size:10px}
+
