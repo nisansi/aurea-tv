@@ -202,6 +202,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             site.mkdir()
             state.parent.mkdir(parents=True)
             state.write_text(json.dumps({
+                "schema_version": 2,
                 "fetched_at": "2027-01-02T10:00:00+00:00",
                 "fixtures": [{"league": "Serie A", "home": "Old", "away": "Row"}],
             }), encoding="utf-8")
