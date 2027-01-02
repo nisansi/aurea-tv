@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from scripts.update_api_football_lineups import (
     _describe_api_errors, _fixture_dates, _recent_sync, clean_lineups, merge_details, refresh, update_state,
+    write_public_league_fixtures,
 )
 
 
@@ -68,6 +69,42 @@ class ApiFootballLineupsTests(unittest.TestCase):
             self.assertEqual(api.call_args_list[2].args[1], {"id": 1001})
             public = json.loads((site / "lineups.json").read_text(encoding="utf-8"))
             self.assertEqual(len(public["matches"][0]["lineups"]), 2)
+
+    def test_public_external_fixture_feed_contains_only_the_three_new_leagues(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "dist"
+            state = {
+                "league_fixtures_updated_at": "2027-01-02T18:00:00+01:00",
+                "league_fixtures": [
+                    {"fixture": {"id": 1, "timestamp": 1_800_000_000},
+                     "league": {"id": 135, "name": "Serie A"}},
+                    {"fixture": {"id": 2, "timestamp": 1_800_000_001},
+                     "league": {"id": 61, "name": "Ligue 1"}},
+                    {"fixture": {"id": 3, "timestamp": 1_800_000_002},
+                     "league": {"id": 78, "name": "Bundesliga"}},
+                    {"fixture": {"id": 4, "timestamp": 1_800_000_003},
+                     "league": {"id": 39, "name": "Premier League"}},
+                ],
+            }
+            write_public_league_fixtures(site, state)
+            public = json.loads((site / "external-fixtures.json").read_text(encoding="utf-8"))
+            self.assertEqual(public["provider"], "API-Football")
+            self.assertEqual(
+                {item["league"]["id"] for item in public["fixtures"]},
+                {61, 78, 135},
+            )
+            self.assertEqual(len(public["fixtures"]), 3)
+
+    def test_fixture_record_keeps_score_and_status_for_external_match_cards(self):
+        fixture = self.sample_fixture(1234, 1_800_000_000)
+        fixture["league"] = {"id": 78, "name": "Bundesliga", "season": 2026}
+        fixture["fixture"]["status"] = {"short": "2H", "elapsed": 67}
+        fixture["goals"] = {"home": 2, "away": 1}
+        from scripts.update_api_football_lineups import _fixture_record
+        record = _fixture_record(fixture)
+        self.assertEqual(record["fixture"]["status"], "2H")
+        self.assertEqual(record["fixture"]["elapsed"], 67)
+        self.assertEqual(record["goals"], {"home": 2, "away": 1})
 
     def test_clean_lineups_keeps_starting_eleven_substitutes_and_grid(self):
         fixture = {"lineups": [{
