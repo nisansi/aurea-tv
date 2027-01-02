@@ -147,11 +147,15 @@ const __aureaSportsCenterV2 = (() => {
  };
  const externalChannelNames = m => {
   const normTeam = value => {
-   const normalized=norm(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+   let normalized=norm(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
     .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
     .replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ').trim());
-   return externalBroadcastAliases[normalized]||normalized;
+   for(const [source,target] of Object.entries(externalBroadcastAliases)){
+    const phrase=new RegExp('(^| )'+source+'(?= |$)','g');
+    normalized=normalized.replace(phrase,(_,prefix)=>prefix+target);
+   }
+   return normalized;
   };
   const home=normTeam(m.home),away=normTeam(m.away);
   if(!home||!away)return [];
