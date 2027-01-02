@@ -183,7 +183,7 @@ const __aureaSportsCenterV2 = (() => {
    if(!daznAppLeagues.has(match.league))continue;
    if(!Array.isArray(match.broadcastServices))match.broadcastServices=[];
    const daznLinear=[...externalChannelNames(match),...(match.broadcastChannels||[])]
-    .some(name=>/^DAZN\\s*[1-4](?:\\s|$)/i.test(String(name||'')));
+    .some(name=>/^DAZN\s*[1-4](?:\s|$)/i.test(String(name||'')));
    if(!daznLinear&&!match.broadcastServices.includes('DAZN'))match.broadcastServices.push('DAZN');
   }
   console.info('Áurea external broadcast schedule:',{
@@ -330,7 +330,7 @@ const __aureaSportsCenterV2 = (() => {
  };
  const channelsMarkup = m => (m.channels||[]).map(n=>catalog.findIndex(c=>c.name===n)).filter(i=>i>=0).map(i=>channel(i)).join('');
  const hasDaznLinear = (m, epgNames=externalChannelNames(m)) =>
-  [...epgNames,...(m.broadcastChannels||[])].some(name=>/^DAZN\\s*[1-4](?:\\s|$)/i.test(String(name||'')));
+  [...epgNames,...(m.broadcastChannels||[])].some(name=>/^DAZN\s*[1-4](?:\s|$)/i.test(String(name||'')));
  const externalBroadcastMarkup = m => {
   const epgNames=externalChannelNames(m);
   const epg=channelsMarkup({...m,channels:epgNames});
