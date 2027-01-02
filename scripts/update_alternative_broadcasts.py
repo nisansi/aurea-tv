@@ -340,7 +340,7 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
                         league = "__other__"
                     break
                 if re.search(
-                    r"\b(baloncesto|liga endesa|euroliga|rugby|tenis|golf|"
+                    r"\b(baloncesto|liga endesa|euroliga|eurocup|rugby|tenis|golf|"
                     r"motor|f1|motogp|p[aá]del|ciclismo|ciclocross|"
                     r"baloncesto femenino|liga femenina)\b",
                     heading,
