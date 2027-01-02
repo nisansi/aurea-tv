@@ -136,7 +136,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             monza = next(item for item in saved["fixtures"] if item["home"] == "Monza")
             self.assertEqual(monza["date"], "2027-01-02")
             self.assertEqual(monza["time"], "20:45")
-            self.assertEqual(monza["timestamp"], serie_a_kickoff)
+            self.assertEqual(monza["timestamp"], int(datetime(2027, 1, 2, 20, 45, tzinfo=ZoneInfo("Europe/Madrid")).timestamp()))
             inter = next(item for item in saved["fixtures"] if item["home"] == "Inter Milan")
             self.assertIsNone(inter.get("fixture_id"))
             self.assertEqual(
