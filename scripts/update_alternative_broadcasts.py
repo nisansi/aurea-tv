@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""Enrich Serie A, Bundesliga and Ligue 1 broadcasts from independent channel schedules.
+
+Live Soccer TV is used only to add a DAZN linear channel when its channel-specific
+schedule lists the exact fixture. Movistar Plus' official agenda is used only to
+confirm its app/platform availability; it is never converted into a guessed dial.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+from datetime import date, datetime, timedelta
+from html import unescape
+from pathlib import Path
+from typing import Any
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+from scripts.update_futbolenlatv_broadcasts import (
+    Node,
+    ScheduleParser,
+    normalize_team,
+)
+
+MADRID = ZoneInfo("Europe/Madrid")
+MAX_AGE_SECONDS = 45 * 60
+USER_AGENT = (
+    "Mozilla/5.0 (compatible; AureaTV/1.0; "
+    "+https://github.com/nisansi/aurea-tv)"
+)
+CHANNEL_PAGES = {
+    "DAZN 1": "https://www.livesoccertv.com/channels/dazn-1-spain/",
+    "DAZN 2": "https://www.livesoccertv.com/channels/dazn-2-spain/",
+    "DAZN 3": "https://www.livesoccertv.com/channels/dazn-3-spain/",
+    "DAZN 4": "https://www.livesoccertv.com/channels/dazn-4-spain/",
+}
+MOVISTAR_URL = "https://www.movistarplus.es/deportes/programacion"
+REPEAT_RE = re.compile(
+    r"\b(repeat|replay|repeticion|repetición|highlights|resumen|on demand)\b",
+    re.IGNORECASE,
+)
+TIME_RE = re.compile(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*[ap]\.?m\.?)?(?!\d)")
+DATE_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(20\d{2})(?!\d)")
+MONTHS = {
+    "jan": 1, "january": 1, "ene": 1, "enero": 1,
+    "feb": 2, "february": 2, "febrero": 2,
+    "mar": 3, "march": 3, "marzo": 3,
+    "apr": 4, "april": 4, "abr": 4, "abril": 4,
+    "may": 5, "mayo": 5,
+    "jun": 6, "june": 6, "junio": 6,
+    "jul": 7, "july": 7, "julio": 7,
+    "aug": 8, "august": 8, "ago": 8, "agosto": 8,
+    "sep": 9, "sept": 9, "september": 9, "septiembre": 9,
+    "oct": 10, "october": 10, "octubre": 10,
+    "nov": 11, "november": 11, "noviembre": 11,
+    "dec": 12, "december": 12, "dic": 12, "diciembre": 12,
+}
+MONTH_PATTERN = "|".join(sorted(MONTHS, key=len, reverse=True))
+DATE_WORD_RE = re.compile(
+    rf"\b(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    rf"lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo)"
+    rf"[, ]+)?(\d{{1,2}})\s+({MONTH_PATTERN})(?:[, ]+(\d{{4}}))?\b",
+    re.IGNORECASE,
+)
+DATE_WORD_RE_ALT = re.compile(
+    rf"\b({MONTH_PATTERN})\s+(\d{{1,2}})(?:[, ]+(\d{{4}}))?\b",
+    re.IGNORECASE,
+)
+
+
+def fetch_page(url: str, timeout: int = 20, retries: int = 2) -> str:
+    last_error: Exception | None = None
+    for attempt in range(retries):
+        request = Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+                "Cache-Control": "no-cache",
+            },
+        )
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"HTTP {response.status}")
+                return response.read(8 * 1024 * 1024).decode("utf-8", errors="replace")
+        except Exception as error:
+            last_error = error
+            if attempt + 1 < retries:
+                time.sleep(1.0 * (attempt + 1))
+    if last_error:
+        raise last_error
+    raise RuntimeError("No se pudo descargar la agenda")
+
+
+def _make_date(day: int, month: int, year: int | None, now: datetime) -> date | None:
+    chosen_year = year or now.astimezone(MADRID).year
+    try:
+        candidate = date(chosen_year, month, day)
+    except ValueError:
+        return None
+    if year is None:
+        today = now.astimezone(MADRID).date()
+        if (candidate - today).days > 180:
+            candidate = candidate.replace(year=candidate.year - 1)
+        elif (today - candidate).days > 180:
+            candidate = candidate.replace(year=candidate.year + 1)
+    return candidate
+
+
+def _date_in_text(value: str, now: datetime) -> date | None:
+    text = unescape(value or "").lower()
+    numeric = DATE_NUMERIC_RE.search(text)
+    if numeric:
+        day, month, year = (int(part) for part in numeric.groups())
+        try:
+            return date(year, month, day)
+        except ValueError:
+            return None
+    match = DATE_WORD_RE.search(text)
+    if match:
+        day, month_name, year_text = match.groups()
+        month = MONTHS.get(month_name.lower())
+        if month:
+            return _make_date(int(day), month, int(year_text) if year_text else None, now)
+    match = DATE_WORD_RE_ALT.search(text)
+    if match:
+        month_name, day, year_text = match.groups()
+        month = MONTHS.get(month_name.lower())
+        if month:
+            return _make_date(int(day), month, int(year_text) if year_text else None, now)
+    return None
+
+
+def _date_context(node: Node, now: datetime) -> date | None:
+    current = node
+    while current.parent is not None:
+        parent = current.parent
+        try:
+            index = parent.children.index(current)
+        except ValueError:
+            index = len(parent.children)
+        for sibling in reversed(parent.children[:index]):
+            text = sibling.text() if isinstance(sibling, Node) else str(sibling)
+            found = _date_in_text(text, now)
+            if found:
+                return found
+        current = parent
+    return None
+
+
+def _split_match_label(label: str, allow_dash: bool = False) -> tuple[str, str] | None:
+    text = " ".join(unescape(label or "").replace("\xa0", " ").split())
+    text = re.sub(r"^(?:jornada\s+\d+\s*:\s*|matchday\s+\d+\s*:\s*)", "", text, flags=re.I)
+    patterns = [r"\s+(?:vs?\.?|versus)\s+"]
+    if allow_dash:
+        patterns.append(r"\s+[–—-]\s+")
+    for pattern in patterns:
+        parts = re.split(pattern, text, maxsplit=1, flags=re.I)
+        if len(parts) == 2:
+            home, away = (part.strip(" \t:|") for part in parts)
+            if home and away and len(home) < 70 and len(away) < 70:
+                return home, away
+    return None
+
+
+def _anchor_label(node: Node) -> str:
+    return node.text().strip() or node.attrs.get("title", "").strip() or node.attrs.get("aria-label", "").strip()
+
+
+def extract_channel_schedule(html: str, channel: str, now: datetime | None = None) -> list[dict[str, Any]]:
+    """Read live fixtures from one channel-specific DAZN schedule page."""
+    now = now or datetime.now(MADRID)
+    parser = ScheduleParser()
+    parser.feed(html)
+    rows: dict[str, dict[str, Any]] = {}
+
+    for anchor in (node for node in parser.root.walk() if node.tag == "a"):
+        pair = _split_match_label(_anchor_label(anchor))
+        if not pair:
+            continue
+
+        container: Node | None = anchor
+        selected: Node | None = None
+        selected_text = ""
+        while container is not None:
+            text = container.text()
+            match_anchors = [
+                candidate for candidate in container.walk()
+                if candidate.tag == "a" and _split_match_label(_anchor_label(candidate))
+            ]
+            if TIME_RE.search(text) and len(match_anchors) == 1 and len(text) <= 900:
+                selected = container
+                selected_text = text
+                break
+            container = container.parent
+
+        if selected is None or REPEAT_RE.search(selected_text):
+            continue
+        if re.search(r"\b(pay per view|pago por evento)\b", selected_text, re.I):
+            continue
+
+        event_date = _date_context(selected, now)
+        home, away = pair
+        key = "|".join((str(event_date or ""), normalize_team(home), normalize_team(away)))
+        rows[key] = {
+            "home": home,
+            "away": away,
+            "date": event_date.isoformat() if event_date else None,
+            "channel": channel,
+            "source": "Live Soccer TV",
+            "source_url": CHANNEL_PAGES[channel],
+        }
+    return list(rows.values())
+
+
+def extract_movistar_matches(html: str) -> list[dict[str, str]]:
+    """Extract named fixtures from Movistar's official sports programming cards."""
+    parser = ScheduleParser()
+    parser.feed(html)
+    rows: dict[str, dict[str, str]] = {}
+    for anchor in (node for node in parser.root.walk() if node.tag == "a"):
+        label = _anchor_label(anchor)
+        if not re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", label, re.I):
+            continue
+        pair = _split_match_label(label, allow_dash=True)
+        if not pair:
+            continue
+        home, away = pair
+        key = "|".join((normalize_team(home), normalize_team(away)))
+        rows[key] = {
+            "home": home,
+            "away": away,
+            "source": "Movistar Plus+",
+            "source_url": MOVISTAR_URL,
+        }
+    return list(rows.values())
+
+
+def _same_pair(left_home: str, left_away: str, right_home: str, right_away: str) -> bool:
+    return (
+        normalize_team(left_home) == normalize_team(right_home)
+        and normalize_team(left_away) == normalize_team(right_away)
+    )
+
+
+def _find_target(fixtures: list[dict[str, Any]], home: str, away: str,
+                 event_date: str | None = None) -> dict[str, Any] | None:
+    direct = [
+        item for item in fixtures
+        if _same_pair(home, away, str(item.get("home", "")), str(item.get("away", "")))
+    ]
+    reverse = [
+        item for item in fixtures
+        if _same_pair(home, away, str(item.get("away", "")), str(item.get("home", "")))
+    ]
+    candidates = direct or reverse
+    if event_date:
+        try:
+            target_day = date.fromisoformat(event_date)
+        except ValueError:
+            target_day = None
+        if target_day:
+            narrowed = []
+            for item in candidates:
+                fixture_day = item.get("date")
+                if not fixture_day and isinstance(item.get("timestamp"), (int, float)):
+                    fixture_day = datetime.fromtimestamp(int(item["timestamp"]), MADRID).date().isoformat()
+                try:
+                    current_day = date.fromisoformat(str(fixture_day))
+                except (TypeError, ValueError):
+                    continue
+                if abs((current_day - target_day).days) <= 1:
+                    narrowed.append(item)
+            if narrowed:
+                candidates = narrowed
+            elif candidates:
+                return None
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _append_unique(row: dict[str, Any], field: str, value: str) -> bool:
+    values = row.setdefault(field, [])
+    if not isinstance(values, list):
+        values = []
+        row[field] = values
+    if value in values:
+        return False
+    values.append(value)
+    return True
+
+
+def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, Any]],
+                      movistar_rows: list[dict[str, Any]]) -> dict[str, int]:
+    channel_matches = 0
+    movistar_matches = 0
+    for candidate in channel_rows:
+        target = _find_target(
+            base, candidate["home"], candidate["away"], candidate.get("date")
+        )
+        if target is None:
+            continue
+        added = _append_unique(target, "channels", candidate["channel"])
+        if added:
+            channel_matches += 1
+        sources = target.setdefault("sources", [])
+        if "Live Soccer TV" not in sources:
+            sources.append("Live Soccer TV")
+        target["channel_source_url"] = candidate["source_url"]
+
+    for candidate in movistar_rows:
+        target = _find_target(base, candidate["home"], candidate["away"])
+        if target is None:
+            continue
+        added = _append_unique(target, "services", "Movistar Plus+")
+        if added:
+            movistar_matches += 1
+        sources = target.setdefault("sources", [])
+        if "Movistar Plus+" not in sources:
+            sources.append("Movistar Plus+")
+        target["movistar_source_url"] = candidate["source_url"]
+
+    return {
+        "dazn_linear_matches": channel_matches,
+        "movistar_app_matches": movistar_matches,
+    }
+
+
+def _read_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _write_state(path: Path, state: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _write_public(site: Path, base: dict[str, Any], state: dict[str, Any]) -> None:
+    public = dict(base)
+    public["provider"] = "FutbolenlaTV + Live Soccer TV + Movistar Plus+"
+    public["alternative_sources"] = {
+        "Live Soccer TV": state.get("channel_counts", {}),
+        "Movistar Plus+": state.get("movistar_count", 0),
+    }
+    public["fixtures"] = base.get("fixtures", [])
+    (site / "external-broadcasts.json").write_text(
+        json.dumps(public, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+
+
+def update(site: Path, state_path: Path, now: int | None = None,
+           max_age: int = MAX_AGE_SECONDS) -> dict[str, Any]:
+    now_epoch = int(time.time()) if now is None else int(now)
+    now_dt = datetime.fromtimestamp(now_epoch, MADRID)
+    public_path = site / "external-broadcasts.json"
+    base = _read_json(public_path, {"provider": "FutbolenlaTV", "fixtures": []})
+    base_fixtures = base.get("fixtures", [])
+    state = _read_json(state_path, {})
+    fetched_at = state.get("fetched_at")
+    try:
+        age = now_epoch - datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        age = max_age + 1
+
+    if age < max_age and isinstance(state.get("channel_rows"), list):
+        channel_rows = state["channel_rows"]
+        movistar_rows = state.get("movistar_rows", [])
+        cache_skipped = 1
+    else:
+        errors: dict[str, str] = {}
+        channel_rows_by_channel: dict[str, list[dict[str, Any]]] = {}
+        for channel, url in CHANNEL_PAGES.items():
+            try:
+                channel_rows_by_channel[channel] = extract_channel_schedule(
+                    fetch_page(url), channel, now_dt
+                )
+            except Exception as error:
+                errors[channel] = f"{type(error).__name__}: {str(error)[:120]}"
+                channel_rows_by_channel[channel] = []
+
+        try:
+            movistar_rows = extract_movistar_matches(fetch_page(MOVISTAR_URL))
+        except Exception as error:
+            errors["Movistar Plus+"] = f"{type(error).__name__}: {str(error)[:120]}"
+            movistar_rows = []
+
+        channel_rows = [
+            row for rows in channel_rows_by_channel.values() for row in rows
+        ]
+        state = {
+            "schema_version": 1,
+            "fetched_at": datetime.fromtimestamp(now_epoch, MADRID).isoformat(),
+            "channel_rows": channel_rows,
+            "movistar_rows": movistar_rows,
+            "channel_counts": {channel: len(rows) for channel, rows in channel_rows_by_channel.items()},
+            "movistar_count": len(movistar_rows),
+            "source_errors": errors,
+        }
+        _write_state(state_path, state)
+        cache_skipped = 0
+
+    # Start from current FutbolenlaTV data on every build; this ensures the
+    # alternative cache never restores an old broadcast row over fresh EPG data.
+    base = _read_json(public_path, {"provider": "FutbolenlaTV", "fixtures": []})
+    base_fixtures = [dict(item) for item in base.get("fixtures", []) if isinstance(item, dict)]
+    merged = merge_enrichments(base_fixtures, channel_rows, movistar_rows)
+    _write_public(site, base, state)
+    return {
+        "base_fixtures": len(base_fixtures),
+        "channel_rows": len(channel_rows),
+        "movistar_rows": len(movistar_rows),
+        **merged,
+        "cache_skipped": cache_skipped,
+        "source_errors": state.get("source_errors", {}),
+        "channel_counts": state.get("channel_counts", {}),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--site", type=Path, required=True)
+    parser.add_argument("--state", type=Path, required=True)
+    args = parser.parse_args()
+    result = update(args.site, args.state)
+    print("Alternative broadcast sources: " + ", ".join(f"{key}={value}" for key, value in result.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
