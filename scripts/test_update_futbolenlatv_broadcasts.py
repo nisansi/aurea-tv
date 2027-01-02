@@ -221,7 +221,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
                 "Serie A": 2, "Ligue 1": 1, "Bundesliga": 1
             })
             refreshed = json.loads(state.read_text(encoding="utf-8"))
-            self.assertEqual(refreshed["schema_version"], 2)
+            self.assertEqual(refreshed["schema_version"], 3)
             self.assertNotIn("Old", [item["home"] for item in refreshed["fixtures"]])
 
     def test_recent_cache_skips_network_and_keeps_saved_broadcasts(self):
@@ -230,7 +230,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             site = root / "dist"
             state = root / ".cache" / "state.json"
             saved = {
-                "schema_version": 2,
+                "schema_version": 3,
                 "fetched_at": "2027-01-02T10:00:00+00:00",
                 "fixtures": [{
                     "league": "Serie A",
