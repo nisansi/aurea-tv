@@ -226,11 +226,113 @@ def extract_channel_schedule(html: str, channel: str, now: datetime | None = Non
     return list(rows.values())
 
 
-def extract_movistar_matches(html: str) -> list[dict[str, str]]:
-    """Extract named fixtures from Movistar's official sports programming cards."""
+MOVISTAR_SHORT_DAY_RE = re.compile(
+    r"\b(?:lun(?:es)?|mar(?:tes)?|mi[eé](?:rcoles)?|jue(?:ves)?|"
+    r"vie(?:rnes)?|s[aá]b(?:ado)?|dom(?:ingo)?)\.?\s+(\d{1,2})\b",
+    re.IGNORECASE,
+)
+MOVISTAR_RELATIVE_DAY_RE = re.compile(r"\b(hoy|mañana|manana|ayer)\b", re.IGNORECASE)
+MOVISTAR_MONTH_DAY_RE = re.compile(
+    rf"\b(\d{{1,2}})\s+({MONTH_PATTERN})(?:[, ]+(\d{{4}}))?\b",
+    re.IGNORECASE,
+)
+
+
+def _movistar_day(value: str, now: datetime) -> date | None:
+    text = unescape(value or "").lower()
+    relative = MOVISTAR_RELATIVE_DAY_RE.search(text)
+    if relative:
+        today = now.astimezone(MADRID).date()
+        term = relative.group(1).lower()
+        return today + timedelta(days={"hoy": 0, "mañana": 1, "manana": 1, "ayer": -1}[term])
+
+    full = _date_in_text(text, now)
+    if full:
+        return full
+
+    month_match = MOVISTAR_MONTH_DAY_RE.search(text)
+    if month_match:
+        day_number, month_name, year_text = month_match.groups()
+        month = MONTHS.get(month_name.lower())
+        if month:
+            return _make_date(
+                int(day_number), month, int(year_text) if year_text else None, now
+            )
+
+    short_day = MOVISTAR_SHORT_DAY_RE.search(text)
+    if not short_day:
+        return None
+    day_number = int(short_day.group(1))
+    today = now.astimezone(MADRID).date()
+    # Movistar often writes "dom 3" or "mié 6" without month/year.
+    # Choose the closest plausible date in the current or adjacent month.
+    candidates = []
+    for offset in (-1, 0, 1):
+        month_index = today.month - 1 + offset
+        year = today.year + month_index // 12
+        month = month_index % 12 + 1
+        try:
+            candidate = date(year, month, day_number)
+        except ValueError:
+            continue
+        candidates.append(candidate)
+    return min(candidates, key=lambda candidate: abs((candidate - today).days)) if candidates else None
+
+
+def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | None, str | None]:
+    league: str | None = None
+    current = anchor
+    card_text = ""
+    while current.parent is not None:
+        parent = current.parent
+        try:
+            index = parent.children.index(current)
+        except ValueError:
+            index = len(parent.children)
+
+        jornada_links = [
+            node for node in current.walk()
+            if node.tag == "a"
+            and re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", _anchor_label(node), re.I)
+        ]
+        if len(jornada_links) == 1 and len(current.text()) <= 1400:
+            card_text = current.text()
+            if TIME_RE.search(card_text) and _movistar_day(card_text, now):
+                break
+
+        if league is None:
+            for sibling in reversed(parent.children[:index]):
+                if not isinstance(sibling, Node):
+                    continue
+                heading = sibling.text()
+                lowered = normalize_team(heading)
+                if re.search(r"\bserie\s+a\b", heading, re.I) or "serie a" in lowered:
+                    league = "Serie A"
+                    break
+                if re.search(r"\bbundesliga\b", heading, re.I):
+                    league = "Bundesliga"
+                    break
+                if re.search(r"\bligue\s*1\b", heading, re.I):
+                    league = "Ligue 1"
+                    break
+        current = parent
+
+    event_date = _movistar_day(card_text, now) if card_text else None
+    time_match = TIME_RE.search(card_text) if card_text else None
+    program_time = time_match.group(0).strip() if time_match else None
+    if program_time:
+        program_time = re.sub(r"\s+", "", program_time).rstrip("hH")
+    return league, event_date, program_time
+
+
+def extract_movistar_matches(
+    html: str, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Extract named fixtures, competition and programme date/time from Movistar cards."""
+    now = now or datetime.now(MADRID)
     parser = ScheduleParser()
     parser.feed(html)
-    rows: dict[str, dict[str, str]] = {}
+    rows: dict[str, dict[str, Any]] = {}
     for anchor in (node for node in parser.root.walk() if node.tag == "a"):
         label = _anchor_label(anchor)
         if not re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", label, re.I):
@@ -239,8 +341,21 @@ def extract_movistar_matches(html: str) -> list[dict[str, str]]:
         if not pair:
             continue
         home, away = pair
-        key = "|".join((normalize_team(home), normalize_team(away)))
+        league, event_date, program_time = _movistar_context(anchor, now)
+        # Ignore other Movistar competitions: this adapter is dedicated to
+        # Serie A, Bundesliga and Ligue 1 only.
+        if league not in {"Serie A", "Bundesliga", "Ligue 1"}:
+            continue
+        key = "|".join((
+            league,
+            event_date.isoformat() if event_date else "",
+            normalize_team(home),
+            normalize_team(away),
+        ))
         rows[key] = {
+            "league": league,
+            "date": event_date.isoformat() if event_date else None,
+            "program_time": program_time,
             "home": home,
             "away": away,
             "source": "Movistar Plus+",
@@ -306,6 +421,7 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
                       movistar_rows: list[dict[str, Any]]) -> dict[str, int]:
     channel_matches = 0
     movistar_matches = 0
+    movistar_calendar_fixtures = 0
     for candidate in channel_rows:
         target = _find_target(
             base, candidate["home"], candidate["away"], candidate.get("date")
@@ -321,7 +437,43 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
         target["channel_source_url"] = candidate["source_url"]
 
     for candidate in movistar_rows:
-        target = _find_target(base, candidate["home"], candidate["away"])
+        league = candidate.get("league")
+        event_date = candidate.get("date")
+        target = _find_target(
+            base, candidate["home"], candidate["away"], event_date
+        )
+        if target is None and league in {"Serie A", "Bundesliga", "Ligue 1"} and event_date:
+            # Keep official calendar announcements even when the narrower
+            # FutbolenlaTV list does not include that future round yet.
+            # No kickoff is fabricated: the browser must join this date-only
+            # row to a real ESPN/API fixture before showing it.
+            key = "|".join((
+                str(league), str(event_date),
+                normalize_team(candidate["home"]), normalize_team(candidate["away"]),
+            ))
+            existing = next((
+                row for row in base
+                if row.get("_movistar_key") == key
+            ), None)
+            if existing is None:
+                target = {
+                    "league": league,
+                    "date": event_date,
+                    "program_time": candidate.get("program_time"),
+                    "home": candidate["home"],
+                    "away": candidate["away"],
+                    "channels": [],
+                    "services": [],
+                    "sources": [],
+                    "source": "Movistar Plus+",
+                    "source_url": candidate["source_url"],
+                    "_movistar_key": key,
+                }
+                base.append(target)
+                movistar_calendar_fixtures += 1
+            else:
+                target = existing
+
         if target is None:
             continue
         added = _append_unique(target, "services", "Movistar Plus+")
@@ -331,10 +483,13 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
         if "Movistar Plus+" not in sources:
             sources.append("Movistar Plus+")
         target["movistar_source_url"] = candidate["source_url"]
+        if candidate.get("program_time"):
+            target["program_time"] = candidate["program_time"]
 
     return {
         "dazn_linear_matches": channel_matches,
         "movistar_app_matches": movistar_matches,
+        "movistar_calendar_fixtures": movistar_calendar_fixtures,
     }
 
 
@@ -378,7 +533,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
     except (TypeError, ValueError):
         age = max_age + 1
 
-    if age < max_age and isinstance(state.get("channel_rows"), list):
+    if state.get("schema_version") == 2 and age < max_age and isinstance(state.get("channel_rows"), list):
         channel_rows = state["channel_rows"]
         movistar_rows = state.get("movistar_rows", [])
         cache_skipped = 1
@@ -395,7 +550,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
                 channel_rows_by_channel[channel] = []
 
         try:
-            movistar_rows = extract_movistar_matches(fetch_page(MOVISTAR_URL))
+            movistar_rows = extract_movistar_matches(fetch_page(MOVISTAR_URL), now_dt)
         except Exception as error:
             errors["Movistar Plus+"] = f"{type(error).__name__}: {str(error)[:120]}"
             movistar_rows = []
@@ -404,7 +559,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
             row for rows in channel_rows_by_channel.values() for row in rows
         ]
         state = {
-            "schema_version": 1,
+            "schema_version": 2,
             "fetched_at": datetime.fromtimestamp(now_epoch, MADRID).isoformat(),
             "channel_rows": channel_rows,
             "movistar_rows": movistar_rows,
