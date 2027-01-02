@@ -18,11 +18,20 @@ from typing import Any
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-from scripts.update_futbolenlatv_broadcasts import (
-    Node,
-    ScheduleParser,
-    normalize_team,
-)
+try:
+    # Package import for unit tests and module execution.
+    from .update_futbolenlatv_broadcasts import (
+        Node,
+        ScheduleParser,
+        normalize_team,
+    )
+except ImportError:
+    # Direct script execution from GitHub Actions (python scripts/....py).
+    from update_futbolenlatv_broadcasts import (
+        Node,
+        ScheduleParser,
+        normalize_team,
+    )
 
 MADRID = ZoneInfo("Europe/Madrid")
 MAX_AGE_SECONDS = 45 * 60
