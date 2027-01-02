@@ -227,9 +227,16 @@ def fetch_page(url: str, timeout: int = 20) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
-def find_broadcast(html: str, home: str, away: str) -> dict[str, list[str]] | None:
-    parser = ScheduleParser()
-    parser.feed(html)
+def _is_fixture_node(node: Node) -> bool:
+    classes = set((node.attrs.get("class") or "").lower().split())
+    return "event" in classes
+
+
+def _fixture_candidates(
+    parser: ScheduleParser,
+    home: str,
+    away: str,
+) -> list[tuple[int, int, Node, str]]:
     candidates: list[tuple[int, int, Node, str]] = []
     for order, node in enumerate(parser.root.walk()):
         text = node.text()
@@ -240,11 +247,27 @@ def find_broadcast(html: str, home: str, away: str) -> dict[str, list[str]] | No
         if not team_is_present(text, home) or not team_is_present(text, away):
             continue
         candidates.append((len(text), order, node, text))
+    fixture_nodes = [item for item in candidates if _is_fixture_node(item[2])]
+    return fixture_nodes or candidates
+
+
+def find_broadcast(html: str, home: str, away: str) -> dict[str, list[str]] | None:
+    parser = ScheduleParser()
+    parser.feed(html)
+    candidates = _fixture_candidates(parser, home, away)
     if not candidates:
         return None
 
-    _, _, node, text = min(candidates, key=lambda item: (item[0], item[1]))
-    channels, services = extract_labels(text, list(node.anchors()))
+    channels: list[str] = []
+    services: list[str] = []
+    for _, _, node, text in candidates:
+        row_channels, row_services = extract_labels(text, list(node.anchors()))
+        for value in row_channels:
+            if value not in channels:
+                channels.append(value)
+        for value in row_services:
+            if value not in services:
+                services.append(value)
     if not channels and not services:
         return None
     return {"channels": channels, "services": services}
@@ -278,7 +301,7 @@ def date_context(node: Node) -> datetime.date | None:
 
 
 def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
-    """Extract all date-stamped events from one competition TV guide page."""
+    """Extract date-stamped fixture rows, merging duplicate representations."""
     parser = ScheduleParser()
     parser.feed(html)
     candidates: list[tuple[int, int, Node, str, list[str]]] = []
@@ -304,21 +327,13 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
             continue
         candidates.append((len(text), order, node, text, teams))
 
-    for length, order, node, text, teams in candidates:
-        normalized_teams = [normalize_team(team) for team in teams]
-        if league == "Serie A" and "monza" in normalized_teams and "milan" in normalized_teams:
-            print("FUTBOLENLATV_CANDIDATE " + json.dumps({
-                "length": length,
-                "order": order,
-                "tag": node.tag,
-                "attrs": node.attrs,
-                "teams": teams,
-                "anchors": list(node.anchors()),
-                "text": text[:700],
-            }, ensure_ascii=False))
-
+    # Prefer the source's explicit event rows. Ancestor nodes (body/html/root)
+    # can include navigation and league rankings, and must never donate channels.
+    event_candidates = [item for item in candidates if _is_fixture_node(item[2])]
+    selected_candidates = event_candidates or candidates
     selected: dict[str, dict[str, Any]] = {}
-    for _, _, node, text, teams in sorted(candidates, key=lambda item: (item[0], item[1])):
+
+    for _, _, node, text, teams in sorted(selected_candidates, key=lambda item: (item[0], item[1])):
         event_date = date_context(node)
         time_match = TIME_RE.search(text)
         if not event_date or not time_match:
@@ -331,17 +346,27 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
         if not channels and not services:
             continue
         home, away = teams[0], teams[1]
-        # A wrapper node can inherit the previous date heading and repeat
-        # the same match. Candidates are processed smallest-first, so preserve
-        # the most specific event row and discard wider duplicate containers.
-        key = f"{normalize_team(home)}|{normalize_team(away)}"
+        team_key = "|".join(sorted((normalize_team(home), normalize_team(away))))
+        key = f"{event_date.isoformat()}|{team_key}"
+        timestamp = int(kickoff.timestamp())
         if key in selected:
+            current = selected[key]
+            # Multiple explicit event cards can advertise different ways to watch
+            # the same match; merge only when their kick-off times agree closely.
+            if abs(int(current["timestamp"]) - timestamp) > 30 * 60:
+                continue
+            for channel_name in channels:
+                if channel_name not in current["channels"]:
+                    current["channels"].append(channel_name)
+            for service_name in services:
+                if service_name not in current["services"]:
+                    current["services"].append(service_name)
             continue
         selected[key] = {
             "league": league,
             "date": event_date.isoformat(),
             "time": time_match.group(0),
-            "timestamp": int(kickoff.timestamp()),
+            "timestamp": timestamp,
             "home": home,
             "away": away,
             "channels": channels,
@@ -349,6 +374,7 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
             "source": "FutbolenlaTV",
         }
     return sorted(selected.values(), key=lambda item: item["timestamp"])
+
 
 def _read_state(path: Path) -> dict[str, Any]:
     try:
