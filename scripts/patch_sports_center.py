@@ -42,7 +42,7 @@ const __aureaSportsCenterV2 = (() => {
    'rennais':'rennes','stade rennais':'rennes',
    'olympique lyonnais':'lyon','o lyonnais':'lyon','lyonnais':'lyon',
    'olympique marseille':'marseille','o marseille':'marseille',
-   'borussia monchengladbach':'gladbach','borussia m gladbach':'gladbach','monchengladbach':'gladbach',
+   'borussia monchengladbach':'gladbach','borussia m gladbach':'gladbach','borussia gladbach':'gladbach','monchengladbach':'gladbach',
    'mainz 05':'mainz','fsv mainz':'mainz',
    'koln':'koln','fc koln':'koln',
    'bayer 04 leverkusen':'leverkusen','bayer leverkusen':'leverkusen',
