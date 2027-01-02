@@ -157,7 +157,7 @@ def _split_match_label(label: str, allow_dash: bool = False) -> tuple[str, str] 
     text = re.sub(r"^(?:jornada\s+\d+\s*:\s*|matchday\s+\d+\s*:\s*)", "", text, flags=re.I)
     patterns = [r"\s+(?:vs?\.?|versus)\s+"]
     if allow_dash:
-        patterns.append(r"\s+[–—-]\s+")
+        patterns.append(r"\s*[–—-]\s+")
     for pattern in patterns:
         parts = re.split(pattern, text, maxsplit=1, flags=re.I)
         if len(parts) == 2:
@@ -411,6 +411,8 @@ def update(site: Path, state_path: Path, now: int | None = None,
     base = _read_json(public_path, {"provider": "FutbolenlaTV", "fixtures": []})
     base_fixtures = [dict(item) for item in base.get("fixtures", []) if isinstance(item, dict)]
     merged = merge_enrichments(base_fixtures, channel_rows, movistar_rows)
+    # Publish the enriched copies, not the untouched objects read from disk.
+    base["fixtures"] = base_fixtures
     _write_public(site, base, state)
     return {
         "base_fixtures": len(base_fixtures),
