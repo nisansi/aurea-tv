@@ -296,7 +296,26 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
             and re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", _anchor_label(node), re.I)
         ]
         if len(jornada_links) == 1 and len(current.text()) <= 1400:
-            candidate_text = current.text()
+            pieces = [current.text()]
+            # Movistar sometimes renders the date/time as sibling elements
+            # immediately beside the match link instead of inside its card.
+            nearby = parent.children[max(0, index - 2):index] + parent.children[index + 1:index + 4]
+            for sibling in nearby:
+                if not isinstance(sibling, Node):
+                    continue
+                sibling_has_match = any(
+                    node.tag == "a"
+                    and re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", _anchor_label(node), re.I)
+                    for node in sibling.walk()
+                )
+                if sibling_has_match:
+                    continue
+                sibling_text = sibling.text()
+                if len(sibling_text) <= 180 and (
+                    TIME_RE.search(sibling_text) or _movistar_day(sibling_text, now)
+                ):
+                    pieces.append(sibling_text)
+            candidate_text = " ".join(piece for piece in pieces if piece)
             if TIME_RE.search(candidate_text) and _movistar_day(candidate_text, now):
                 card_text = candidate_text
 
@@ -305,16 +324,19 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
                 if not isinstance(sibling, Node):
                     continue
                 heading = sibling.text()
-                lowered = normalize_team(heading)
-                if re.search(r"\bserie\s+a\b", heading, re.I) or "serie a" in lowered:
+                if not re.search(r"\bf[uú]tbol\b", heading, re.I):
+                    continue
+                if re.search(r"\bserie\s+a\b", heading, re.I):
                     league = "Serie A"
-                    break
-                if re.search(r"\bbundesliga\b", heading, re.I):
+                elif re.search(r"\bbundesliga\b", heading, re.I):
                     league = "Bundesliga"
-                    break
-                if re.search(r"\bligue\s*1\b", heading, re.I):
+                elif re.search(r"\bligue\s*1\b", heading, re.I):
                     league = "Ligue 1"
-                    break
+                else:
+                    # Do not let an earlier Serie A/Bundesliga/Ligue 1
+                    # heading leak into another football competition.
+                    league = "__other__"
+                break
         if league is not None and card_text:
             break
         current = parent
@@ -324,7 +346,7 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
     program_time = time_match.group(0).strip() if time_match else None
     if program_time:
         program_time = re.sub(r"\s+", "", program_time).rstrip("hH")
-    return league, event_date, program_time
+    return (league if league in {"Serie A", "Bundesliga", "Ligue 1"} else None), event_date, program_time
 
 
 def extract_movistar_matches(
