@@ -24,39 +24,86 @@ const __aureaSportsCenterV2 = (() => {
  let externalFetchStarted = false;
  let externalFetchFinished = false;
  const now = () => Date.now();
+ const normalizeExternalTeam = value => {
+  let name=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+   .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
+   .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
+   .replace(/\s+/g,' ').trim();
+  const aliases={'internazionale milano':'inter','internazionale':'inter','inter milan':'inter',
+   'paris saint germain':'psg','paris sg':'psg','bayern munich':'bayern','bayern munchen':'bayern',
+   'racing club de lens':'lens','racing club lens':'lens','as monaco':'monaco','ogc nice':'nice'};
+  return aliases[name]||name;
+ };
+ const sameExternalTeam = (left,right) => {
+  const a=normalizeExternalTeam(left),b=normalizeExternalTeam(right);
+  if(!a||!b)return false;
+  if(a===b)return true;
+  const aa=a.split(' ').filter(x=>x.length>2),bb=b.split(' ').filter(x=>x.length>2);
+  return aa.length>0&&bb.length>0&&aa.every(x=>bb.includes(x))&&bb.every(x=>aa.includes(x));
+ };
  const fetchExternalFixtures = async () => {
   if(externalFetchStarted)return;
   externalFetchStarted=true;
   const today=new Date(), firstMonth=new Date(today.getFullYear(),today.getMonth(),1), nextMonth=new Date(today.getFullYear(),today.getMonth()+1,1);
   const months=[firstMonth,nextMonth].map(d=>String(d.getFullYear())+String(d.getMonth()+1).padStart(2,'0'));
-  const results=await Promise.allSettled(externalLeagues.map(async competition=>{
-   const payloads=await Promise.all(months.map(async month=>{
-    const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+competition.slug+'/scoreboard?dates='+month+'&limit=100';
-    const response=await fetch(url,{headers:{'Accept':'application/json'}});
-    if(!response.ok)throw new Error('ESPN '+response.status+' · '+competition.label);
-    return response.json();
-   }));
-   return payloads.flatMap(payload=>(payload.events||[]).map(event=>{
-    const comp=event.competitions?.[0]||{};
-    const competitors=comp.competitors||[];
-    const home=competitors.find(x=>x.homeAway==='home')||competitors[0];
-    const away=competitors.find(x=>x.homeAway==='away')||competitors[1];
-    if(!home||!away)return null;
-    const state=event.status?.type?.state||'pre';
-    const scoreOf=x=>String(x?.score??'');
-    const score=state==='pre'?'':scoreOf(home)+' - '+scoreOf(away);
-    const start=Date.parse(event.date);
-    if(!Number.isFinite(start))return null;
-    const status=event.status||{};
-    const homeName=home.team?.displayName||home.team?.name||'Local',awayName=away.team?.displayName||away.team?.name||'Visitante';
-    return {external:true,eventId:String(event.id),league:competition.label,home:homeName,away:awayName,homeLogo:home.team?.logo||'',awayLogo:away.team?.logo||'',start,end:start+2*60*60*1000,state:state==='in'?'in':state==='post'?'post':'pre',score,clock:status.displayClock||status.type?.shortDetail||'',channels:[],idx:-1};
-   }).filter(Boolean));
-  }));
+  const [results,apiFixtures]=await Promise.all([
+   Promise.allSettled(externalLeagues.map(async competition=>{
+    const payloads=await Promise.all(months.map(async month=>{
+     const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+competition.slug+'/scoreboard?dates='+month+'&limit=100';
+     const response=await fetch(url,{headers:{'Accept':'application/json'}});
+     if(!response.ok)throw new Error('ESPN '+response.status+' · '+competition.label);
+     return response.json();
+    }));
+    return payloads.flatMap(payload=>(payload.events||[]).map(event=>{
+     const comp=event.competitions?.[0]||{};
+     const competitors=comp.competitors||[];
+     const home=competitors.find(x=>x.homeAway==='home')||competitors[0];
+     const away=competitors.find(x=>x.homeAway==='away')||competitors[1];
+     if(!home||!away)return null;
+     const state=event.status?.type?.state||'pre';
+     const scoreOf=x=>String(x?.score??'');
+     const score=state==='pre'?'':scoreOf(home)+' - '+scoreOf(away);
+     const start=Date.parse(event.date);
+     if(!Number.isFinite(start))return null;
+     const status=event.status||{};
+     const homeName=home.team?.displayName||home.team?.name||'Local',awayName=away.team?.displayName||away.team?.name||'Visitante';
+     return {external:true,eventId:String(event.id),provider:'ESPN',league:competition.label,home:homeName,away:awayName,homeLogo:home.team?.logo||'',awayLogo:away.team?.logo||'',start,end:start+2*60*60*1000,state:state==='in'?'in':state==='post'?'post':'pre',score,clock:status.displayClock||status.type?.shortDetail||'',channels:[],idx:-1};
+    }).filter(Boolean));
+   })),
+   fetch('./external-fixtures.json?refresh='+Date.now(),{headers:{'Accept':'application/json'},cache:'no-store'})
+    .then(response=>response.ok?response.json():null)
+    .then(payload=>(Array.isArray(payload?.fixtures)?payload.fixtures:[]).map(item=>{
+     const fixture=item.fixture||{},leagueInfo=item.league||{},teams=item.teams||{},home=teams.home||{},away=teams.away||{};
+     const league=({61:'Ligue 1',78:'Bundesliga',135:'Serie A'})[Number(leagueInfo.id)];
+     const start=Number(fixture.timestamp)*1000,status=String(fixture.status||'').toUpperCase();
+     if(!league||!Number.isFinite(start)||!fixture.id||!home.name||!away.name)return null;
+     const live=['1H','HT','2H','ET','BT','P'].includes(status);
+     const ended=['FT','AET','PEN'].includes(status);
+     const goals=item.goals||{},hasScore=goals.home!=null||goals.away!=null;
+     const score=hasScore?(goals.home==null?'—':String(goals.home))+' - '+(goals.away==null?'—':String(goals.away)):'';
+     return {external:true,eventId:String(fixture.id),provider:'API-Football',league,home:home.name,away:away.name,
+      homeLogo:home.logo||'',awayLogo:away.logo||'',start,end:start+2*60*60*1000,
+      state:live?'in':ended?'post':'pre',score,clock:fixture.elapsed!=null?String(fixture.elapsed)+'′':'',
+      channels:[],idx:-1};
+    }).filter(Boolean))
+    .catch(()=>[])
+  ]);
   results.forEach(result=>{if(result.status==='fulfilled')externalFixtures.push(...result.value)});
   const seen=new Set();
   for(let i=externalFixtures.length-1;i>=0;i--){
    const key=externalFixtures[i].eventId;
    if(seen.has(key))externalFixtures.splice(i,1);else seen.add(key);
+  }
+  const apiRows=externalFixtures.filter(match=>match.provider==='API-Football');
+  for(const apiMatch of apiRows){
+   const duplicate=externalFixtures.findIndex(match=>match.provider==='ESPN'&&match.league===apiMatch.league
+    &&Math.abs(match.start-apiMatch.start)<=15*60*1000
+    &&((sameExternalTeam(match.home,apiMatch.home)&&sameExternalTeam(match.away,apiMatch.away))
+      ||(sameExternalTeam(match.home,apiMatch.away)&&sameExternalTeam(match.away,apiMatch.home))));
+   if(duplicate>=0){
+    const espn=externalFixtures[duplicate];
+    externalFixtures[duplicate]={...espn,...apiMatch,espnEventId:espn.eventId};
+   }
   }
   externalFixtures.sort((a,b)=>a.start-b.start);
   externalFetchFinished=true;
