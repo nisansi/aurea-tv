@@ -205,6 +205,14 @@ def extract_tvepg_channel_schedule(
         label = _anchor_label(anchor)
         # TVEpg labels its event links with the time and competition prefix.
         label = re.sub(r"^\s*(?:[01]?\d|2[0-3]):[0-5]\d\s*", "", label)
+        competition_match = re.match(
+            r"^(serie\s+a(?:\s+calcio)?|bundesliga|ligue\s*1)(?:\s*\([^)]*\))?\s*:",
+            label, flags=re.IGNORECASE,
+        )
+        competition = competition_match.group(1).lower() if competition_match else ""
+        league = ("Serie A" if competition.startswith("serie") else
+                  "Bundesliga" if competition == "bundesliga" else
+                  "Ligue 1" if competition.startswith("ligue") else None)
         label = re.sub(
             r"^(?:serie\s+a(?:\s+calcio)?|bundesliga|ligue\s*1)"
             r"(?:\s*\([^)]*\))?\s*:\s*",
@@ -226,6 +234,7 @@ def extract_tvepg_channel_schedule(
             "away": away,
             "date": event_date.isoformat(),
             "channel": channel,
+            "league": league,
             "source": "TVEpg.eu",
             "source_url": TVEPG_CHANNEL_PAGES[channel],
         }
@@ -462,13 +471,18 @@ def _same_pair(left_home: str, left_away: str, right_home: str, right_away: str)
 
 
 def _find_target(fixtures: list[dict[str, Any]], home: str, away: str,
-                 event_date: str | None = None) -> dict[str, Any] | None:
-    direct = [
+                 event_date: str | None = None,
+                 league: str | None = None) -> dict[str, Any] | None:
+    eligible = [
         item for item in fixtures
+        if not league or str(item.get("league", "")).casefold() == league.casefold()
+    ]
+    direct = [
+        item for item in eligible
         if _same_pair(home, away, str(item.get("home", "")), str(item.get("away", "")))
     ]
     reverse = [
-        item for item in fixtures
+        item for item in eligible
         if _same_pair(home, away, str(item.get("away", "")), str(item.get("home", "")))
     ]
     candidates = direct or reverse
@@ -512,6 +526,7 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
     channel_matches = 0
     movistar_matches = 0
     movistar_calendar_fixtures = 0
+    channel_source_matches: dict[str, int] = {}
     for candidate in movistar_rows:
         league = candidate.get("league")
         event_date = candidate.get("date")
@@ -565,15 +580,17 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
 
     for candidate in channel_rows:
         target = _find_target(
-            base, candidate["home"], candidate["away"], candidate.get("date")
+            base, candidate["home"], candidate["away"], candidate.get("date"),
+            candidate.get("league"),
         )
         if target is None:
             continue
+        source_name = str(candidate.get("source") or "Live Soccer TV")
+        channel_source_matches[source_name] = channel_source_matches.get(source_name, 0) + 1
         added = _append_unique(target, "channels", candidate["channel"])
         if added:
             channel_matches += 1
         sources = target.setdefault("sources", [])
-        source_name = str(candidate.get("source") or "Live Soccer TV")
         if source_name not in sources:
             sources.append(source_name)
         target["channel_source_url"] = candidate["source_url"]
@@ -582,6 +599,7 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
         "dazn_linear_matches": channel_matches,
         "movistar_app_matches": movistar_matches,
         "movistar_calendar_fixtures": movistar_calendar_fixtures,
+        "channel_source_matches": channel_source_matches,
     }
 
 
@@ -691,6 +709,7 @@ def update(site: Path, state_path: Path, now: int | None = None,
     return {
         "base_fixtures": len(base_fixtures),
         "channel_rows": len(channel_rows),
+        "tvepg_rows": state.get("tvepg_count", 0),
         "movistar_rows": len(movistar_rows),
         **merged,
         "cache_skipped": cache_skipped,
