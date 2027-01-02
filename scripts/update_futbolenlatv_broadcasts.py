@@ -402,9 +402,11 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
                 errors[LEAGUES[league_id][0]] = type(error).__name__
 
     found: dict[str, dict[str, Any]] = {}
+    parsed_counts: dict[str, int] = {}
     for league_id, page in pages.items():
         league_name = LEAGUES[league_id][0]
         schedule_rows = extract_schedule(page, league_name)
+        parsed_counts[league_name] = len(schedule_rows)
         for row in schedule_rows:
             # Add the API-Football fixture ID where available, while allowing
             # FutbolenlaTV to supply future dates outside today's API window.
@@ -436,10 +438,25 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
     # Keep the last known successful source data if a provider is temporarily
     # unavailable. Only advance fetched_at when at least one source page loaded.
     if pages:
+        retained = [
+            item for item in state.get("fixtures", [])
+            if isinstance(item, dict)
+            and item.get("league") in (
+                set(errors)
+                | {name for name, count in parsed_counts.items() if count == 0}
+            )
+            and isinstance(item.get("timestamp"), (int, float))
+            and now - 36 * 60 * 60 <= int(item["timestamp"]) <= now + 30 * 24 * 60 * 60
+        ]
+        merged = {
+            f"{item.get('league')}|{item.get('date')}|{normalize_team(item.get('home', ''))}|{normalize_team(item.get('away', ''))}": item
+            for item in [*retained, *found.values()]
+        }
         state = {
             "fetched_at": datetime.fromtimestamp(now, timezone.utc).isoformat(),
-            "fixtures": sorted(found.values(), key=lambda item: (item["league"], item["home"], item["away"])),
+            "fixtures": sorted(merged.values(), key=lambda item: (item["timestamp"], item["league"])),
             "source_errors": errors,
+            "source_fixture_counts": parsed_counts,
         }
         state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
