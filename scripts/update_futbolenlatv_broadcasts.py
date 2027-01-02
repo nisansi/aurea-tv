@@ -429,6 +429,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
                     best = (gap, item)
             if best:
                 row["fixture_id"] = (best[1].get("fixture") or {}).get("id")
+            row["source_url"] = LEAGUES[league_id][1]
             key = (
                 f"{league_name}|{row['date']}|"
                 f"{normalize_team(row['home'])}|{normalize_team(row['away'])}"
