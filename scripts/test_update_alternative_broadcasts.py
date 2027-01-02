@@ -274,6 +274,24 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertEqual(base[2]["channels"], [])
         self.assertIn("Movistar Plus+", base[2]["services"])
 
+    def test_dazn_channel_is_merged_into_future_movistar_only_fixture(self):
+        base = []
+        channels = [
+            {"home": "Juventus", "away": "Torino", "date": "2027-01-06",
+             "channel": "DAZN 3", "source_url": alt.CHANNEL_PAGES["DAZN 3"]},
+        ]
+        movistar = [
+            {"league": "Serie A", "date": "2027-01-06", "home": "Juventus",
+             "away": "Torino", "program_time": "12:20", "source_url": alt.MOVISTAR_URL},
+        ]
+        stats = alt.merge_enrichments(base, channels, movistar)
+        self.assertEqual(len(base), 1)
+        self.assertEqual(base[0]["channels"], ["DAZN 3"])
+        self.assertIn("Movistar Plus+", base[0]["services"])
+        self.assertIn("Live Soccer TV", base[0]["sources"])
+        self.assertEqual(stats["dazn_linear_matches"], 1)
+        self.assertEqual(stats["movistar_calendar_fixtures"], 1)
+
     def test_ambiguous_repeat_fixture_is_not_assigned(self):
         fixtures = [
             {"home": "Inter", "away": "Sassuolo", "date": "2027-01-03"},
