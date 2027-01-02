@@ -150,6 +150,26 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
                 {"Monza", "Inter Milan", "AS Monaco", "Borussia M'gladbach"},
             )
 
+    def test_extract_schedule_does_not_inherit_menu_channels_from_page_header(self):
+        from scripts.update_futbolenlatv_broadcasts import extract_schedule
+        html = """
+        <html><body>
+          <nav><a class="channel">M+ #Vamos Bar (307)</a></nav>
+          <h3>Sábado, 02/01/2027</h3>
+          <div class="event">
+            <span class="time">20:45</span>
+            <a class="competition">Serie A Italiana</a>
+            <a class="home">Monza</a>
+            <a class="away">AC Milan</a>
+            <a class="channel">DAZN (Ver en directo)</a>
+          </div>
+        </body></html>
+        """
+        rows = extract_schedule(html, "Serie A")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["channels"], [])
+        self.assertEqual(rows[0]["services"], ["DAZN"])
+
     def test_extract_schedule_discards_parent_container_duplicate_with_previous_date(self):
         from scripts.update_futbolenlatv_broadcasts import extract_schedule
         html = """
@@ -202,7 +222,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             site.mkdir()
             state.parent.mkdir(parents=True)
             state.write_text(json.dumps({
-                "schema_version": 2,
+                "schema_version": 3,
                 "fetched_at": "2027-01-02T10:00:00+00:00",
                 "fixtures": [{"league": "Serie A", "home": "Old", "away": "Row"}],
             }), encoding="utf-8")
@@ -222,7 +242,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
                 "Serie A": 2, "Ligue 1": 1, "Bundesliga": 1
             })
             refreshed = json.loads(state.read_text(encoding="utf-8"))
-            self.assertEqual(refreshed["schema_version"], 3)
+            self.assertEqual(refreshed["schema_version"], 4)
             self.assertNotIn("Old", [item["home"] for item in refreshed["fixtures"]])
 
     def test_recent_cache_skips_network_and_keeps_saved_broadcasts(self):
@@ -231,7 +251,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             site = root / "dist"
             state = root / ".cache" / "state.json"
             saved = {
-                "schema_version": 3,
+                "schema_version": 4,
                 "fetched_at": "2027-01-02T10:00:00+00:00",
                 "fixtures": [{
                     "league": "Serie A",
