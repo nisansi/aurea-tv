@@ -188,6 +188,35 @@ jobs:
           path: .cache/futbolenlatv/state.json
           key: ${{ steps.futbolenlatv_cache_key.outputs.key }}
 
+      - name: Test alternative DAZN and Movistar broadcast schedules
+        run: python -m unittest scripts.test_update_alternative_broadcasts -v
+
+      - name: Prepare alternative broadcast schedule cache key (Madrid)
+        id: alternative_broadcasts_cache_key
+        run: echo "key=aurea-alternative-broadcasts-$(TZ=Europe/Madrid date +%F-%H)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore alternative broadcast schedule cache
+        id: alternative_broadcasts_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/alternative-broadcasts/state.json
+          key: ${{ steps.alternative_broadcasts_cache_key.outputs.key }}
+          restore-keys: |
+            aurea-alternative-broadcasts-
+
+      - name: Enrich broadcasts from DAZN channel and Movistar schedules
+        id: alternative_broadcasts_refresh
+        continue-on-error: true
+        run: python scripts/update_alternative_broadcasts.py --site "$SITE_DIR" --state .cache/alternative-broadcasts/state.json
+
+      - name: Save alternative broadcast schedule cache
+        if: steps.alternative_broadcasts_refresh.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/alternative-broadcasts/state.json
+          key: ${{ steps.alternative_broadcasts_cache_key.outputs.key }}
+
       - name: Validate packaged JavaScript syntax
         run: |
           set -euo pipefail
