@@ -86,6 +86,10 @@ MOVISTAR_FUTURE_HTML = """
     <h2>Horarios de rugby</h2>
     <article><a href="/programa/11">Jornada 9: Majadahonda - San Cugat</a><span>9 ene - 15:00h</span></article>
   </section>
+  <section>
+    <h2>Eurocup</h2>
+    <article><a href="/programa/12">Jornada 13: Cluj - La Laguna Tenerife</a><span>mar 5 - 17:55h</span></article>
+  </section>
 </body></html>
 """
 
@@ -182,6 +186,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertEqual(len(rows), 6)
         self.assertFalse(any("Valencia Basket" in row["away"] for row in rows))
         self.assertFalse(any("Majadahonda" in row["home"] for row in rows))
+        self.assertFalse(any("Cluj" in row["home"] for row in rows))
         by_home = {row["home"]: row for row in rows}
         self.assertEqual(by_home["Juventus"]["league"], "Serie A")
         self.assertEqual(by_home["Juventus"]["date"], "2027-01-06")
