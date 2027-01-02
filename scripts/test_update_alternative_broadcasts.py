@@ -158,6 +158,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertIn("--site", completed.stdout)
         self.assertIn("--state", completed.stdout)
 
+    # Regression coverage mirrors TVEpg’s live Spanish date headings and compact scoreline labels.
     def test_tvepg_extracts_channel_number_from_daily_dazn_schedule(self):
         rows = alt.extract_tvepg_channel_schedule(
             TVEPG_DAZN2_HTML, "DAZN 2",
