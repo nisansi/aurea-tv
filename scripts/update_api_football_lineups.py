@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timedelta
@@ -40,13 +41,23 @@ MATCH_RETENTION_SECONDS = 5 * 24 * 60 * 60
 ATTEMPT_COOLDOWN_SECONDS = 45 * 60
 
 
-def _describe_api_errors(errors: Any) -> str:
+def _describe_api_errors(errors: Any, api_key: str = "") -> str:
     if isinstance(errors, dict):
         names = {str(key).strip().lower() for key in errors}
         if names & {"token", "apikey", "api_key", "authorization", "auth"}:
             return "credencial o suscripción no válida; revisa la clave y que el plan Free esté activado"
         if names & {"requests", "rate_limit", "limit"}:
             return "cuota o límite de peticiones alcanzado"
+        if "plan" in names:
+            detail = errors.get("plan")
+            if isinstance(detail, (list, tuple)):
+                detail = "; ".join(str(item) for item in detail)
+            detail = " ".join(str(detail or "").split())
+            if api_key:
+                detail = detail.replace(api_key, "[clave oculta]")
+            detail = re.sub(r"(?i)bearer\\s+\\S+|[A-Za-z0-9_-]{32,}", "[dato oculto]", detail)
+            detail = detail[:180]
+            return "restricción del plan informada por API-Football" + (": " + detail if detail else "")
         if names:
             return "parámetros rechazados: " + ", ".join(sorted(names))
     return "respuesta de error del proveedor"
@@ -73,7 +84,7 @@ def _api_get(endpoint: str, params: dict[str, Any], api_key: str) -> dict[str, A
 
     errors = payload.get("errors")
     if errors and errors not in ({}, [], None):
-        raise RuntimeError("API-Football: " + _describe_api_errors(errors))
+        raise RuntimeError("API-Football: " + _describe_api_errors(errors, api_key))
     if not isinstance(payload.get("response"), list):
         raise RuntimeError("Respuesta de API-Football con formato inesperado")
     return payload
