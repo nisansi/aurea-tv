@@ -37,6 +37,7 @@ ALLOWED_LEAGUES = {
     848: "UEFA Conference League",
 }
 MAX_FIXTURE_IDS = 1
+EXTERNAL_LEAGUES = {61: "Ligue 1", 78: "Bundesliga", 135: "Serie A"}
 MATCH_RETENTION_SECONDS = 5 * 24 * 60 * 60
 ATTEMPT_COOLDOWN_SECONDS = 45 * 60
 
@@ -161,6 +162,7 @@ def _fixture_record(item: dict[str, Any]) -> dict[str, Any] | None:
             "date": fixture.get("date") or "",
             "timestamp": int(timestamp),
             "status": (fixture.get("status") or {}).get("short", ""),
+            "elapsed": (fixture.get("status") or {}).get("elapsed"),
             "venue": (fixture.get("venue") or {}).get("name", ""),
         },
         "league": {
@@ -171,6 +173,10 @@ def _fixture_record(item: dict[str, Any]) -> dict[str, Any] | None:
         "teams": {
             "home": {"id": home.get("id"), "name": home.get("name"), "logo": home.get("logo") or ""},
             "away": {"id": away.get("id"), "name": away.get("name"), "logo": away.get("logo") or ""},
+        },
+        "goals": {
+            "home": (item.get("goals") or {}).get("home"),
+            "away": (item.get("goals") or {}).get("away"),
         },
     }
 
@@ -209,6 +215,7 @@ def _read_state(path: Path) -> dict[str, Any]:
         return {"schema": 1, "matches": [], "attempts": {}}
     value.setdefault("matches", [])
     value.setdefault("attempts", {})
+    value.setdefault("league_fixtures", [])
     return value
 
 
@@ -290,17 +297,43 @@ def write_public_file(site: Path, state: dict[str, Any]) -> None:
     target.write_text(json.dumps(public, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
+def write_public_league_fixtures(site: Path, state: dict[str, Any]) -> None:
+    """Publish a key-free fixture calendar for the three external competitions.
+
+    The fixtures come from the same date queries already used for lineups, so
+    this does not add API requests or consume more of the Free-plan quota.
+    """
+    site.mkdir(parents=True, exist_ok=True)
+    fixtures = [
+        item for item in state.get("league_fixtures", [])
+        if isinstance(item, dict)
+        and item.get("league", {}).get("id") in EXTERNAL_LEAGUES
+    ]
+    public = {
+        "provider": "API-Football",
+        "updated_at": state.get("league_fixtures_updated_at"),
+        "fixtures": fixtures,
+    }
+    target = site / "external-fixtures.json"
+    target.write_text(
+        json.dumps(public, ensure_ascii=False, separators=(",", ":")) + "\\n",
+        encoding="utf-8",
+    )
+
+
 def refresh(site: Path, state_path: Path, api_key: str | None, now: int | None = None) -> dict[str, int]:
     now = int(time.time()) if now is None else int(now)
     state = _read_state(state_path)
     if not api_key:
         write_public_file(site, state)
+        write_public_league_fixtures(site, state)
         print("API_FOOTBALL_KEY no está disponible; se conserva la caché y ESPN sigue como respaldo.")
         return {"fixtures_checked": 0, "matches_updated": 0, "cached_matches": len(state.get("matches", []))}
 
     madrid_now = datetime.fromtimestamp(now, TIMEZONE)
     if _recent_sync(state, now):
         write_public_file(site, state)
+        write_public_league_fixtures(site, state)
         print("API-Football omitido: ya se consultó durante los últimos 50 minutos; se reutiliza la caché.")
         return {
             "fixtures_checked": 0,
@@ -326,6 +359,20 @@ def refresh(site: Path, state_path: Path, api_key: str | None, now: int | None =
                 if record and record["league"]["id"] in ALLOWED_LEAGUES:
                     records.append(record)
 
+        # Persist an independent fixture calendar for Serie A, Bundesliga and Ligue 1.
+        # This is generated from the same two date responses used below; no extra
+        # API-Football requests are made for the sports calendar.
+        league_fixtures = {
+            record["fixture"]["id"]: record
+            for record in records
+            if record.get("league", {}).get("id") in EXTERNAL_LEAGUES
+        }
+        state["league_fixtures"] = sorted(
+            league_fixtures.values(),
+            key=lambda record: record["fixture"]["timestamp"],
+        )
+        state["league_fixtures_updated_at"] = madrid_now.isoformat()
+
         selected = update_state(state, records, now)
         updated = 0
         if selected:
@@ -346,8 +393,10 @@ def refresh(site: Path, state_path: Path, api_key: str | None, now: int | None =
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(json.dumps(state, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     write_public_file(site, state)
+    write_public_league_fixtures(site, state)
     return {
         "fixtures_checked": len(locals().get("records", [])),
+        "external_league_fixtures": len(state.get("league_fixtures", [])),
         "fixtures_requested": len(locals().get("selected", [])),
         "matches_updated": updated,
         "cached_matches": len(state.get("matches", [])),
