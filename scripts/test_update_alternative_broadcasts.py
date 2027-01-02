@@ -193,6 +193,10 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertEqual(base[0]["channels"], ["DAZN 2"])
         self.assertEqual(base[1]["channels"], ["DAZN 2"])
         self.assertIn("TVEpg.eu", base[0]["sources"])
+        assignments = {(row["home"], row["away"], row["channel"], row["source"])
+                       for row in stats["channel_assignments"]}
+        self.assertIn(("Roma", "Frosinone", "DAZN 2", "TVEpg.eu"), assignments)
+        self.assertIn(("Monza", "AC Milan", "DAZN 2", "TVEpg.eu"), assignments)
 
     def test_extracts_exact_dazn1_channel_rows_and_skips_replays(self):
         rows = alt.extract_channel_schedule(
