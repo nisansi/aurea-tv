@@ -179,7 +179,7 @@ def update_state(state: dict[str, Any], fixtures: list[dict[str, Any]], now: int
         fixture = record["fixture"]
         fixture_id = fixture["id"]
         kickoff = fixture["timestamp"]
-        if kickoff < now - 10 * 60 * 60 or kickoff > now + 36 * 60 * 60:
+        if kickoff < now - 48 * 60 * 60 or kickoff > now + 36 * 60 * 60:
             continue
         old = cached.get(fixture_id)
         if old and len(old.get("lineups") or []) >= 2:
