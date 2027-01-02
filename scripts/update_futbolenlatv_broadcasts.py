@@ -196,7 +196,7 @@ def extract_labels(text: str, anchors: list[str]) -> tuple[list[str], list[str]]
             add_unique(channels, "M+ #Vamos Bar")
         elif "m vamos" in normalized or normalized.startswith("vamos"):
             add_unique(channels, "M+ Vamos")
-        orange = re.search(r"orange\\s*futbol\\s*(\\d+)?", normalized)
+        orange = re.search(r"orange\s*futbol\s*(\d+)?", normalized)
         if orange:
             add_unique(channels, "Orange Fútbol" + ((" " + orange.group(1)) if orange.group(1) else ""))
         if "tv5monde" in normalized:
