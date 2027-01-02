@@ -106,6 +106,66 @@ class ApiFootballLineupsTests(unittest.TestCase):
         self.assertEqual(record["fixture"]["elapsed"], 67)
         self.assertEqual(record["goals"], {"home": 2, "away": 1})
 
+    def test_legacy_cache_inside_cooldown_still_initializes_external_fixture_calendar(self):
+        madrid = ZoneInfo("Europe/Madrid")
+        now = int(datetime(2027, 1, 2, 18, 0, tzinfo=madrid).timestamp())
+        fixtures = []
+        for fixture_id, league_id, league_name in (
+            (3001, 135, "Serie A"),
+            (3002, 61, "Ligue 1"),
+            (3003, 78, "Bundesliga"),
+        ):
+            fixture = self.sample_fixture(fixture_id, now + 2 * 3600)
+            fixture["league"] = {"id": league_id, "name": league_name, "season": 2026}
+            fixtures.append(fixture)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site, state_path = root / "dist", root / ".cache" / "state.json"
+            state_path.parent.mkdir(parents=True)
+            state_path.write_text(json.dumps({
+                "schema": 1,
+                "matches": [],
+                "attempts": {},
+                "last_successful_sync": datetime.fromtimestamp(now - 300, madrid).isoformat(),
+                # Legacy cache deliberately has no league_fixtures_updated_at.
+            }), encoding="utf-8")
+            with patch("scripts.update_api_football_lineups._api_get", side_effect=[
+                {"response": fixtures}, {"response": []}, {"response": []},
+            ]) as api:
+                result = refresh(site, state_path, "test-key", now)
+
+            public = json.loads((site / "external-fixtures.json").read_text(encoding="utf-8"))
+            self.assertEqual(api.call_count, 3)
+            self.assertNotIn("cooldown_skipped", result)
+            self.assertEqual(result["external_league_fixtures"], 3)
+            self.assertEqual(len(public["fixtures"]), 3)
+
+    def test_initialized_external_calendar_respects_recent_sync_cooldown(self):
+        madrid = ZoneInfo("Europe/Madrid")
+        now = int(datetime(2027, 1, 2, 18, 0, tzinfo=madrid).timestamp())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site, state_path = root / "dist", root / ".cache" / "state.json"
+            state_path.parent.mkdir(parents=True)
+            state_path.write_text(json.dumps({
+                "schema": 1,
+                "matches": [],
+                "attempts": {},
+                "league_fixtures": [{
+                    "fixture": {"id": 4001, "timestamp": now + 3600},
+                    "league": {"id": 135, "name": "Serie A"},
+                }],
+                "league_fixtures_updated_at": datetime.fromtimestamp(now - 300, madrid).isoformat(),
+                "last_successful_sync": datetime.fromtimestamp(now - 300, madrid).isoformat(),
+            }), encoding="utf-8")
+            with patch("scripts.update_api_football_lineups._api_get") as api:
+                result = refresh(site, state_path, "test-key", now)
+            self.assertEqual(api.call_count, 0)
+            self.assertEqual(result["cooldown_skipped"], 1)
+            public = json.loads((site / "external-fixtures.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(public["fixtures"]), 1)
+
     def test_refresh_publishes_external_league_fixtures_from_existing_date_queries(self):
         madrid = ZoneInfo("Europe/Madrid")
         now = int(datetime(2027, 1, 2, 18, 0, tzinfo=madrid).timestamp())
