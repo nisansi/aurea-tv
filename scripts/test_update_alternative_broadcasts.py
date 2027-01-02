@@ -353,15 +353,26 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
                 "timestamp": self.now + 12 * 3600,
                 "channels": [], "services": ["DAZN"],
             }
+            base_fixture_tvepg = {
+                "league": "Serie A", "date": "2027-01-02",
+                "home": "Roma", "away": "Frosinone",
+                "timestamp": self.now + 6 * 3600,
+                "channels": [], "services": ["DAZN"],
+            }
             public_path = site / "external-broadcasts.json"
             public_path.write_text(json.dumps({
-                "provider": "FutbolenlaTV", "fixtures": [base_fixture]
+                "provider": "FutbolenlaTV",
+                "fixtures": [base_fixture, base_fixture_tvepg]
             }), encoding="utf-8")
             pages = {
                 alt.CHANNEL_PAGES["DAZN 1"]: DAZN1_HTML,
                 alt.CHANNEL_PAGES["DAZN 2"]: DAZN2_HTML,
                 alt.CHANNEL_PAGES["DAZN 3"]: "<html></html>",
                 alt.CHANNEL_PAGES["DAZN 4"]: "<html></html>",
+                alt.TVEPG_CHANNEL_PAGES["DAZN 1"]: "<html></html>",
+                alt.TVEPG_CHANNEL_PAGES["DAZN 2"]: TVEPG_DAZN2_HTML,
+                alt.TVEPG_CHANNEL_PAGES["DAZN 3"]: "<html></html>",
+                alt.TVEPG_CHANNEL_PAGES["DAZN 4"]: "<html></html>",
                 alt.MOVISTAR_URL: MOVISTAR_HTML,
             }
             with patch.object(alt, "fetch_page", side_effect=lambda url: pages[url]):
@@ -371,8 +382,13 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
             self.assertEqual(saved["channels"], ["DAZN 1"])
             self.assertIn("Movistar Plus+", saved["services"])
             self.assertIn("Live Soccer TV", saved["sources"])
-            self.assertEqual(result["dazn_linear_matches"], 1)
+            self.assertEqual(result["dazn_linear_matches"], 2)
             self.assertEqual(result["movistar_app_matches"], 1)
+            tvepg_fixture = next(
+                item for item in published["fixtures"] if item["home"] == "Roma"
+            )
+            self.assertEqual(tvepg_fixture["channels"], ["DAZN 2"])
+            self.assertIn("TVEpg.eu", tvepg_fixture["sources"])
 
             # A subsequent total provider outage must not remove last known
             # broadcast data from the published JSON.
@@ -381,7 +397,7 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
             preserved = json.loads(public_path.read_text(encoding="utf-8"))
             self.assertEqual(preserved["fixtures"][0]["channels"], ["DAZN 1"])
             self.assertEqual(preserved["fixtures"][0]["services"], ["DAZN", "Movistar Plus+"])
-            self.assertEqual(len(failed["source_errors"]), 5)
+            self.assertEqual(len(failed["source_errors"]), 9)
 
 
 if __name__ == "__main__":
