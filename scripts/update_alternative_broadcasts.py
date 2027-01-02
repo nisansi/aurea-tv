@@ -522,10 +522,12 @@ def _append_unique(row: dict[str, Any], field: str, value: str) -> bool:
 
 
 def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, Any]],
-                      movistar_rows: list[dict[str, Any]]) -> dict[str, int]:
-    channel_matches = 0
+                      movistar_rows: list[dict[str, Any]]) -> dict[str, Any]:
     movistar_matches = 0
     movistar_calendar_fixtures = 0
+    matched_fixture_keys: set[tuple[str, str, str, str]] = set()
+    channel_assignments: list[dict[str, str]] = []
+    seen_assignments: set[tuple[str, str, str, str, str, str]] = set()
     channel_source_matches: dict[str, int] = {}
     for candidate in movistar_rows:
         league = candidate.get("league")
@@ -587,16 +589,33 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
             continue
         source_name = str(candidate.get("source") or "Live Soccer TV")
         channel_source_matches[source_name] = channel_source_matches.get(source_name, 0) + 1
-        added = _append_unique(target, "channels", candidate["channel"])
-        if added:
-            channel_matches += 1
+        _append_unique(target, "channels", candidate["channel"])
+        fixture_key = (
+            str(target.get("league") or candidate.get("league") or ""),
+            str(target.get("date") or candidate.get("date") or ""),
+            normalize_team(str(target.get("home", candidate["home"]))),
+            normalize_team(str(target.get("away", candidate["away"]))),
+        )
+        matched_fixture_keys.add(fixture_key)
+        assignment_key = (*fixture_key, str(candidate["channel"]), source_name)
+        if assignment_key not in seen_assignments:
+            seen_assignments.add(assignment_key)
+            channel_assignments.append({
+                "league": fixture_key[0],
+                "date": fixture_key[1],
+                "home": str(target.get("home", candidate["home"])),
+                "away": str(target.get("away", candidate["away"])),
+                "channel": str(candidate["channel"]),
+                "source": source_name,
+            })
         sources = target.setdefault("sources", [])
         if source_name not in sources:
             sources.append(source_name)
         target["channel_source_url"] = candidate["source_url"]
 
     return {
-        "dazn_linear_matches": channel_matches,
+        "dazn_linear_matches": len(matched_fixture_keys),
+        "channel_assignments": channel_assignments,
         "movistar_app_matches": movistar_matches,
         "movistar_calendar_fixtures": movistar_calendar_fixtures,
         "channel_source_matches": channel_source_matches,
