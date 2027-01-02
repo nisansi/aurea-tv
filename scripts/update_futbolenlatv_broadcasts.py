@@ -412,7 +412,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
     else:
         previous = 0
 
-    if state.get("schema_version") == 5 and previous and now - previous < max_age:
+    if state.get("schema_version") == 6 and previous and now - previous < max_age:
         _write_public(site, state)
         return {"fixtures": len(state.get("fixtures", [])), "cache_skipped": 1, "sources_ok": 0}
 
@@ -499,7 +499,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
             for item in [*retained, *found.values()]
         }
         state = {
-            "schema_version": 5,
+            "schema_version": 6,
             "fetched_at": datetime.fromtimestamp(now, timezone.utc).isoformat(),
             "fixtures": sorted(merged.values(), key=lambda item: (item["timestamp"], item["league"])),
             "source_errors": errors,
