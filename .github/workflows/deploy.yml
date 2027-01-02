@@ -159,6 +159,35 @@ jobs:
           path: .cache/api-football-lineups/state.json
           key: ${{ steps.api_football_lineups_cache_key.outputs.key }}
 
+      - name: Test FutbolenlaTV broadcast schedule enrichment
+        run: python -m unittest scripts.test_update_futbolenlatv_broadcasts -v
+
+      - name: Prepare FutbolenlaTV cache key (Madrid)
+        id: futbolenlatv_cache_key
+        run: echo "key=aurea-futbolenlatv-$(TZ=Europe/Madrid date +%F-%H)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore FutbolenlaTV broadcast schedule
+        id: futbolenlatv_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/futbolenlatv/state.json
+          key: ${{ steps.futbolenlatv_cache_key.outputs.key }}
+          restore-keys: |
+            aurea-futbolenlatv-
+
+      - name: Refresh FutbolenlaTV broadcast schedule
+        id: futbolenlatv_refresh
+        continue-on-error: true
+        run: python scripts/update_futbolenlatv_broadcasts.py --site "$SITE_DIR" --state .cache/futbolenlatv/state.json
+
+      - name: Save FutbolenlaTV broadcast schedule cache
+        if: steps.futbolenlatv_refresh.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/futbolenlatv/state.json
+          key: ${{ steps.futbolenlatv_cache_key.outputs.key }}
+
       - name: Validate packaged JavaScript syntax
         run: |
           set -euo pipefail
