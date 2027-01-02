@@ -151,7 +151,7 @@ const __aureaSportsCenterV2 = (() => {
     .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
     .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
     .replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ').trim());
-   for(const [source,target] of Object.entries(externalBroadcastAliases)){
+   for(const [source,target] of Object.entries(externalBroadcastAliases).sort((a,b)=>b[0].length-a[0].length)){
     const phrase=new RegExp('(^| )'+source+'(?= |$)','g');
     normalized=normalized.replace(phrase,(_,prefix)=>prefix+target);
    }
@@ -166,7 +166,7 @@ const __aureaSportsCenterV2 = (() => {
   };
   const sameTeam=(left,right)=>{
    const a=normTeam(left),b=normTeam(right);
-   return !!a&&!!b&&(a===b||tokens(a).every(token=>tokens(b).includes(token))||tokens(b).every(token=>tokens(a).includes(token)));
+   return !!a&&!!b&&a===b;
   };
   // Match the broadcast interval against kick-off, not only its start time.
   // Broadcasters often begin the live programme 60–120 minutes beforehand.
