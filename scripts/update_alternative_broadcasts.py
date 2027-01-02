@@ -460,20 +460,6 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
     channel_matches = 0
     movistar_matches = 0
     movistar_calendar_fixtures = 0
-    for candidate in channel_rows:
-        target = _find_target(
-            base, candidate["home"], candidate["away"], candidate.get("date")
-        )
-        if target is None:
-            continue
-        added = _append_unique(target, "channels", candidate["channel"])
-        if added:
-            channel_matches += 1
-        sources = target.setdefault("sources", [])
-        if "Live Soccer TV" not in sources:
-            sources.append("Live Soccer TV")
-        target["channel_source_url"] = candidate["source_url"]
-
     for candidate in movistar_rows:
         league = candidate.get("league")
         event_date = candidate.get("date")
@@ -523,6 +509,21 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
         target["movistar_source_url"] = candidate["source_url"]
         if candidate.get("program_time"):
             target["program_time"] = candidate["program_time"]
+
+
+    for candidate in channel_rows:
+        target = _find_target(
+            base, candidate["home"], candidate["away"], candidate.get("date")
+        )
+        if target is None:
+            continue
+        added = _append_unique(target, "channels", candidate["channel"])
+        if added:
+            channel_matches += 1
+        sources = target.setdefault("sources", [])
+        if "Live Soccer TV" not in sources:
+            sources.append("Live Soccer TV")
+        target["channel_source_url"] = candidate["source_url"]
 
     return {
         "dazn_linear_matches": channel_matches,
