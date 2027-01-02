@@ -156,6 +156,16 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
         self.assertEqual(monza["channels"], ["M+ Vamos", "M+ #Vamos Bar"])
         self.assertGreater(monza["timestamp"], 0)
 
+    def test_extract_schedule_reads_date_time_and_channels_from_competition_html(self):
+        from scripts.update_futbolenlatv_broadcasts import extract_schedule
+        rows = extract_schedule(SERIE_A_HTML, "Serie A")
+        monza = next(item for item in rows if item["home"] == "Monza")
+        self.assertEqual(monza["date"], "2027-01-02")
+        self.assertEqual(monza["time"], "20:45")
+        self.assertEqual(monza["services"], ["DAZN"])
+        self.assertEqual(monza["channels"], ["M+ Vamos", "M+ #Vamos Bar"])
+        self.assertGreater(monza["timestamp"], 0)
+
     def test_recent_cache_skips_network_and_keeps_saved_broadcasts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
