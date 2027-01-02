@@ -331,7 +331,8 @@ def refresh(site: Path, state_path: Path, api_key: str | None, now: int | None =
         return {"fixtures_checked": 0, "matches_updated": 0, "cached_matches": len(state.get("matches", []))}
 
     madrid_now = datetime.fromtimestamp(now, TIMEZONE)
-    if _recent_sync(state, now):
+    has_external_calendar = bool(state.get("league_fixtures_updated_at"))
+    if _recent_sync(state, now) and has_external_calendar:
         write_public_file(site, state)
         write_public_league_fixtures(site, state)
         print("API-Football omitido: ya se consultó durante los últimos 50 minutos; se reutiliza la caché.")
