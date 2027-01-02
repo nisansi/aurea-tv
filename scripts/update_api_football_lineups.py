@@ -36,7 +36,7 @@ ALLOWED_LEAGUES = {
     307: "Saudi Pro League",
     848: "UEFA Conference League",
 }
-MAX_FIXTURE_IDS = 20
+MAX_FIXTURE_IDS = 1
 MATCH_RETENTION_SECONDS = 5 * 24 * 60 * 60
 ATTEMPT_COOLDOWN_SECONDS = 45 * 60
 
@@ -327,7 +327,7 @@ def refresh(site: Path, state_path: Path, api_key: str | None, now: int | None =
         selected = update_state(state, records, now)
         updated = 0
         if selected:
-            detail_payload = _api_get("fixtures", {"ids": "-".join(map(str, selected))}, api_key)
+            detail_payload = _api_get("fixtures", {"id": selected[0]}, api_key)
             updated = merge_details(state, detail_payload["response"], now)
         else:
             state["updated_at"] = madrid_now.isoformat()
