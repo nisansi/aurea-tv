@@ -103,7 +103,8 @@ const __aureaSportsCenterV2 = (() => {
       ||(sameExternalTeam(match.home,apiMatch.away)&&sameExternalTeam(match.away,apiMatch.home))));
    if(duplicate>=0){
     const espn=externalFixtures[duplicate];
-    externalFixtures[duplicate]={...espn,...apiMatch,espnEventId:espn.eventId};
+    apiMatch.espnEventId=espn.eventId;
+    externalFixtures.splice(duplicate,1);
    }
   }
   externalFixtures.sort((a,b)=>a.start-b.start);
