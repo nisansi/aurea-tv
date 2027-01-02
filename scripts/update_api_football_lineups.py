@@ -40,6 +40,18 @@ MATCH_RETENTION_SECONDS = 5 * 24 * 60 * 60
 ATTEMPT_COOLDOWN_SECONDS = 45 * 60
 
 
+def _describe_api_errors(errors: Any) -> str:
+    if isinstance(errors, dict):
+        names = {str(key).strip().lower() for key in errors}
+        if names & {"token", "apikey", "api_key", "authorization", "auth"}:
+            return "credencial o suscripción no válida; revisa la clave y que el plan Free esté activado"
+        if names & {"requests", "rate_limit", "limit"}:
+            return "cuota o límite de peticiones alcanzado"
+        if names:
+            return "parámetros rechazados: " + ", ".join(sorted(names))
+    return "respuesta de error del proveedor"
+
+
 def _api_get(endpoint: str, params: dict[str, Any], api_key: str) -> dict[str, Any]:
     url = f"{API_BASE}/{endpoint.lstrip('/')}?{urlencode(params)}"
     request = Request(
@@ -61,7 +73,7 @@ def _api_get(endpoint: str, params: dict[str, Any], api_key: str) -> dict[str, A
 
     errors = payload.get("errors")
     if errors and errors not in ({}, [], None):
-        raise RuntimeError("API-Football devolvió un error de consulta")
+        raise RuntimeError("API-Football: " + _describe_api_errors(errors))
     if not isinstance(payload.get("response"), list):
         raise RuntimeError("Respuesta de API-Football con formato inesperado")
     return payload
@@ -300,7 +312,7 @@ def main() -> int:
     parser.add_argument("--site", type=Path, required=True)
     parser.add_argument("--state", type=Path, required=True)
     args = parser.parse_args()
-    result = refresh(args.site, args.state, os.environ.get("API_FOOTBALL_KEY"))
+    result = refresh(args.site, args.state, (os.environ.get("API_FOOTBALL_KEY") or "").strip())
     print("API-Football lineups: " + ", ".join(f"{key}={value}" for key, value in result.items()))
     return 0
 
