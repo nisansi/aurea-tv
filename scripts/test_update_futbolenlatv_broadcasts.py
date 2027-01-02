@@ -133,10 +133,10 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             self.assertEqual(result["matched"], 4)
             saved = json.loads(state.read_text(encoding="utf-8"))
             self.assertTrue(all(item.get("timestamp") for item in saved["fixtures"]))
-            self.assertEqual(
-                next(item for item in saved["fixtures"] if item["home"] == "Monza")["fixture_id"],
-                1,
-            )
+            monza = next(item for item in saved["fixtures"] if item["home"] == "Monza")
+            self.assertEqual(monza["date"], "2027-01-02")
+            self.assertEqual(monza["time"], "20:45")
+            self.assertEqual(monza["timestamp"], serie_a_kickoff)
             inter = next(item for item in saved["fixtures"] if item["home"] == "Inter Milan")
             self.assertIsNone(inter.get("fixture_id"))
             self.assertEqual(
