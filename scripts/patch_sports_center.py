@@ -150,7 +150,7 @@ const __aureaSportsCenterV2 = (() => {
    let normalized=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
     .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
     .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
-    .replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ').trim());
+    .replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ').trim();
    for(const [source,target] of Object.entries(externalBroadcastAliases).sort((a,b)=>b[0].length-a[0].length)){
     const phrase=new RegExp('(^| )'+source+'(?= |$)','g');
     normalized=normalized.replace(phrase,(_,prefix)=>prefix+target);
