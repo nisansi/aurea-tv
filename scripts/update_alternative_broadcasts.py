@@ -301,16 +301,19 @@ def _movistar_context(anchor: Node, now: datetime) -> tuple[str | None, date | N
             # immediately beside the match link instead of inside its card.
             nearby = parent.children[index + 1:index + 4] + parent.children[max(0, index - 2):index]
             for sibling in nearby:
-                if not isinstance(sibling, Node):
-                    continue
-                sibling_has_match = any(
-                    node.tag == "a"
-                    and re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", _anchor_label(node), re.I)
-                    for node in sibling.walk()
-                )
-                if sibling_has_match:
-                    continue
-                sibling_text = sibling.text()
+                if isinstance(sibling, Node):
+                    sibling_has_match = any(
+                        node.tag == "a"
+                        and re.search(r"\b(?:jornada|matchday)\s+\d+\s*:", _anchor_label(node), re.I)
+                        for node in sibling.walk()
+                    )
+                    if sibling_has_match:
+                        continue
+                    sibling_text = sibling.text()
+                else:
+                    # HTMLParser stores bare text between tags as strings;
+                    # Movistar currently places the date/time exactly here.
+                    sibling_text = str(sibling)
                 if len(sibling_text) <= 180 and (
                     TIME_RE.search(sibling_text) or _movistar_day(sibling_text, now)
                 ):
