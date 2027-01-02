@@ -156,7 +156,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             state.parent.mkdir(parents=True)
             state.write_text(json.dumps(saved), encoding="utf-8")
             with patch("scripts.update_futbolenlatv_broadcasts.fetch_page") as fetch:
-                result = update(site, state, now=1_799_891_200)
+                result = update(site, state, now=1_798_884_300)
             self.assertEqual(result["cache_skipped"], 1)
             self.assertEqual(fetch.call_count, 0)
             public = json.loads((site / "external-broadcasts.json").read_text(encoding="utf-8"))
