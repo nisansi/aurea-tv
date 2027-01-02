@@ -121,13 +121,48 @@ const __aureaSportsCenterV2 = (() => {
   if (s.kind === 'done') return '<strong class="spro-vs">FT</strong>';
   return '<strong class="spro-vs">VS</strong>';
  };
+ const externalBroadcastAliases = {
+  'internazionale':'inter','internazionale milano':'inter','inter milan':'inter',
+  'bayern munich':'bayern','bayern munchen':'bayern',
+  'paris saint germain':'psg','paris sg':'psg',
+  'manchester united':'manchester utd','man utd':'manchester utd','man united':'manchester utd',
+  'manchester city':'man city',
+  'athletic bilbao':'athletic','athletic club':'athletic',
+  'atletico madrid':'atletico','atletico de madrid':'atletico',
+  'brighton hove albion':'brighton','leeds united':'leeds',
+  'newcastle united':'newcastle utd','newcastle utd':'newcastle utd',
+  'tottenham hotspur':'spurs','wolverhampton wanderers':'wolves',
+  'borussia dortmund':'dortmund','borussia monchengladbach':'monchengladbach',
+  'eintracht frankfurt':'frankfurt','bayer leverkusen':'leverkusen','bayer 04 leverkusen':'leverkusen',
+  'rb leipzig':'leipzig',
+  'olympique lyonnais':'lyon','olympique marseille':'marseille',
+  'stade brestois':'brest','stade brestois 29':'brest','ogc nice':'nice',
+  'losc lille':'lille','lille osc':'lille','rc lens':'lens',
+  'as monaco':'monaco','stade rennais':'rennes','fc nantes':'nantes',
+  'real betis':'betis','real betis balompie':'betis',
+  'hellas verona':'verona','udinese calcio':'udinese',
+  'parma calcio':'parma','parma calcio 1913':'parma','como 1907':'como',
+  'genoa cfc':'genoa','bologna fc':'bologna','ac milan':'milan','ssc napoli':'napoli',
+  'as roma':'roma','ss lazio':'lazio','atalanta bc':'atalanta'
+ };
  const externalChannelNames = m => {
-  const normTeam = value => norm(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(fc|cf|ac|as|ssc|calcio|club)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim());
+  const normTeam = value => {
+   const normalized=norm(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
+    .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the)\b/g,' ')
+    .replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ').trim());
+   return externalBroadcastAliases[normalized]||normalized;
+  };
   const home=normTeam(m.home),away=normTeam(m.away);
   if(!home||!away)return [];
-  const tokens=value=>value.split(' ').filter(x=>x.length>2);
-  const hasTeam=(title,name)=>{const n=normTeam(title);return n.includes(name)||tokens(name).every(token=>n.includes(token));};
-  const matches=events.filter(program=>day(program.start)===day(m.start)&&Math.abs(program.start-m.start)<=45*60*1000&&hasTeam(program.title||'',home)&&hasTeam(program.title||'',away));
+  const tokens=value=>value.split(' ').filter(x=>x.length>2&&!/^\d+$/.test(x));
+  const hasTeam=(title,name)=>{
+   const normalizedTitle=normTeam(title);
+   return normalizedTitle===name||normalizedTitle.includes(name)||tokens(name).every(token=>normalizedTitle.includes(token));
+  };
+  const matches=events.filter(program=>day(program.start)===day(m.start)
+   &&Math.abs(program.start-m.start)<=45*60*1000
+   &&hasTeam(program.title||'',home)&&hasTeam(program.title||'',away));
   return unique(matches.map(program=>catalog[program.i]?.name).filter(Boolean));
  };
  const channelsMarkup = m => (m.channels||[]).map(n=>catalog.findIndex(c=>c.name===n)).filter(i=>i>=0).map(i=>channel(i)).join('');
