@@ -299,7 +299,7 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
                 continue
             seen.add(team)
             teams.append(label.strip())
-        if len(teams) != 2:
+        if len(teams) < 2:
             continue
         candidates.append((len(text), order, node, text, teams))
 
