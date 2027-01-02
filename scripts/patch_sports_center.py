@@ -27,16 +27,29 @@ const __aureaSportsCenterV2 = (() => {
  const normalizeExternalTeam = value => {
   let name=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
    .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
-   .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and)\b/g,' ')
+   .replace(/\b(fc|cf|ac|as|ssc|ss|cfc|afc|sc|ogc|losc|rc|calcio|club|stade|de|del|the|and|fsv|tsg|vfb|sco|estac|aj|osc|sv|bc|us|fca|rb|racing|olympique|alsace)\b/g,' ')
+   .replace(/\b(?:19|20)\d{2}\b/g,' ')
+   .replace(/\b0?\d{1,2}\b/g,' ')
+   .replace(/\b[a-z]\b/g,' ')
    .replace(/\s+/g,' ').trim();
-  const aliases={'internazionale milano':'inter','internazionale':'inter','inter milan':'inter',
-   'paris saint germain':'psg','paris sg':'psg','bayern munich':'bayern','bayern munchen':'bayern','fc bayern':'bayern',
-   'racing club de lens':'lens','racing club lens':'lens','as monaco':'monaco','ogc nice':'nice',
+  const aliases={
+   'internazionale milano':'inter','internazionale':'inter','inter milan':'inter',
+   'paris saint germain':'psg','paris sg':'psg',
+   'bayern munich':'bayern','bayern munchen':'bayern','fc bayern':'bayern',
+   'racing club de lens':'lens','racing club lens':'lens','racing lens':'lens',
+   'as monaco':'monaco','ogc nice':'nice',
+   'stade brestois':'brest','brestois':'brest','brest':'brest',
+   'rennais':'rennes','stade rennais':'rennes',
+   'olympique lyonnais':'lyon','o lyonnais':'lyon','lyonnais':'lyon',
+   'olympique marseille':'marseille','o marseille':'marseille',
    'borussia monchengladbach':'gladbach','borussia m gladbach':'gladbach','monchengladbach':'gladbach',
-   'fsv mainz 05':'mainz','mainz 05':'mainz','fc koln':'koln','1 fc koln':'koln','koln':'koln',
-   'bayer 04 leverkusen':'leverkusen','bayer leverkusen':'leverkusen','rb leipzig':'leipzig',
-   'eintracht frankfurt':'frankfurt','vfb stuttgart':'stuttgart','sc freiburg':'freiburg',
-   'werder bremen':'bremen','hamburger sv':'hamburg','fc augsburg':'augsburg'};
+   'mainz 05':'mainz','fsv mainz':'mainz',
+   'koln':'koln','fc koln':'koln',
+   'bayer 04 leverkusen':'leverkusen','bayer leverkusen':'leverkusen',
+   'rb leipzig':'leipzig','eintracht frankfurt':'frankfurt',
+   'vfb stuttgart':'stuttgart','sc freiburg':'freiburg',
+   'werder bremen':'bremen','hamburger sv':'hamburg','fc augsburg':'augsburg'
+  };
   return aliases[name]||name;
  };
  const sameExternalTeam = (left,right) => {
