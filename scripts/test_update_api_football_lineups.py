@@ -1,8 +1,14 @@
+import json
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
-from scripts.update_api_football_lineups import clean_lineups, merge_details, update_state
+from scripts.update_api_football_lineups import (
+    _fixture_dates, _recent_sync, clean_lineups, merge_details, refresh, update_state,
+)
 
 
 class ApiFootballLineupsTests(unittest.TestCase):
@@ -14,6 +20,45 @@ class ApiFootballLineupsTests(unittest.TestCase):
             "teams": {"home": {"id": 10, "name": "Home FC", "logo": "home.png"},
                       "away": {"id": 20, "name": "Away FC", "logo": "away.png"}},
         }
+
+    def test_fixture_dates_use_madrid_today_and_tomorrow(self):
+        madrid = ZoneInfo("Europe/Madrid")
+        now = int(datetime(2027, 1, 2, 4, 0, tzinfo=madrid).timestamp())
+        self.assertEqual(_fixture_dates(now), ["2027-01-02", "2027-01-03"])
+
+    def test_recent_sync_enforces_request_cooldown(self):
+        now = int(datetime(2027, 1, 2, 4, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
+        state = {"last_successful_sync": datetime.fromtimestamp(now - 300, ZoneInfo("Europe/Madrid")).isoformat()}
+        self.assertTrue(_recent_sync(state, now))
+        self.assertFalse(_recent_sync(state, now - 60 * 60))
+
+    def test_refresh_uses_date_filter_and_batches_fixture_details(self):
+        madrid = ZoneInfo("Europe/Madrid")
+        now = int(datetime(2027, 1, 2, 18, 0, tzinfo=madrid).timestamp())
+        fixture = self.sample_fixture(1001, now + 2 * 3600)
+        detailed = dict(fixture)
+        detailed["lineups"] = [
+            {"team": {"id": 10, "name": "Home FC", "logo": "home.png"}, "formation": "4-3-3",
+             "startXI": [{"player": {"id": 7, "name": "Keeper", "number": 1, "pos": "G", "grid": "1:1"}}],
+             "substitutes": []},
+            {"team": {"id": 20, "name": "Away FC", "logo": "away.png"}, "formation": "4-4-2",
+             "startXI": [{"player": {"id": 8, "name": "Forward", "number": 9, "pos": "F", "grid": "4:1"}}],
+             "substitutes": []},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site, state_path = root / "dist", root / ".cache" / "state.json"
+            with patch("scripts.update_api_football_lineups._api_get", side_effect=[
+                {"response": [fixture]}, {"response": []}, {"response": [detailed]},
+            ]) as api:
+                result = refresh(site, state_path, "test-key", now)
+            self.assertEqual(result["fixtures_checked"], 1)
+            self.assertEqual(result["matches_updated"], 1)
+            self.assertEqual(api.call_args_list[0].args[1], {"date": "2027-01-02"})
+            self.assertEqual(api.call_args_list[1].args[1], {"date": "2027-01-03"})
+            self.assertEqual(api.call_args_list[2].args[1], {"ids": "1001"})
+            public = json.loads((site / "lineups.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(public["matches"][0]["lineups"]), 2)
 
     def test_clean_lineups_keeps_starting_eleven_substitutes_and_grid(self):
         fixture = {"lineups": [{
