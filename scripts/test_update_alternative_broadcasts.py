@@ -112,6 +112,17 @@ MOVISTAR_ADJACENT_HTML = """
 """
 
 
+TVEPG_DAZN2_HTML = """
+<html><body>
+  <h5>Today - 02/01/2027 - Saturday</h5>
+  <a href="/en/spain/c/dazn-2/fixture-1">17:57 Serie A Calcio (T26/27): Roma - Frosinone</a>
+  <a href="/en/spain/c/dazn-2/fixture-2">20:38 Serie A Calcio (T26/27): Monza - Milan</a>
+  <h5>Tomorrow - 03/01/2027 - Sunday</h5>
+  <a href="/en/spain/c/dazn-2/fixture-3">12:30 Serie A Calcio (T26/27): Inter - Sassuolo</a>
+</body></html>
+"""
+
+
 MOVISTAR_TEXT_SIBLING_HTML = """
 <html><body>
   <section>
@@ -146,6 +157,37 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("--site", completed.stdout)
         self.assertIn("--state", completed.stdout)
+
+    def test_tvepg_extracts_channel_number_from_daily_dazn_schedule(self):
+        rows = alt.extract_tvepg_channel_schedule(
+            TVEPG_DAZN2_HTML, "DAZN 2",
+            datetime.fromtimestamp(self.now, alt.MADRID),
+        )
+        self.assertEqual(len(rows), 3)
+        roma = next(row for row in rows if row["home"] == "Roma")
+        self.assertEqual(roma["away"], "Frosinone")
+        self.assertEqual(roma["date"], "2027-01-02")
+        self.assertEqual(roma["channel"], "DAZN 2")
+        self.assertEqual(roma["source"], "TVEpg.eu")
+
+    def test_tvepg_channel_rows_merge_into_the_exact_fixture_not_other_matches(self):
+        base = [
+            {"league": "Serie A", "date": "2027-01-02", "home": "Roma",
+             "away": "Frosinone", "timestamp": self.now + 6 * 3600,
+             "channels": [], "services": ["DAZN"]},
+            {"league": "Serie A", "date": "2027-01-02", "home": "Monza",
+             "away": "AC Milan", "timestamp": self.now + 10 * 3600,
+             "channels": [], "services": ["DAZN"]},
+        ]
+        rows = alt.extract_tvepg_channel_schedule(
+            TVEPG_DAZN2_HTML, "DAZN 2",
+            datetime.fromtimestamp(self.now, alt.MADRID),
+        )
+        stats = alt.merge_enrichments(base, rows, [])
+        self.assertEqual(stats["dazn_linear_matches"], 2)
+        self.assertEqual(base[0]["channels"], ["DAZN 2"])
+        self.assertEqual(base[1]["channels"], ["DAZN 2"])
+        self.assertIn("TVEpg.eu", base[0]["sources"])
 
     def test_extracts_exact_dazn1_channel_rows_and_skips_replays(self):
         rows = alt.extract_channel_schedule(
