@@ -31,8 +31,9 @@ USER_AGENT = (
     "+https://github.com/nisansi/aurea-tv)"
 )
 CHANNEL_RE = re.compile(
-    r"\b(?:DAZN(?:\s*[1-4])?|Movistar\s*Plus\+|M\+\s*Vamos(?:\s*Bar)?|"
-    r"Orange\s*F[uú]tbol\s*\d+|TV5MONDE)\b",
+    r"(?:\bDAZN(?:\s*[1-4])?\b|\bMovistar\s*Plus\+(?=\s|$|\()|"
+    r"\bM\+\s*#?\s*Vamos(?:\s*Bar(?:\s*\d+)?)?(?=\s|$|\()|"
+    r"\bOrange\s*F[uú]tbol\s*\d+\b|\bTV5MONDE\b)",
     re.IGNORECASE,
 )
 TIME_RE = re.compile(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)")
@@ -299,7 +300,7 @@ def extract_schedule(html: str, league: str) -> list[dict[str, Any]]:
                 continue
             seen.add(team)
             teams.append(label.strip())
-        if len(teams) < 2:
+        if len(teams) != 2:
             continue
         candidates.append((len(text), order, node, text, teams))
 
@@ -372,7 +373,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
     else:
         previous = 0
 
-    if state.get("schema_version") == 3 and previous and now - previous < max_age:
+    if state.get("schema_version") == 4 and previous and now - previous < max_age:
         _write_public(site, state)
         return {"fixtures": len(state.get("fixtures", [])), "cache_skipped": 1, "sources_ok": 0}
 
@@ -459,7 +460,7 @@ def update(site: Path, state_path: Path, now: int | None = None, max_age: int = 
             for item in [*retained, *found.values()]
         }
         state = {
-            "schema_version": 3,
+            "schema_version": 4,
             "fetched_at": datetime.fromtimestamp(now, timezone.utc).isoformat(),
             "fixtures": sorted(merged.values(), key=lambda item: (item["timestamp"], item["league"])),
             "source_errors": errors,
