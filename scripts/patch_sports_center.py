@@ -336,15 +336,17 @@ const __aureaSportsCenterV2 = (() => {
   const epg=channelsMarkup({...m,channels:epgNames});
   const external=(m.broadcastChannels||[]).filter(name=>!epgNames.includes(name));
   const externalBits=external.map(name=>'<span class="spro-broadcast-external" title="Canal lineal anunciado por la agenda de emisión">'+esc(name)+'</span>').join('');
-  const services=(m.broadcastServices||[]).filter(name=>!(name==='DAZN'&&hasDaznLinear(m,epgNames)));
+  // This panel is for the exact linear channel, not the generic streaming platform.
+  // DAZN / Movistar app availability is deliberately not presented as a channel.
+  const services=(m.broadcastServices||[]).filter(name=>!['DAZN','Movistar Plus+'].includes(name));
   const serviceBits=services.map(name=>'<span class="spro-broadcast-streaming" title="Servicio de streaming; no es un canal lineal">'+esc(name)+' · APP</span>').join('');
-  return epg+externalBits+serviceBits||'<span class="spro-no-channel">Sin emisión identificada en la guía</span>';
+  return epg+externalBits+serviceBits||'<span class="spro-no-channel">Sin canal lineal confirmado</span>';
  };
  const externalBroadcastText = m => {
   const epgNames=externalChannelNames(m);
-  const services=(m.broadcastServices||[]).filter(name=>!(name==='DAZN'&&hasDaznLinear(m,epgNames)));
+  const services=(m.broadcastServices||[]).filter(name=>!['DAZN','Movistar Plus+'].includes(name));
   const names=[...epgNames,...(m.broadcastChannels||[]),...services.map(name=>name+' · APP')];
-  return unique(names).join(' · ')||'Sin emisión identificada en la guía';
+  return unique(names).join(' · ')||'Sin canal lineal confirmado';
  };
  const fixtureCard = m => {
   const st = fixtureState(m);
