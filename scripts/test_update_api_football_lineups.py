@@ -7,7 +7,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from scripts.update_api_football_lineups import (
-    _fixture_dates, _recent_sync, clean_lineups, merge_details, refresh, update_state,
+    _describe_api_errors, _fixture_dates, _recent_sync, clean_lineups, merge_details, refresh, update_state,
 )
 
 
@@ -20,6 +20,13 @@ class ApiFootballLineupsTests(unittest.TestCase):
             "teams": {"home": {"id": 10, "name": "Home FC", "logo": "home.png"},
                       "away": {"id": 20, "name": "Away FC", "logo": "away.png"}},
         }
+
+    def test_plan_error_diagnostic_redacts_the_api_key(self):
+        secret = "A" * 40
+        message = _describe_api_errors({"plan": f"Free plan restriction for {secret}"}, secret)
+        self.assertIn("restricción del plan", message)
+        self.assertNotIn(secret, message)
+        self.assertIn("[clave oculta]", message)
 
     def test_fixture_dates_use_madrid_today_and_tomorrow(self):
         madrid = ZoneInfo("Europe/Madrid")
