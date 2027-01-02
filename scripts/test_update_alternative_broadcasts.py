@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+from scripts import update_alternative_broadcasts as alt
+
+
+DAZN1_HTML = """
+<html><body>
+  <h3>Saturday, 3 January</h3>
+  <div class="match">
+    <span class="time">6:30</span>
+    <a class="match" href="/match/inter-sassuolo">Internazionale vs Sassuolo</a>
+    <a class="competition" href="/serie-a">Serie A</a>
+  </div>
+  <div class="match">
+    <span class="time">14:45</span>
+    <a class="match" href="/match/lens-psg">Lens vs PSG</a>
+    <a class="competition" href="/ligue-1">Ligue 1</a>
+  </div>
+  <h3>Sunday, 4 January</h3>
+  <div class="match replay">
+    <span class="time">9:51</span>
+    <a class="match" href="/match/replay">Repeat: Lens vs PSG</a>
+    <a class="competition" href="/ligue-1">Ligue 1</a>
+  </div>
+</body></html>
+"""
+
+DAZN2_HTML = """
+<html><body>
+  <h3>Saturday, 3 January</h3>
+  <div class="match">
+    <span class="time">12:30</span>
+    <a class="match" href="/match/roma-frosinone">Roma vs Frosinone</a>
+    <a class="competition" href="/serie-a">Serie A</a>
+  </div>
+</body></html>
+"""
+
+MOVISTAR_HTML = """
+<html><body>
+  <section>
+    <h2>Fútbol · Serie A</h2>
+    <a href="/programa/1">Jornada 17: Monza - Milan</a>
+    <a href="/programa/2">Jornada 17: Inter - Sassuolo</a>
+  </section>
+  <section>
+    <h2>Fútbol · Bundesliga</h2>
+    <a href="/programa/3">Jornada 15: Borussia Mönchengladbach- Bayern Múnich</a>
+  </section>
+</body></html>
+"""
+
+
+class AlternativeBroadcastSourceTests(unittest.TestCase):
+    def setUp(self):
+        self.now = int(datetime(2027, 1, 2, 12, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
+
+    def test_extracts_exact_dazn1_channel_rows_and_skips_replays(self):
+        rows = alt.extract_channel_schedule(
+            DAZN1_HTML, "DAZN 1", datetime.fromtimestamp(self.now, alt.MADRID)
+        )
+        self.assertEqual(len(rows), 2)
+        by_home = {row["home"]: row for row in rows}
+        self.assertEqual(by_home["Internazionale"]["away"], "Sassuolo")
+        self.assertEqual(by_home["Internazionale"]["date"], "2027-01-03")
+        self.assertEqual(by_home["Lens"]["channel"], "DAZN 1")
+        self.assertNotIn("Repeat", [row["home"] for row in rows])
+
+    def test_extracts_dazn2_rows_separately_from_dazn1(self):
+        rows = alt.extract_channel_schedule(
+            DAZN2_HTML, "DAZN 2", datetime.fromtimestamp(self.now, alt.MADRID)
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["channel"], "DAZN 2")
+        self.assertEqual(rows[0]["home"], "Roma")
+        self.assertEqual(rows[0]["date"], "2027-01-03")
+
+    def test_movistar_agenda_extracts_only_named_matches(self):
+        rows = alt.extract_movistar_matches(MOVISTAR_HTML)
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(any(row["home"] == "Monza" and row["away"] == "Milan" for row in rows))
+        self.assertTrue(any("Mönchengladbach" in row["home"] for row in rows))
+
+    def test_merge_adds_channel_and_platform_only_to_exact_fixtures(self):
+        base = [
+            {"league": "Serie A", "date": "2027-01-03", "home": "Inter Milan",
+             "away": "Sassuolo", "timestamp": self.now + 12 * 3600,
+             "channels": [], "services": ["DAZN"]},
+            {"league": "Serie A", "date": "2027-01-03", "home": "Roma",
+             "away": "Frosinone", "timestamp": self.now + 14 * 3600,
+             "channels": [], "services": ["DAZN"]},
+            {"league": "Bundesliga", "date": "2027-01-09", "home": "Borussia Mönchengladbach",
+             "away": "Bayern Munich", "timestamp": self.now + 7 * 86400,
+             "channels": [], "services": ["DAZN"]},
+        ]
+        channels = [
+            {"home": "Internazionale", "away": "Sassuolo", "date": "2027-01-03",
+             "channel": "DAZN 1", "source_url": alt.CHANNEL_PAGES["DAZN 1"]},
+            {"home": "Roma", "away": "Frosinone", "date": "2027-01-03",
+             "channel": "DAZN 2", "source_url": alt.CHANNEL_PAGES["DAZN 2"]},
+        ]
+        movistar = [
+            {"home": "Inter", "away": "Sassuolo", "source_url": alt.MOVISTAR_URL},
+            {"home": "Borussia Mönchengladbach", "away": "Bayern Múnich",
+             "source_url": alt.MOVISTAR_URL},
+        ]
+        stats = alt.merge_enrichments(base, channels, movistar)
+        self.assertEqual(stats["dazn_linear_matches"], 2)
+        self.assertEqual(stats["movistar_app_matches"], 2)
+        self.assertEqual(base[0]["channels"], ["DAZN 1"])
+        self.assertIn("Movistar Plus+", base[0]["services"])
+        self.assertEqual(base[1]["channels"], ["DAZN 2"])
+        self.assertEqual(base[2]["channels"], [])
+        self.assertIn("Movistar Plus+", base[2]["services"])
+
+    def test_ambiguous_repeat_fixture_is_not_assigned(self):
+        fixtures = [
+            {"home": "Inter", "away": "Sassuolo", "date": "2027-01-03"},
+            {"home": "Internazionale", "away": "Sassuolo", "date": "2027-01-10"},
+        ]
+        self.assertIsNone(alt._find_target(fixtures, "Inter Milan", "Sassuolo"))
+
+    def test_update_persists_enrichments_and_keeps_base_when_sources_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = root / "dist"
+            state_path = root / ".cache" / "alternative.json"
+            site.mkdir()
+            base_fixture = {
+                "league": "Serie A", "date": "2027-01-03",
+                "home": "Inter Milan", "away": "Sassuolo",
+                "timestamp": self.now + 12 * 3600,
+                "channels": [], "services": ["DAZN"],
+            }
+            public_path = site / "external-broadcasts.json"
+            public_path.write_text(json.dumps({
+                "provider": "FutbolenlaTV", "fixtures": [base_fixture]
+            }), encoding="utf-8")
+            pages = {
+                alt.CHANNEL_PAGES["DAZN 1"]: DAZN1_HTML,
+                alt.CHANNEL_PAGES["DAZN 2"]: DAZN2_HTML,
+                alt.CHANNEL_PAGES["DAZN 3"]: "<html></html>",
+                alt.CHANNEL_PAGES["DAZN 4"]: "<html></html>",
+                alt.MOVISTAR_URL: MOVISTAR_HTML,
+            }
+            with patch.object(alt, "fetch_page", side_effect=lambda url: pages[url]):
+                result = alt.update(site, state_path, now=self.now, max_age=0)
+            published = json.loads(public_path.read_text(encoding="utf-8"))
+            saved = published["fixtures"][0]
+            self.assertEqual(saved["channels"], ["DAZN 1"])
+            self.assertIn("Movistar Plus+", saved["services"])
+            self.assertIn("DAZN 1", saved["sources"])
+            self.assertEqual(result["dazn_linear_matches"], 1)
+            self.assertEqual(result["movistar_app_matches"], 1)
+
+            # A subsequent total provider outage must not remove last known
+            # broadcast data from the published JSON.
+            with patch.object(alt, "fetch_page", side_effect=OSError("temporary outage")):
+                failed = alt.update(site, state_path, now=self.now + 7200, max_age=0)
+            preserved = json.loads(public_path.read_text(encoding="utf-8"))
+            self.assertEqual(preserved["fixtures"][0]["channels"], ["DAZN 1"])
+            self.assertEqual(preserved["fixtures"][0]["services"], ["DAZN", "Movistar Plus+"])
+            self.assertEqual(len(failed["source_errors"]), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()
