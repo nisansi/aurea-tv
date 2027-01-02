@@ -45,6 +45,15 @@ CHANNEL_PAGES = {
     "DAZN 3": "https://www.livesoccertv.com/channels/dazn-3-spain/",
     "DAZN 4": "https://www.livesoccertv.com/channels/dazn-4-spain/",
 }
+# TVEpg publishes a separate, channel-specific schedule with programme titles
+# such as "Serie A Calcio (T26/27): Roma - Frosinone". It complements LST,
+# whose schedule pages can lag behind the current daily listings.
+TVEPG_CHANNEL_PAGES = {
+    "DAZN 1": "https://tvepg.eu/en/spain/c/dazn-1",
+    "DAZN 2": "https://tvepg.eu/en/spain/c/dazn-2",
+    "DAZN 3": "https://tvepg.eu/en/spain/c/dazn-3",
+    "DAZN 4": "https://tvepg.eu/en/spain/c/dazn-4",
+}
 MOVISTAR_URL = "https://www.movistarplus.es/deportes/programacion"
 REPEAT_RE = re.compile(
     r"\b(repeat|replay|repeticion|repetición|highlights|resumen|on demand)\b",
@@ -178,6 +187,46 @@ def _split_match_label(label: str, allow_dash: bool = False) -> tuple[str, str] 
 
 def _anchor_label(node: Node) -> str:
     return node.text().strip() or node.attrs.get("title", "").strip() or node.attrs.get("aria-label", "").strip()
+
+
+def extract_tvepg_channel_schedule(
+    html: str, channel: str, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Extract exact fixtures from TVEpg's channel-specific daily listings."""
+    now = now or datetime.now(MADRID)
+    parser = ScheduleParser()
+    parser.feed(html)
+    rows: dict[str, dict[str, Any]] = {}
+
+    for anchor in (node for node in parser.root.walk() if node.tag == "a"):
+        label = _anchor_label(anchor)
+        # TVEpg labels its event links with the time and competition prefix.
+        label = re.sub(r"^\s*(?:[01]?\d|2[0-3]):[0-5]\d\s*", "", label)
+        label = re.sub(
+            r"^(?:serie\s+a(?:\s+calcio)?|bundesliga|ligue\s*1)"
+            r"(?:\s*\([^)]*\))?\s*:\s*",
+            "",
+            label,
+            flags=re.IGNORECASE,
+        )
+        pair = _split_match_label(label, allow_dash=True)
+        if not pair:
+            continue
+
+        event_date = _date_context(anchor, now)
+        if event_date is None:
+            continue
+        home, away = pair
+        key = "|".join((event_date.isoformat(), normalize_team(home), normalize_team(away)))
+        rows[key] = {
+            "home": home,
+            "away": away,
+            "date": event_date.isoformat(),
+            "channel": channel,
+            "source": "TVEpg.eu",
+            "source_url": TVEPG_CHANNEL_PAGES[channel],
+        }
+    return list(rows.values())
 
 
 def extract_channel_schedule(html: str, channel: str, now: datetime | None = None) -> list[dict[str, Any]]:
@@ -521,8 +570,9 @@ def merge_enrichments(base: list[dict[str, Any]], channel_rows: list[dict[str, A
         if added:
             channel_matches += 1
         sources = target.setdefault("sources", [])
-        if "Live Soccer TV" not in sources:
-            sources.append("Live Soccer TV")
+        source_name = str(candidate.get("source") or "Live Soccer TV")
+        if source_name not in sources:
+            sources.append(source_name)
         target["channel_source_url"] = candidate["source_url"]
 
     return {
@@ -572,21 +622,30 @@ def update(site: Path, state_path: Path, now: int | None = None,
     except (TypeError, ValueError):
         age = max_age + 1
 
-    if state.get("schema_version") == 7 and age < max_age and isinstance(state.get("channel_rows"), list):
+    if state.get("schema_version") == 8 and age < max_age and isinstance(state.get("channel_rows"), list):
         channel_rows = state["channel_rows"]
         movistar_rows = state.get("movistar_rows", [])
         cache_skipped = 1
     else:
         errors: dict[str, str] = {}
         channel_rows_by_channel: dict[str, list[dict[str, Any]]] = {}
+        tvepg_rows_by_channel: dict[str, list[dict[str, Any]]] = {}
         for channel, url in CHANNEL_PAGES.items():
             try:
                 channel_rows_by_channel[channel] = extract_channel_schedule(
                     fetch_page(url), channel, now_dt
                 )
             except Exception as error:
-                errors[channel] = f"{type(error).__name__}: {str(error)[:120]}"
+                errors[f"Live Soccer TV · {channel}"] = f"{type(error).__name__}: {str(error)[:120]}"
                 channel_rows_by_channel[channel] = []
+        for channel, url in TVEPG_CHANNEL_PAGES.items():
+            try:
+                tvepg_rows_by_channel[channel] = extract_tvepg_channel_schedule(
+                    fetch_page(url), channel, now_dt
+                )
+            except Exception as error:
+                errors[f"TVEpg.eu · {channel}"] = f"{type(error).__name__}: {str(error)[:120]}"
+                tvepg_rows_by_channel[channel] = []
 
         try:
             movistar_rows = extract_movistar_matches(fetch_page(MOVISTAR_URL), now_dt)
@@ -596,13 +655,20 @@ def update(site: Path, state_path: Path, now: int | None = None,
 
         channel_rows = [
             row for rows in channel_rows_by_channel.values() for row in rows
+        ] + [
+            row for rows in tvepg_rows_by_channel.values() for row in rows
         ]
+        channel_counts = {
+            channel: len(channel_rows_by_channel.get(channel, []))
+            + len(tvepg_rows_by_channel.get(channel, []))
+            for channel in CHANNEL_PAGES
+        }
         state = {
-            "schema_version": 7,
+            "schema_version": 8,
             "fetched_at": datetime.fromtimestamp(now_epoch, MADRID).isoformat(),
             "channel_rows": channel_rows,
             "movistar_rows": movistar_rows,
-            "channel_counts": {channel: len(rows) for channel, rows in channel_rows_by_channel.items()},
+            "channel_counts": channel_counts,
             "movistar_count": len(movistar_rows),
             "source_errors": errors,
         }
