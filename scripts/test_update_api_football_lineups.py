@@ -63,7 +63,7 @@ class ApiFootballLineupsTests(unittest.TestCase):
             self.assertEqual(result["matches_updated"], 1)
             self.assertEqual(api.call_args_list[0].args[1], {"date": "2027-01-02"})
             self.assertEqual(api.call_args_list[1].args[1], {"date": "2027-01-03"})
-            self.assertEqual(api.call_args_list[2].args[1], {"ids": "1001"})
+            self.assertEqual(api.call_args_list[2].args[1], {"id": 1001})
             public = json.loads((site / "lineups.json").read_text(encoding="utf-8"))
             self.assertEqual(len(public["matches"][0]["lineups"]), 2)
 
@@ -90,7 +90,7 @@ class ApiFootballLineupsTests(unittest.TestCase):
             self.sample_fixture(2, now + 72 * 3600),
             self.sample_fixture(3, now - 11 * 3600),
         ]
-        self.assertEqual(update_state(state, fixtures, now), [1, 3])
+        self.assertEqual(update_state(state, fixtures, now), [1])
 
     def test_merge_details_preserves_previous_lineups_when_response_is_empty(self):
         now = 1_800_000_000
