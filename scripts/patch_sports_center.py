@@ -130,14 +130,35 @@ const __aureaSportsCenterV2 = (() => {
    }
   }
   const broadcastRows=Array.isArray(broadcastPayload?.fixtures)?broadcastPayload.fixtures:[];
-  let broadcastMatches=0,broadcastOnlyFixtures=0;
+  const madridDate=milliseconds=>{
+   const parts=new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'
+   }).formatToParts(new Date(milliseconds));
+   const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+   return values.year+'-'+values.month+'-'+values.day;
+  };
+  const sameBroadcastTeams=(item,candidate)=>(
+   (sameExternalTeam(item.home,candidate.home)&&sameExternalTeam(item.away,candidate.away))||
+   (sameExternalTeam(item.home,candidate.away)&&sameExternalTeam(item.away,candidate.home))
+  );
+  let broadcastMatches=0,broadcastOnlyFixtures=0,broadcastDateOnlyMatches=0,broadcastDateOnlyUnmatched=0;
   for(const item of broadcastRows){
    const start=Number(item.timestamp||0)*1000;
-   if(!Number.isFinite(start)||start<=0||!item.home||!item.away||!item.league)continue;
+   const hasStart=Number.isFinite(start)&&start>0;
+   const itemDate=String(item.date||'');
+   if(!item.home||!item.away||!item.league)continue;
    let match=externalFixtures.find(candidate=>candidate.league===item.league
-    &&Math.abs(candidate.start-start)<=2*60*60*1000
-    &&((sameExternalTeam(item.home,candidate.home)&&sameExternalTeam(item.away,candidate.away))
-      ||(sameExternalTeam(item.home,candidate.away)&&sameExternalTeam(item.away,candidate.home))));
+    &&sameBroadcastTeams(item,candidate)
+    &&(hasStart
+      ? Math.abs(candidate.start-start)<=2*60*60*1000
+      : !!itemDate&&madridDate(candidate.start)===itemDate));
+   if(!match&&!hasStart){
+    // Date-only Movistar entries must join a real ESPN/API fixture. Their
+    // programme start time is not the football kick-off, so never synthesize
+    // a match card or invent a kick-off from it.
+    broadcastDateOnlyUnmatched++;
+    continue;
+   }
    if(!match){
     const state=start>Date.now()?'pre':start+2*60*60*1000>Date.now()?'in':'post';
     const key=[item.league,start,normalizeExternalTeam(item.home),normalizeExternalTeam(item.away)].join(':');
@@ -148,11 +169,13 @@ const __aureaSportsCenterV2 = (() => {
     };
     externalFixtures.push(match);
     broadcastOnlyFixtures++;
+   }else if(!hasStart){
+    broadcastDateOnlyMatches++;
    }
    match.broadcastChannels=Array.isArray(item.channels)?item.channels:[];
    match.broadcastServices=Array.isArray(item.services)?item.services:[];
    match.broadcastSource=item.source||'FutbolenlaTV';
-   match.broadcastSourceUrl=item.source_url||'';
+   match.broadcastSourceUrl=item.source_url||item.movistar_source_url||'';
    broadcastMatches++;
   }
   console.info('Áurea external broadcast schedule:',{
