@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.update_futbolenlatv_broadcasts import find_broadcast, update
+from scripts.update_futbolenlatv_broadcasts import fetch_page, find_broadcast, update
 
 
 SERIE_A_HTML = """
@@ -271,8 +271,74 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
                 "Serie A": 2, "Ligue 1": 1, "Bundesliga": 1
             })
             refreshed = json.loads(state.read_text(encoding="utf-8"))
-            self.assertEqual(refreshed["schema_version"], 6)
+            self.assertEqual(refreshed["schema_version"], 7)
             self.assertNotIn("Old", [item["home"] for item in refreshed["fixtures"]])
+
+    def test_fetch_page_retries_transient_network_errors(self):
+        class FakeResponse:
+            status = 200
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, limit):
+                return b"<html>ok</html>"
+
+        with patch(
+            "scripts.update_futbolenlatv_broadcasts.urlopen",
+            side_effect=[OSError("temporary network error"), FakeResponse()],
+        ) as request, patch("scripts.update_futbolenlatv_broadcasts.time.sleep"):
+            result = fetch_page("https://www.futbolenlatv.es/competicion/ligue-1")
+        self.assertIn("ok", result)
+        self.assertEqual(request.call_count, 2)
+
+    def test_failed_league_source_preserves_its_last_good_fixture_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = root / "dist"
+            state_path = root / ".cache" / "state.json"
+            site.mkdir()
+            state_path.parent.mkdir(parents=True)
+            now = int(datetime(2027, 1, 2, 18, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
+            old_ligue1 = {
+                "league": "Ligue 1",
+                "date": "2027-01-03",
+                "time": "20:45",
+                "timestamp": int(datetime(2027, 1, 3, 20, 45, tzinfo=ZoneInfo("Europe/Madrid")).timestamp()),
+                "home": "Lens",
+                "away": "PSG",
+                "channels": [],
+                "services": ["DAZN"],
+                "source": "FutbolenlaTV",
+            }
+            state_path.write_text(json.dumps({
+                "schema_version": 6,
+                "fetched_at": "2027-01-02T00:00:00+00:00",
+                "fixtures": [old_ligue1],
+            }), encoding="utf-8")
+            pages = {
+                "https://www.futbolenlatv.es/competicion/calcio-serie-a": SERIE_A_HTML,
+                "https://www.futbolenlatv.es/competicion/bundesliga": BUNDESLIGA_HTML,
+            }
+            def fetch(url):
+                if url.endswith("/ligue-1"):
+                    raise OSError("temporary source outage")
+                return pages[url]
+
+            with patch("scripts.update_futbolenlatv_broadcasts.fetch_page", side_effect=fetch):
+                result = update(site, state_path, now=now)
+            self.assertEqual(result["source_error_leagues"], ["Ligue 1"])
+            self.assertEqual(result["source_fixture_counts"], {"Serie A": 2, "Bundesliga": 1})
+            refreshed = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertTrue(any(
+                item["league"] == "Ligue 1" and item["home"] == "Lens"
+                for item in refreshed["fixtures"]
+            ))
+            public = json.loads((site / "external-broadcasts.json").read_text(encoding="utf-8"))
+            self.assertTrue(any(
+                item["league"] == "Ligue 1" and item["home"] == "Lens"
+                for item in public["fixtures"]
+            ))
 
     def test_recent_cache_skips_network_and_keeps_saved_broadcasts(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -280,7 +346,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             site = root / "dist"
             state = root / ".cache" / "state.json"
             saved = {
-                "schema_version": 6,
+                "schema_version": 7,
                 "fetched_at": "2027-01-02T10:00:00+00:00",
                 "fixtures": [{
                     "league": "Serie A",
