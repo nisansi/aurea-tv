@@ -73,7 +73,7 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
         self.assertEqual(result["services"], ["DAZN"])
         self.assertEqual(
             result["channels"],
-            ["Movistar Plus+", "Orange Fútbol"],
+            ["Movistar Plus+", "Orange Fútbol 3"],
         )
 
     def test_extracts_tv5monde_for_ligue1(self):
@@ -129,6 +129,12 @@ class FutbolenlaTVBroadcastTests(unittest.TestCase):
             public = json.loads((site / "external-broadcasts.json").read_text(encoding="utf-8"))
             self.assertEqual(fetch.call_count, 3)
             self.assertEqual(result["matched"], 3)
+            saved = json.loads(state.read_text(encoding="utf-8"))
+            self.assertTrue(all(item.get("timestamp") for item in saved["fixtures"]))
+            self.assertEqual(
+                next(item for item in saved["fixtures"] if item["home"] == "Inter Milan")["fixture_id"],
+                2,
+            )
             self.assertEqual(
                 {item["league"] for item in public["fixtures"]},
                 {"Serie A", "Ligue 1", "Bundesliga"},
