@@ -30,7 +30,7 @@ class ApiFootballLineupsTests(unittest.TestCase):
         self.assertEqual(cleaned[0]["substitutes"][0]["pos"], "D")
         self.assertEqual(cleaned[0]["startXI"][0]["grid"], "1:1")
 
-    def test_only_recent_or_near_future_fixtures_are_requested(self):
+    def test_recent_completed_and_near_future_fixtures_are_requested(self):
         now = 1_800_000_000
         state = {"matches": [], "attempts": {}}
         fixtures = [
@@ -38,7 +38,7 @@ class ApiFootballLineupsTests(unittest.TestCase):
             self.sample_fixture(2, now + 72 * 3600),
             self.sample_fixture(3, now - 11 * 3600),
         ]
-        self.assertEqual(update_state(state, fixtures, now), [1])
+        self.assertEqual(update_state(state, fixtures, now), [1, 3])
 
     def test_merge_details_preserves_previous_lineups_when_response_is_empty(self):
         now = 1_800_000_000
