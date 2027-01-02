@@ -157,17 +157,35 @@ const __aureaSportsCenterV2 = (() => {
    }
    return normalized;
   };
-  const home=normTeam(m.home),away=normTeam(m.away);
-  if(!home||!away)return [];
+  const home=normTeam(m.home),away=normTeam(m.away),kickoff=Number(m.start);
+  if(!home||!away||!Number.isFinite(kickoff))return [];
   const tokens=value=>value.split(' ').filter(x=>x.length>2&&!/^\d+$/.test(x));
   const hasTeam=(title,name)=>{
    const words=new Set(normTeam(title).split(' ').filter(Boolean));
    return words.has(name)||tokens(name).every(token=>words.has(token));
   };
-  const matches=events.filter(program=>day(program.start)===day(m.start)
-   &&Math.abs(program.start-m.start)<=45*60*1000
-   &&hasTeam(program.title||'',home)&&hasTeam(program.title||'',away));
-  return unique(matches.map(program=>catalog[program.i]?.name).filter(Boolean));
+  const sameTeam=(left,right)=>{
+   const a=normTeam(left),b=normTeam(right);
+   return !!a&&!!b&&(a===b||tokens(a).every(token=>tokens(b).includes(token))||tokens(b).every(token=>tokens(a).includes(token)));
+  };
+  // Match the broadcast interval against kick-off, not only its start time.
+  // Broadcasters often begin the live programme 60–120 minutes beforehand.
+  const overlapsKickoff=program=>{
+   const start=Number(program.start),end=Number(program.end);
+   return Number.isFinite(start)&&Number.isFinite(end)&&start<end
+    &&start>=kickoff-180*60*1000
+    &&start<=kickoff+15*60*1000
+    &&end>=kickoff-10*60*1000
+    &&end<=kickoff+5*60*60*1000;
+  };
+  const mapped=matches.filter(item=>overlapsKickoff(item)&&(
+   (sameTeam(item.home,home)&&sameTeam(item.away,away))||
+   (sameTeam(item.home,away)&&sameTeam(item.away,home))
+  )).flatMap(item=>Array.isArray(item.channels)?item.channels:[]);
+  const listed=events.filter(program=>overlapsKickoff(program)
+   &&hasTeam(program.title||'',home)&&hasTeam(program.title||'',away))
+   .map(program=>catalog[program.i]?.name);
+  return unique([...mapped,...listed].filter(Boolean));
  };
  const channelsMarkup = m => (m.channels||[]).map(n=>catalog.findIndex(c=>c.name===n)).filter(i=>i>=0).map(i=>channel(i)).join('');
  const fixtureCard = m => {
