@@ -28,10 +28,12 @@ class ApiFootballLineupsTests(unittest.TestCase):
         self.assertNotIn(secret, message)
         self.assertIn("[clave oculta]", message)
 
-    def test_fixture_dates_use_madrid_today_and_tomorrow(self):
+    def test_fixture_dates_cover_utc_today_and_tomorrow(self):
         madrid = ZoneInfo("Europe/Madrid")
         now = int(datetime(2027, 1, 2, 4, 0, tzinfo=madrid).timestamp())
         self.assertEqual(_fixture_dates(now), ["2027-01-02", "2027-01-03"])
+        after_midnight = int(datetime(2027, 1, 3, 0, 30, tzinfo=madrid).timestamp())
+        self.assertEqual(_fixture_dates(after_midnight), ["2027-01-02", "2027-01-03"])
 
     def test_recent_sync_enforces_request_cooldown(self):
         now = int(datetime(2027, 1, 2, 4, 0, tzinfo=ZoneInfo("Europe/Madrid")).timestamp())
