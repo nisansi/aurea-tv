@@ -164,6 +164,27 @@ def _fixture_record(item: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _fixture_dates(now: int) -> list[str]:
+    madrid_now = datetime.fromtimestamp(now, TIMEZONE)
+    return [
+        madrid_now.date().isoformat(),
+        (madrid_now.date() + timedelta(days=1)).isoformat(),
+    ]
+
+
+def _recent_sync(state: dict[str, Any], now: int, cooldown_seconds: int = 50 * 60) -> bool:
+    value = state.get("last_successful_sync")
+    if not isinstance(value, str) or not value:
+        return False
+    try:
+        last_sync = datetime.fromisoformat(value)
+        if last_sync.tzinfo is None:
+            last_sync = last_sync.replace(tzinfo=TIMEZONE)
+        return 0 <= now - int(last_sync.timestamp()) < cooldown_seconds
+    except (ValueError, OverflowError):
+        return False
+
+
 def _read_state(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {"schema": 1, "matches": [], "attempts": {}}
@@ -265,19 +286,32 @@ def refresh(site: Path, state_path: Path, api_key: str | None, now: int | None =
         return {"fixtures_checked": 0, "matches_updated": 0, "cached_matches": len(state.get("matches", []))}
 
     madrid_now = datetime.fromtimestamp(now, TIMEZONE)
-    date_from = (madrid_now.date() - timedelta(days=1)).isoformat()
-    date_to = (madrid_now.date() + timedelta(days=1)).isoformat()
+    if _recent_sync(state, now):
+        write_public_file(site, state)
+        print("API-Football omitido: ya se consultó durante los últimos 50 minutos; se reutiliza la caché.")
+        return {
+            "fixtures_checked": 0,
+            "fixtures_requested": 0,
+            "matches_updated": 0,
+            "cached_matches": len(state.get("matches", [])),
+            "cooldown_skipped": 1,
+        }
+
     try:
-        fixtures_payload = _api_get(
-            "fixtures",
-            {"from": date_from, "to": date_to, "timezone": "Europe/Madrid"},
-            api_key,
-        )
         records = []
-        for item in fixtures_payload["response"]:
-            record = _fixture_record(item)
-            if record and record["league"]["id"] in ALLOWED_LEAGUES:
-                records.append(record)
+        # The account's API response rejected the optional from/to/timezone
+        # filters. The documented date filter is sufficient and avoids those
+        # unsupported parameters. Query today and tomorrow in Madrid.
+        for fixture_date in _fixture_dates(now):
+            fixtures_payload = _api_get(
+                "fixtures",
+                {"date": fixture_date},
+                api_key,
+            )
+            for item in fixtures_payload["response"]:
+                record = _fixture_record(item)
+                if record and record["league"]["id"] in ALLOWED_LEAGUES:
+                    records.append(record)
 
         selected = update_state(state, records, now)
         updated = 0
