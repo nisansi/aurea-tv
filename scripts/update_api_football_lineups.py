@@ -12,7 +12,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -176,10 +176,12 @@ def _fixture_record(item: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _fixture_dates(now: int) -> list[str]:
-    madrid_now = datetime.fromtimestamp(now, TIMEZONE)
+    # API-Football's date filter uses its default UTC timezone because the
+    # Free plan rejects an explicit timezone parameter.
+    utc_date = datetime.fromtimestamp(now, timezone.utc).date()
     return [
-        madrid_now.date().isoformat(),
-        (madrid_now.date() + timedelta(days=1)).isoformat(),
+        utc_date.isoformat(),
+        (utc_date + timedelta(days=1)).isoformat(),
     ]
 
 
