@@ -114,9 +114,11 @@ MOVISTAR_ADJACENT_HTML = """
 
 TVEPG_DAZN2_HTML = """
 <html><body>
-  <h5>Today - 02/01/2027 - Saturday</h5>
-  <a href="/en/spain/c/dazn-2/fixture-1">17:57 Serie A Calcio (T26/27): Roma - Frosinone</a>
-  <a href="/en/spain/c/dazn-2/fixture-2">20:38 Serie A Calcio (T26/27): Monza - Milan</a>
+  <h5>Hoy - 2/1/27 - Sábado</h5>
+  <a href="/es/espana/c/dazn-2/fixture-1">12:00 Serie A Calcio (T26/27): Roma - Frosinone</a>
+  <a href="/es/espana/c/dazn-2/fixture-2">14:00 Serie A Calcio (T26/27): Monza - Milan</a>
+  <h5>Mañana - 3/1/27 - Domingo</h5>
+  <a href="/es/espana/c/dazn-2/fixture-3">20:33 Ligue 1 (T26/27): Mónaco-Niza</a>
 </body></html>
 """
 
@@ -161,12 +163,15 @@ class AlternativeBroadcastSourceTests(unittest.TestCase):
             TVEPG_DAZN2_HTML, "DAZN 2",
             datetime.fromtimestamp(self.now, alt.MADRID),
         )
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 3)
         roma = next(row for row in rows if row["home"] == "Roma")
         self.assertEqual(roma["away"], "Frosinone")
         self.assertEqual(roma["date"], "2027-01-02")
         self.assertEqual(roma["channel"], "DAZN 2")
         self.assertEqual(roma["source"], "TVEpg.eu")
+        monaco = next(row for row in rows if row["home"] == "Mónaco")
+        self.assertEqual(monaco["away"], "Niza")
+        self.assertEqual(monaco["date"], "2027-01-03")
 
     def test_tvepg_channel_rows_merge_into_the_exact_fixture_not_other_matches(self):
         base = [
