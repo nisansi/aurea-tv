@@ -22,7 +22,7 @@ def validate(package:Path)->dict[str,int]:
  for item in required_broadcast_aliases: assert item in js,f'Falta equivalencia de emisión o control horario: {item}'
  for item in required_js: assert item in js,f'Falta funcionalidad o sección: {item}'
  required_css=('#football .spro-hero','#football .spro-stats','#football .spro-sport-grid','#football .spro-feature-grid','#football .spro-live-panel','#football .spro-agenda-section','#football .spro-match-grid','#football .spro-event-list','#football .spro-bottom-grid','@media(max-width:790px)','@media(min-width:1200px)','prefers-reduced-motion:reduce')
- required_league_css=('#football .spro-external-team','#football .spro-external-match .spro-card-actions a','#football .spro-live-row[href]','#football .spro-broadcast-link','#football .spro-broadcast-label')
+ required_league_css=('#football .spro-external-team','#football .spro-external-match .spro-card-actions a','#football .spro-live-row[href]','#football .spro-broadcast-link','#football .spro-broadcast-label','#football .spro-broadcast-external','#football .spro-broadcast-streaming')
  for item in required_league_css: assert item in css,f'Falta estilo de los nuevos partidos: {item}'
  for item in required_css: assert item in css,f'Falta estilo o breakpoint: {item}'
  assert './sports-center.css' in sw,'El CSS deportivo no está incluido en la caché offline'
