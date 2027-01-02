@@ -55,7 +55,7 @@ def _describe_api_errors(errors: Any, api_key: str = "") -> str:
             detail = " ".join(str(detail or "").split())
             if api_key:
                 detail = detail.replace(api_key, "[clave oculta]")
-            detail = re.sub(r"(?i)bearer\\s+\\S+|[A-Za-z0-9_-]{32,}", "[dato oculto]", detail)
+            detail = re.sub(r"(?i)bearer\s+\S+|[A-Za-z0-9_-]{32,}", "[dato oculto]", detail)
             detail = detail[:180]
             return "restricción del plan informada por API-Football" + (": " + detail if detail else "")
         if names:
